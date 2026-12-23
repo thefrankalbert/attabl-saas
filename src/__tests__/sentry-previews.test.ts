@@ -63,7 +63,11 @@ describe.each(CONFIGS)('$fichier: collecte restreinte', ({ fichier, env, dsn }) 
       queues: false,
       genAI: { inputs: false, outputs: false },
       httpHeaders: { response: false },
+      graphQL: { document: false, variables: false },
+      mcp: { inputs: false, outputs: false },
     });
+    // Sans 'static', v11 ignore beforeSendTransaction (nettoyage des jetons).
+    expect(init.mock.calls[0][0].traceLifecycle).toBe('static');
     const enTetes: string[] = collecte.httpHeaders.request.allow;
     expect(enTetes).not.toContain('cookie');
     expect(enTetes).not.toContain('authorization');

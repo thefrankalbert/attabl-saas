@@ -29,6 +29,10 @@ Sentry.init({
   // Sentry v11 collecte par defaut identite, cookies, corps et requetes SQL:
   // on garde le comportement restrictif de la v10 (voir sentry-scrub.ts).
   dataCollection: SENTRY_DATA_COLLECTION,
+  // v11 envoie les spans en flux par defaut et ignore alors
+  // beforeSendTransaction : le nettoyage des jetons d'adresse ne tournait plus.
+  // 'static' garde les transactions et leur filtre, comme en v10.
+  traceLifecycle: 'static',
 
   // No Session Replay, on purpose (2026-11-20): it added 91 KB (275 KB unpacked)
   // of JavaScript to EVERY page, the heaviest file on a phone over 3G, and it

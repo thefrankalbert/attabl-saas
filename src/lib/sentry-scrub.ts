@@ -12,6 +12,8 @@
  * autres parametres) reste lisible pour le diagnostic.
  */
 
+import type { ExhaustiveDataCollection } from '@sentry/nextjs';
+
 // `token_hash`: lien de recuperation du mot de passe (audit securite du
 // 2026-12-13, M-1), au cas ou une adresse le porterait encore en clair.
 const TOKEN_PARAM = /(^|[#?&;])(t|token|token_hash|code)=[^&#;]*/gi;
@@ -94,6 +96,8 @@ const SAFE_HEADERS = new Set([
  * collectait rien de cela. On revient donc explicitement au comportement v10,
  * en plus strict : en-tetes limites a la liste blanche ci-dessus, aucun
  * parametre d'adresse. Passe aux trois `Sentry.init` (serveur, edge, navigateur).
+ * `satisfies ExhaustiveDataCollection` : toute cle ajoutee par une future
+ * version du SDK casse le typecheck au lieu d'etre collectee en silence.
  */
 export const SENTRY_DATA_COLLECTION = {
   userInfo: false,
@@ -106,7 +110,9 @@ export const SENTRY_DATA_COLLECTION = {
   mcp: { inputs: false, outputs: false },
   databaseQueryData: false,
   queues: false,
-};
+  stackFrameVariables: false,
+  frameContextLines: 5,
+} satisfies ExhaustiveDataCollection;
 
 /**
  * Evenements serveur et edge (erreurs ET transactions) : adresses nettoyees,
