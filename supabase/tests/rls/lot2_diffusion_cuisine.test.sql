@@ -31,7 +31,7 @@ create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 \ir ../lot2_jeu_commun.sql
 
-select plan(18);
+select plan(19);
 
 create temp table lot2_ids as select o.id::text as id from public.orders o;
 grant select on lot2_ids to authenticated;
@@ -76,9 +76,17 @@ select is((select count(*) from realtime.messages m
 select is((select count(*) from realtime.messages m, jsonb_object_keys(m.payload) k
             where m.topic like 'kitchen:%' and k not in ('op', 'source', 'id', 'status', 'zone')),
           0::bigint, 'charge utile : seulement op, source, id, status, zone (aucun montant)');
-select is((select count(*) from realtime.messages m
-            where m.topic like 'kitchen:%' and (m.payload::text like '%12500%' or m.payload::text like '%6250%')),
+-- Valeurs comparees une a une (jsonb_each_text) : chercher '6250' dans tout
+-- payload::text echouait des qu'un uuid aleatoire contenait ces chiffres.
+select is((select count(*) from realtime.messages m, jsonb_each_text(m.payload) v
+            where m.topic like 'kitchen:%' and v.value in ('12500', '6250')),
           0::bigint, 'charge utile : ni le total (12500) ni le prix de ligne (6250)');
+-- Temoin : la meme recherche voit un montant quand il y en a un, et ignore
+-- un uuid qui contient les memes chiffres.
+select is((select count(*) from jsonb_each_text(
+             '{"total": 12500, "id": "c2000000-0000-4000-8000-000062500000"}'::jsonb) v
+            where v.value in ('12500', '6250')),
+          1::bigint, 'temoin : la recherche voit un montant, pas un uuid qui en contient les chiffres');
 -- Temoin : le canal public order:<id> (declencheur existant) porte bien
 -- orders.id, la recherche saurait le voir.
 select ok((select count(*) from realtime.messages m
