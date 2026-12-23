@@ -23,9 +23,12 @@
 # NOMMES, dans UNE transaction, puis les enregistrer dans l'historique.
 #
 # CE QU'IL NE FAIT PAS, volontairement:
-#   - il ne prend PAS de sauvegarde. Lancer `db-migrate.sh --target production
-#     --confirm` d'abord: il sauvegarde le schema avant de refuser, et c'est
-#     cette sauvegarde qui sert de filet (et de copie pour repeter en local).
+#   - il ne prend PAS de sauvegarde. La prendre d'abord en lancant a la main le
+#     workflow GitHub "sauvegarde" (.github/workflows/sauvegarde.yml, bouton
+#     "Run workflow"), et attendre qu'il soit VERT: il sauvegarde la base
+#     entiere puis la restaure dans une base jetable pour prouver qu'elle sert.
+#     (L'ancienne consigne, `db-migrate.sh --target production --confirm`, ne
+#     sauvegarde plus rien: ce script refuse cette option depuis.)
 #   - il ne verifie PAS le resultat metier. Chaque migration a sa propre preuve
 #     (test pgTAP, ou une requete d'etat). La verifier fait partie de la tache,
 #     pas de cet outil.
