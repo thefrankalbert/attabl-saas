@@ -204,4 +204,16 @@ describe('menu, back after a network cut', () => {
     expect(read).toHaveBeenCalledTimes(3);
     expect(shown('b')).toBe(false);
   });
+
+  it('a dish opened from a link stays closed when the menu is refreshed', () => {
+    const linked = { ...props, initialItemId: 'b' };
+    const { result, rerender } = renderHook((p) => useClientMenuDetail(p), {
+      initialProps: linked,
+    });
+    expect(result.current.selectedItem?.id).toBe('b');
+    act(() => result.current.setSelectedItem(null));
+    // What router.refresh() does: same menu, new array.
+    rerender({ ...linked, itemsByCategory: [...props.itemsByCategory] });
+    expect(result.current.selectedItem).toBeNull();
+  });
 });

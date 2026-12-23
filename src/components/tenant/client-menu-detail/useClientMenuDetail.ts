@@ -179,11 +179,14 @@ export function useClientMenuDetail({
   }, [initialSection, categories]);
 
   // - Open item detail from URL param -
+  // Once per link: a menu refresh must not reopen the sheet or reset its choices.
+  const openedLinkRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!initialItemId) return;
+    if (!initialItemId || openedLinkRef.current === initialItemId) return;
     for (const group of itemsByCategory) {
       const found = group.items.find((i) => i.id === initialItemId);
       if (found) {
+        openedLinkRef.current = initialItemId;
         setSelectedItem(found);
         return;
       }
