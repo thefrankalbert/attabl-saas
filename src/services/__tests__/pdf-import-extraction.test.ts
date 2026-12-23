@@ -24,6 +24,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock('pdf-parse', () => ({
   PDFParse: class {
+    static setWorker() {}
     async getText() {
       if (state.failRead) throw new Error('corrupt pdf');
       return { text: state.pdfText, pages: [{}] };

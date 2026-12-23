@@ -32,6 +32,13 @@ function pdf(pages: number, draw: (doc: jsPDF, page: number) => void): Buffer {
 }
 
 describe('extractFromPdf avec de vrais PDF', () => {
+  // Vitest lit les PDF sans construire l'application: il ne voit pas qu'elle les
+  // refuse tous si le lecteur est empaquete. Cette ligne de configuration compte.
+  it('le lecteur PDF reste hors du paquet construit', () => {
+    const config = readFileSync('next.config.mjs', 'utf8');
+    expect(config).toMatch(/serverExternalPackages: \[.*'pdf-parse', '@napi-rs\/canvas'.*\]/);
+  });
+
   beforeEach(() => {
     vi.stubEnv('ANTHROPIC_API_KEY', 'test');
     createMessage.mockClear();

@@ -129,7 +129,12 @@ export function createPdfImportService(supabase: SupabaseClient): PdfImportServi
       }
 
       // Dynamic import for pdf-parse v2 (class-based API)
+      // Le moteur de lecture est charge en premier et donne explicitement: pdf.js
+      // le cherche sinon dans un fichier absent de l'application deployee, et
+      // TOUT PDF etait refuse. Va avec `serverExternalPackages` (next.config.mjs).
+      const { getData } = await import('pdf-parse/worker');
       const { PDFParse } = await import('pdf-parse');
+      PDFParse.setWorker(getData());
 
       let pdfText: string;
       let pageCount: number;

@@ -28,6 +28,7 @@ vi.mock('next-intl/server', async () => {
 });
 vi.mock('pdf-parse', () => ({
   PDFParse: class {
+    static setWorker() {}
     async getText() {
       if (state.failRead) throw new Error('corrupt pdf');
       return { text: state.pdfText, pages: [{}] };

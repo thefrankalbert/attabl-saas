@@ -34,6 +34,7 @@ vi.mock('@/services/plan-enforcement.service', () => ({
 const state = vi.hoisted(() => ({ reply: '[]' }));
 vi.mock('pdf-parse', () => ({
   PDFParse: class {
+    static setWorker() {}
     async getText() {
       return { text: 'Carte du restaurant, plusieurs plats', pages: [{}] };
     }
