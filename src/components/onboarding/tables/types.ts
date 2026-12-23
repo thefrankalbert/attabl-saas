@@ -12,7 +12,11 @@ export type ConfigMode = 'complete' | 'minimum' | 'skip';
 /** Limite du serveur par zone (onboarding.schema.ts, tableZoneSchema). */
 export const MAX_TABLES_PER_ZONE = 200;
 
-export const capacityOptions = [2, 4, 6, 8, 10, 12];
+/** Places par table : 4 par defaut, plafond 20 comme Reglages > Tables (defaut 6). */
+export {
+  DEFAULT_TABLE_CAPACITY as DEFAULT_CAPACITY,
+  MAX_TABLE_CAPACITY as MAX_CAPACITY,
+} from '@/lib/validations/table-config.schema';
 
 /**
  * Derive a prefix from a zone name: first 3 uppercase letters or digits.

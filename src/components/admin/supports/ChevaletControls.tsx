@@ -1,4 +1,5 @@
 'use client';
+import { CHEVALET_H_CM, CHEVALET_W_CM } from '@/lib/utils/chevalet-layout';
 
 import { useId } from 'react';
 import { useTranslations } from 'next-intl';
@@ -112,14 +113,14 @@ export function ChevaletControls({ config, unit, onUnitChange, onChange }: Cheva
               valueCm={config.logo.x}
               onChange={(v) => onChange({ logo: { ...config.logo, x: v } })}
               unit={unit}
-              maxCm={21.7}
+              maxCm={CHEVALET_W_CM}
             />
             <UnitInput
               label={t('labelY')}
               valueCm={config.logo.y}
               onChange={(v) => onChange({ logo: { ...config.logo, y: v } })}
               unit={unit}
-              maxCm={11}
+              maxCm={CHEVALET_H_CM}
             />
             <UnitInput
               label={t('labelWidth')}
@@ -175,7 +176,7 @@ export function ChevaletControls({ config, unit, onUnitChange, onChange }: Cheva
                 valueCm={config.name.y}
                 onChange={(v) => onChange({ name: { ...config.name, y: v } })}
                 unit={unit}
-                maxCm={11}
+                maxCm={CHEVALET_H_CM}
               />
               <div>
                 <Label
@@ -245,7 +246,7 @@ export function ChevaletControls({ config, unit, onUnitChange, onChange }: Cheva
                 valueCm={config.tagline.y}
                 onChange={(v) => onChange({ tagline: { ...config.tagline, y: v } })}
                 unit={unit}
-                maxCm={11}
+                maxCm={CHEVALET_H_CM}
               />
               <div>
                 <Label
@@ -288,7 +289,7 @@ export function ChevaletControls({ config, unit, onUnitChange, onChange }: Cheva
             valueCm={config.qrCode.y}
             onChange={(v) => onChange({ qrCode: { ...config.qrCode, y: v } })}
             unit={unit}
-            maxCm={11}
+            maxCm={CHEVALET_H_CM}
           />
           <UnitInput
             label={t('labelWidth')}

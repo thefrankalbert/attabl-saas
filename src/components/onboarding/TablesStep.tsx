@@ -6,6 +6,7 @@ import { InformationCircleIcon } from '@hugeicons/core-free-icons';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import type { OnboardingData } from '@/app/onboarding/page';
 import {
+  DEFAULT_CAPACITY,
   MAX_TABLES_PER_ZONE,
   withUniquePrefixes,
   zonesForDraft,
@@ -38,7 +39,7 @@ export function TablesStep({ data, updateData }: TablesStepProps) {
             name: '',
             prefix: '',
             tableCount: Math.min(MAX_TABLES_PER_ZONE, Math.max(1, data.tableCount || 10)),
-            defaultCapacity: 2,
+            defaultCapacity: DEFAULT_CAPACITY,
           },
         ],
   );
@@ -98,7 +99,10 @@ export function TablesStep({ data, updateData }: TablesStepProps) {
 
   const addZone = () => {
     if (zones.length < 20) {
-      apply([...zones, { name: '', prefix: '', tableCount: 5, defaultCapacity: 2 }], mode);
+      apply(
+        [...zones, { name: '', prefix: '', tableCount: 5, defaultCapacity: DEFAULT_CAPACITY }],
+        mode,
+      );
     }
   };
 

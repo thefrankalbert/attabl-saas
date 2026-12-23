@@ -9,6 +9,7 @@ export const CRON_JOBS = {
   'reconcile-payments': '0 3 * * *',
   'trial-idle-emails': '0 9 * * *',
   'mobile-money': '0 * * * *',
+  'stock-verification': '0 4 * * *',
 } as const;
 
 export type CronJob = keyof typeof CRON_JOBS;

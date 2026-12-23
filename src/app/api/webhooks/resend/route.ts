@@ -1,13 +1,15 @@
 import { NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
-import { kitchenItemLimiter, getClientIp } from '@/lib/rate-limit';
+import { kitchenItemLimiter, getClientIp, transfertRecuAutorise } from '@/lib/rate-limit';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { verifierSignatureSvix } from '@/lib/webhooks/signature-svix';
 import { resendWebhookEventSchema } from '@/lib/validations/webhooks.schema';
 import { createEmailSuppressionService } from '@/services/email-suppression.service';
+import { createInboundForwardService, TAG_TRANSFERT } from '@/services/inbound-forward.service';
 
 /**
- * Webhook Resend (audit R8): rebonds definitifs et plaintes.
+ * Webhook Resend (audit R8): rebonds definitifs et plaintes, et mails recus
+ * (`email.received`, renvoyes vers la boite du proprietaire).
  *
  * Ordre: limiteur, secret present, corps borne, SIGNATURE (Svix), validation
  * Zod, service. Aucune authentification de session: c'est la signature qui
@@ -70,6 +72,20 @@ export async function POST(request: Request) {
   }
 
   try {
+    // Rebond ou plainte sur NOTRE renvoi (spam signale par le proprietaire):
+    // la boite du proprietaire ne doit jamais etre bloquee.
+    const tags = parsed.data.data?.tags;
+    if (tags && Object.values(tags).includes(TAG_TRANSFERT)) {
+      return NextResponse.json({ received: true });
+    }
+    if (parsed.data.type === 'email.received') {
+      const idRecu = parsed.data.data?.email_id ?? '';
+      const issue = await createInboundForwardService({
+        transfertAutorise: () => transfertRecuAutorise(idRecu),
+      }).transferer(parsed.data);
+      logger.info('Resend webhook: mail recu', { issue });
+      return NextResponse.json({ received: true });
+    }
     const service = createEmailSuppressionService(createAdminClient());
     const bloquees = await service.appliquerEvenement(parsed.data, evenementId ?? '');
     if (bloquees > 0) {

@@ -8,9 +8,9 @@ const TOUTES = ['waiter', 'cook', 'cashier', 'bartender', 'chef', 'manager'] as 
 
 describe('postesDeDepart', () => {
   it.each<[string, '3-7' | '8+', StaffPoste[]]>([
-    ['restaurant', '3-7', ['waiter', 'cook']],
+    ['restaurant', '3-7', ['waiter', 'cook', 'cashier']],
     ['restaurant', '8+', [...TOUTES]],
-    ['other', '3-7', ['waiter', 'cook']],
+    ['other', '3-7', ['waiter', 'cook', 'cashier']],
     ['other', '8+', [...TOUTES]],
     ['street', '3-7', ['waiter', 'cook']],
     ['street', '8+', ['waiter', 'cook', 'cashier', 'manager']],
@@ -53,7 +53,7 @@ describe('postesDeDepart', () => {
       expect(postesDeDepart(type, '8+', {})).toEqual([]);
     }
     // temoin positif : un vrai type, dans la meme boucle, rend bien des postes
-    expect(postesDeDepart('restaurant', '3-7', {})).toEqual(['waiter', 'cook']);
+    expect(postesDeDepart('restaurant', '3-7', {})).toEqual(['waiter', 'cook', 'cashier']);
   });
 
   it('le proprietaire n est jamais propose', () => {
@@ -84,7 +84,7 @@ describe('postesDeDepart', () => {
   it('rend une copie : la table n est pas modifiable depuis l appelant', () => {
     const a = postesDeDepart('restaurant', '3-7', {});
     a.push('manager');
-    expect(postesDeDepart('restaurant', '3-7', {})).toEqual(['waiter', 'cook']);
+    expect(postesDeDepart('restaurant', '3-7', {})).toEqual(['waiter', 'cook', 'cashier']);
   });
 });
 

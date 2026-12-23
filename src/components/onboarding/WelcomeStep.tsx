@@ -30,6 +30,8 @@ interface WelcomeStepProps {
   tenantName: string;
   tenantSlug?: string;
   needsSubscription?: boolean;
+  /** Nombre d'ecrans du parcours, le meme que le compteur "Etape n sur N" */
+  stepCount: number;
   onStart: () => void;
 }
 
@@ -43,6 +45,7 @@ export function WelcomeStep({
   tenantName,
   tenantSlug,
   needsSubscription,
+  stepCount,
   onStart,
 }: WelcomeStepProps) {
   const t = useTranslations('onboarding');
@@ -78,7 +81,7 @@ export function WelcomeStep({
               {t('welcomeTitle', { name: tenantName || '' })}
             </h1>
             <div className="flex flex-wrap items-center justify-center gap-2">
-              <Badge variant="outline">{t('welcomeSteps')}</Badge>
+              <Badge variant="outline">{t('welcomeSteps', { count: stepCount })}</Badge>
               <Badge variant="outline">{t('welcomeDuration')}</Badge>
             </div>
             <p className="text-base text-balance text-app-text-secondary">{t('studioSubtitle')}</p>

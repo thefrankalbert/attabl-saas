@@ -319,3 +319,23 @@ describe('parseExcelBuffer - prix de vente et cout (audit B45, B46)', () => {
     expect(errors).toHaveLength(1);
   });
 });
+
+describe('parseExcelBuffer - colonne Carte (defaut 19)', () => {
+  it('lit le nom de carte, vide = null', async () => {
+    feuille(
+      [
+        ['Boissons', 'Bissap', '', 1000, 'Oui', 'Non', ' Bar '],
+        ['Plats', 'Poulet DG', '', 6500, 'Oui', 'Non', ''],
+      ],
+      [...ENTETES, 'Carte'],
+    );
+    const { rows } = await parseExcelBuffer(tampon);
+    expect(rows.map((r) => r.menu)).toEqual(['Bar', null]);
+  });
+
+  it('sans colonne Carte : null partout (ancien fichier)', async () => {
+    feuille([['Plats', 'Poulet DG', '', 6500, 'Oui', 'Non']]);
+    const { rows } = await parseExcelBuffer(tampon);
+    expect(rows[0].menu).toBeNull();
+  });
+});

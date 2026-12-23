@@ -96,6 +96,7 @@ export async function parseExcelBuffer(
       // mise a jour d'un plat existant on garde sa valeur actuelle.
       isAvailable: isBlankCell(rawRow.available) ? null : parseBooleanCell(rawRow.available, true),
       isFeatured: isBlankCell(rawRow.featured) ? null : parseBooleanCell(rawRow.featured, false),
+      menu: rawRow.menu != null ? String(rawRow.menu).trim() || null : null,
     };
 
     const result = excelRowSchema.safeParse(rowToValidate);
@@ -117,6 +118,7 @@ export async function parseExcelBuffer(
       price: result.data.price,
       isAvailable: result.data.isAvailable,
       isFeatured: result.data.isFeatured,
+      menu: result.data.menu,
     });
   }
 

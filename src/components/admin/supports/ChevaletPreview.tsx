@@ -5,11 +5,16 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { QRCodeSVG } from 'qrcode.react';
 import type { ChevaletConfig } from '@/types/supports.types';
+import {
+  CHEVALET_H_CM,
+  CHEVALET_W_CM,
+  chevaletTaglineMaxWidthCm,
+} from '@/lib/utils/chevalet-layout';
 
 // Echelle pleine: 1cm = 28px. Reduite quand la place manque.
 const SCALE = 28;
-const W_CM = 21.7;
-const H_CM = 11;
+const W_CM = CHEVALET_W_CM;
+const H_CM = CHEVALET_H_CM;
 export const PREVIEW_WIDTH_PX = W_CM * SCALE; // 607.6px
 
 interface ChevaletPreviewProps {
@@ -107,7 +112,7 @@ function Panel({
                   fontSize: config.tagline.fontSize * (scale / SCALE),
                   color: config.accentColor,
                   opacity: 0.75,
-                  maxWidth: (W_CM - config.tagline.x - 0.5) * scale,
+                  maxWidth: chevaletTaglineMaxWidthCm(config.tagline, config.qrCode) * scale,
                   lineHeight: 1.3,
                 }}
               >

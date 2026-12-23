@@ -3,7 +3,7 @@
 import { useState, useMemo, useEffect, useRef, useId } from 'react';
 import { useFocusTrap } from '@/hooks/useFocusTrap';
 import { useTranslations, useLocale } from 'next-intl';
-import Image from 'next/image';
+import { AdminThumb } from '@/components/admin/shared/AdminThumb';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Cancel01Icon, Restaurant01Icon, Tick02Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
@@ -130,18 +130,14 @@ export default function POSItemCustomizer({
       >
         {/* --- Header --- */}
         <div className="flex items-start gap-3 p-4 border-b border-app-border">
-          <div className="h-14 w-14 shrink-0 bg-app-elevated rounded-lg flex items-center justify-center relative overflow-hidden">
-            {item.image_url ? (
-              <Image src={item.image_url} alt="" fill sizes="56px" className="object-cover" />
-            ) : (
-              <HugeiconsIcon
-                size={20}
-                icon={Restaurant01Icon}
-                strokeWidth={1.5}
-                className="text-app-text-muted/40"
-              />
-            )}
-          </div>
+          <AdminThumb
+            src={item.image_url}
+            alt=""
+            size={56}
+            icon={Restaurant01Icon}
+            iconSize={20}
+            className="h-14 w-14 shrink-0 bg-app-elevated rounded-lg"
+          />
           <div className="flex-1 min-w-0">
             <h3 id={titleId} className="font-bold text-sm text-app-text leading-tight">
               {item.name}
