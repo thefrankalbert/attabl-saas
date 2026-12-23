@@ -12,6 +12,8 @@
  * autres parametres) reste lisible pour le diagnostic.
  */
 
+import type { ExhaustiveDataCollection } from '@sentry/nextjs';
+
 // `token_hash`: lien de recuperation du mot de passe (audit securite du
 // 2026-12-13, M-1), au cas ou une adresse le porterait encore en clair.
 const TOKEN_PARAM = /(^|[#?&;])(t|token|token_hash|code)=[^&#;]*/gi;
@@ -87,9 +89,35 @@ const SAFE_HEADERS = new Set([
 ]);
 
 /**
+ * Collecte de donnees de Sentry (23/12/2026). En v11, `sendDefaultPii` est
+ * remplace par `dataCollection`, et son absence collecte PAR DEFAUT l'identite
+ * et l'adresse IP, les cookies, les corps des requetes entrantes et sortantes
+ * (appels a la base compris), les requetes SQL et les files. La v10 ne
+ * collectait rien de cela. On revient donc explicitement au comportement v10,
+ * en plus strict : en-tetes limites a la liste blanche ci-dessus, aucun
+ * parametre d'adresse. Passe aux trois `Sentry.init` (serveur, edge, navigateur).
+ * `satisfies ExhaustiveDataCollection` : toute cle ajoutee par une future
+ * version du SDK casse le typecheck au lieu d'etre collectee en silence.
+ */
+export const SENTRY_DATA_COLLECTION = {
+  userInfo: false,
+  cookies: false,
+  httpHeaders: { request: { allow: [...SAFE_HEADERS] }, response: false },
+  httpBodies: [],
+  urlQueryParams: false,
+  graphQL: { document: false, variables: false },
+  genAI: { inputs: false, outputs: false },
+  mcp: { inputs: false, outputs: false },
+  databaseQueryData: false,
+  queues: false,
+  stackFrameVariables: false,
+  frameContextLines: 5,
+} satisfies ExhaustiveDataCollection;
+
+/**
  * Evenements serveur et edge (erreurs ET transactions) : adresses nettoyees,
  * puis corps, cookies, en-tetes cookie/authorization et query string retires
- * (defense en profondeur: sendDefaultPii n'est defini nulle part, donc false).
+ * (defense en profondeur, en plus de SENTRY_DATA_COLLECTION).
  * Nom de transaction et description des spans nettoyes aussi.
  */
 export function scrubServerEvent<T extends ScrubbableEvent>(event: T): T {

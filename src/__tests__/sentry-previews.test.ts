@@ -42,3 +42,34 @@ describe.each(CONFIGS)('$fichier', ({ fichier, env, dsn }) => {
     expect(init.mock.calls[0][0]).toMatchObject({ enabled: true });
   });
 });
+
+/**
+ * Sentry v11 (23/12/2026): sans `dataCollection`, le SDK collecte par defaut
+ * identite et IP, cookies, corps des requetes et requetes SQL. Chaque
+ * configuration doit poser le reglage restrictif.
+ */
+describe.each(CONFIGS)('$fichier: collecte restreinte', ({ fichier, env, dsn }) => {
+  it('aucune donnee personnelle collectee par defaut', async () => {
+    vi.stubEnv(dsn, 'https://cle@exemple.ingest.sentry.io/1');
+    vi.stubEnv(env, 'production');
+    await import(fichier);
+    const collecte = init.mock.calls[0][0].dataCollection;
+    expect(collecte).toMatchObject({
+      userInfo: false,
+      cookies: false,
+      httpBodies: [],
+      urlQueryParams: false,
+      databaseQueryData: false,
+      queues: false,
+      genAI: { inputs: false, outputs: false },
+      httpHeaders: { response: false },
+      graphQL: { document: false, variables: false },
+      mcp: { inputs: false, outputs: false },
+    });
+    // Sans 'static', v11 ignore beforeSendTransaction (nettoyage des jetons).
+    expect(init.mock.calls[0][0].traceLifecycle).toBe('static');
+    const enTetes: string[] = collecte.httpHeaders.request.allow;
+    expect(enTetes).not.toContain('cookie');
+    expect(enTetes).not.toContain('authorization');
+  });
+});
