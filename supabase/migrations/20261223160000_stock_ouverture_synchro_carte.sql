@@ -8,7 +8,8 @@
 --
 -- Correction : corps repris a l'identique du corps STOCKE en production (lu le
 -- 23/12, egal a 20261123100100_stock_rpc_inventory_edit.sql), avec une seule
--- ligne ajoutee a la fin : l'appel a `sync_menu_availability(avant, apres)`.
+-- ligne ajoutee a la fin : l'appel a `sync_menu_availability(avant, apres)`,
+-- et le verrou de lecture passe de FOR UPDATE a FOR NO KEY UPDATE (regle F1).
 -- Signature, droits, auteur et registre inchanges. `sync_menu_availability` ne
 -- fait rien si le stock reste du meme cote de 0, ne masque que les plats en
 -- rupture reelle (`private.plat_en_rupture`) et ne remet jamais un plat masque
@@ -30,7 +31,9 @@ BEGIN
   SELECT current_stock INTO v_before
   FROM public.ingredients
   WHERE id = p_ingredient_id AND tenant_id = p_tenant_id
-  FOR UPDATE;
+  -- Regle F1 du lot B (revue Opus 23/12): FOR NO KEY UPDATE, comme l'UPDATE
+  -- qui suit; il ne bloque pas les verrous KEY SHARE des cles etrangeres.
+  FOR NO KEY UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'INGREDIENT_NOT_FOUND' USING ERRCODE = 'P0002';
   END IF;

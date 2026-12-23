@@ -301,6 +301,142 @@ describe('stock battery, lot B (real Postgres)', () => {
     expect(losses.map((m) => m.quantity)).toEqual([-400]);
   });
 
+  // F5 (lot "annulation d'une seule ligne", migration 20261223170000): the
+  // served share comes from the ledger, what each line really consumed at the
+  // sale, not from the recipe as it is at cancellation time.
+  async function twoLinesOneServed(recipe: Array<[string, number]>) {
+    const dish = await seedDish(recipe);
+    const order = await seedOrder(dish, 1);
+    const { error: iErr } = await db.from('order_items').insert({
+      order_id: order,
+      menu_item_id: dish,
+      quantity: 1,
+      price_at_order: 2500,
+      item_name: 'Plat',
+    });
+    if (iErr) throw new Error(`seed second line: ${iErr.message}`);
+    await destock(order);
+    const { data: lines } = await db
+      .from('order_items')
+      .select('id')
+      .eq('order_id', order)
+      .order('created_at')
+      .limit(1);
+    const servedLine = lines?.[0]?.id ?? '';
+    const { error: sErr } = await db
+      .from('order_items')
+      .update({ item_status: 'served' })
+      .eq('id', servedLine);
+    if (sErr) throw new Error(`serve line: ${sErr.message}`);
+    return { dish, order, servedLine };
+  }
+
+  it('F5: every sale movement carries its order line', async () => {
+    const chicken = await seedIngredient('g', 8000, 3.25);
+    const { order, servedLine } = await twoLinesOneServed([[chicken, 400]]);
+    const { data, error } = await db
+      .from('stock_movements')
+      .select('order_item_id, quantity')
+      .eq('tenant_id', tenantId)
+      .eq('reference_id', await kitchenRef(order))
+      .eq('movement_type', 'order_destock');
+    expect(error).toBeNull();
+    expect(data).toHaveLength(2);
+    expect(data?.every((m) => m.order_item_id)).toBe(true);
+    expect(data?.some((m) => m.order_item_id === servedLine)).toBe(true);
+  });
+
+  it('F5: a recipe lowered after the sale does not bring back what was eaten', async () => {
+    const chicken = await seedIngredient('g', 8000, 3.25);
+    const { dish, order } = await twoLinesOneServed([[chicken, 400]]);
+    expect(await stockOf(chicken)).toBe(7200);
+    const { error: rErr } = await db
+      .from('recipes')
+      .update({ quantity_needed: 100 })
+      .eq('menu_item_id', dish)
+      .eq('tenant_id', tenantId);
+    if (rErr) throw new Error(`lower recipe: ${rErr.message}`);
+
+    await setStatus(order, 'cancelled', false);
+    await restock(order);
+
+    expect(await stockOf(chicken)).toBe(7600);
+    const losses = (await movements(order)).filter((m) => m.movement_type === 'loss');
+    expect(losses.map((m) => m.quantity)).toEqual([-400]);
+  });
+
+  it('F5: an ingredient removed from the recipe after the sale is still a loss for the served line', async () => {
+    const chicken = await seedIngredient('g', 8000, 3.25);
+    const rice = await seedIngredient('g', 5000, 1);
+    const { dish, order } = await twoLinesOneServed([
+      [chicken, 400],
+      [rice, 150],
+    ]);
+    const { error: dErr } = await db
+      .from('recipes')
+      .delete()
+      .eq('menu_item_id', dish)
+      .eq('ingredient_id', rice)
+      .eq('tenant_id', tenantId);
+    if (dErr) throw new Error(`remove ingredient: ${dErr.message}`);
+
+    await setStatus(order, 'cancelled', false);
+    await restock(order);
+
+    expect(await stockOf(rice)).toBe(4850);
+    expect(await stockOf(chicken)).toBe(7600);
+  });
+
+  it('F5: an order sold before the migration (sale movements without a line) keeps the recipe calculation', async () => {
+    const chicken = await seedIngredient('g', 8000, 3.25);
+    const dish = await seedDish([[chicken, 400]]);
+    const order = await seedOrder(dish, 1);
+    const { error: iErr } = await db.from('order_items').insert({
+      order_id: order,
+      menu_item_id: dish,
+      quantity: 1,
+      price_at_order: 2500,
+      item_name: 'Plat',
+    });
+    if (iErr) throw new Error(`seed second line: ${iErr.message}`);
+    // A sale recorded before 20261223170000: same movements, no order line.
+    const ref = await kitchenRef(order);
+    await pool.query(
+      `WITH m AS (
+         INSERT INTO public.stock_movements (tenant_id, ingredient_id, movement_type, quantity, reference_id)
+         VALUES ($1, $2, 'order_destock', -400, $3), ($1, $2, 'order_destock', -400, $3)
+         RETURNING quantity)
+       UPDATE public.ingredients SET current_stock = current_stock + (SELECT SUM(quantity) FROM m)
+        WHERE id = $2 AND tenant_id = $1`,
+      [tenantId, chicken, ref],
+    );
+    expect(await stockOf(chicken)).toBe(7200);
+    const { data: lines } = await db
+      .from('order_items')
+      .select('id')
+      .eq('order_id', order)
+      .order('created_at')
+      .limit(1);
+    await db
+      .from('order_items')
+      .update({ item_status: 'served' })
+      .eq('id', lines?.[0]?.id ?? '');
+    // The recipe changes before the cancellation: the old calculation reads it.
+    await db
+      .from('recipes')
+      .update({ quantity_needed: 100 })
+      .eq('menu_item_id', dish)
+      .eq('tenant_id', tenantId);
+
+    await setStatus(order, 'cancelled', false);
+    const { error } = await restock(order);
+    expect(error).toBeNull();
+
+    const losses = (await movements(order)).filter((m) => m.movement_type === 'loss');
+    expect(losses.map((m) => m.quantity)).toEqual([-100]);
+    expect(await stockOf(chicken)).toBe(7900);
+  });
+
   it('case 12 at the end of a trial (M1): the loss is still recorded, nothing is refused', async () => {
     const chicken = await seedIngredient('g', 8000, 3.25);
     const dish = await seedDish([[chicken, 400]]);
