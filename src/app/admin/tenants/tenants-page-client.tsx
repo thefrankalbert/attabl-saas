@@ -85,6 +85,7 @@ export default function TenantsPageClient({
   const tCard = useTranslations('admin.tenants.commandCenter.establishments.card');
   const tSteps = useTranslations('admin.tenants.commandCenter.firstSteps');
   const tMicro = useTranslations('admin.tenants.commandCenter.micro');
+  const tTopbar = useTranslations('admin.topbar');
   const locale = useLocale();
 
   const baseTenants: Tenant[] = useMemo(() => {
@@ -202,7 +203,7 @@ export default function TenantsPageClient({
     }
   }, []);
 
-  const crumb = serverMode === 'superadmin' ? 'Plateforme' : 'Mes etablissements';
+  const crumb = serverMode === 'superadmin' ? 'Plateforme' : tTopbar('mySpaces');
   const userInitials = initialsFor(serverUserName || 'US');
   const displayName = serverUserName || 'Utilisateur';
   const lastOrderAt = recentOrders[0]?.created_at ?? null;
@@ -319,7 +320,13 @@ export default function TenantsPageClient({
             style={{ color: 'var(--cc-text)' }}
           >
             <span>{tErrors('fetchFailed')}</span>
-            <Button variant="outline" size="sm" onClick={refresh} disabled={isRefreshing}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={refresh}
+              disabled={isRefreshing}
+              className="border-[var(--cc-border)] bg-transparent text-[var(--cc-text)] hover:border-[var(--cc-border)] hover:bg-[var(--cc-surface-2)] hover:text-[var(--cc-text)]"
+            >
               {tErrors('retry')}
             </Button>
           </div>
@@ -345,7 +352,8 @@ export default function TenantsPageClient({
                   type="button"
                   variant="outline"
                   onClick={() => setShowWizard(true)}
-                  className="min-h-[44px] gap-1.5 rounded-md text-[13px]"
+                  // Jetons --cc-*: ce shell n'a pas la classe .dark des jetons app.
+                  className="min-h-[44px] gap-1.5 rounded-md border-[var(--cc-border)] text-[13px] text-[var(--cc-text)] hover:border-[var(--cc-border)] hover:bg-[var(--cc-surface-2)] hover:text-[var(--cc-text)]"
                 >
                   <Plus className="size-4" strokeWidth={2} aria-hidden />
                   {tEst('add')}
@@ -353,7 +361,9 @@ export default function TenantsPageClient({
               </div>
               <div
                 className={cn(
-                  'grid gap-4',
+                  // grid-cols-1: sans lui la colonne prend la largeur de l'URL et la carte
+                  // deborde sur telephone.
+                  'grid grid-cols-1 gap-4',
                   locations.length === 1 && 'max-w-2xl',
                   locations.length === 2 && 'sm:grid-cols-2',
                   locations.length >= 3 && 'sm:grid-cols-2 xl:grid-cols-3',
@@ -415,7 +425,16 @@ export default function TenantsPageClient({
                     </span>
                   </div>
                 </div>
-                <FirstSteps title={tSteps('title')} steps={firstSteps} columns={3} />
+                <FirstSteps
+                  // Plusieurs etablissements: dire lequel les raccourcis ouvrent.
+                  title={
+                    locations.length > 1
+                      ? `${tSteps('title')} - ${locations[0].tenant_name}`
+                      : tSteps('title')
+                  }
+                  steps={firstSteps}
+                  columns={3}
+                />
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-y-6 lg:grid-cols-[1.15fr_1fr] lg:gap-x-10">
