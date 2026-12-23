@@ -2742,6 +2742,7 @@ export type Database = {
           ingredient_id: string;
           movement_type: string;
           notes: string | null;
+          order_item_id: string | null;
           quantity: number;
           reason_code: string | null;
           reference_id: string | null;
@@ -2756,6 +2757,7 @@ export type Database = {
           ingredient_id: string;
           movement_type: string;
           notes?: string | null;
+          order_item_id?: string | null;
           quantity: number;
           reason_code?: string | null;
           reference_id?: string | null;
@@ -2770,6 +2772,7 @@ export type Database = {
           ingredient_id?: string;
           movement_type?: string;
           notes?: string | null;
+          order_item_id?: string | null;
           quantity?: number;
           reason_code?: string | null;
           reference_id?: string | null;

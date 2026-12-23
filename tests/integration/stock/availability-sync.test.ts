@@ -134,6 +134,42 @@ afterAll(async () => {
 });
 
 describe('menu availability follows the stock (real Postgres)', () => {
+  it('an opening stock set to 0 hides the dish, set back above 0 shows it again', async () => {
+    const ing = await seedIngredient(3);
+    const item = await seedMenuItem();
+    await seedRecipe(item, ing, 1);
+    expect(await getIsAvailable(item)).toBe(true);
+
+    const setOpening = async (quantity: number) => {
+      const { error } = await db.rpc('set_opening_stock', {
+        p_tenant_id: tenantId,
+        p_ingredient_id: ing,
+        p_quantity: quantity,
+      });
+      if (error) throw new Error(`set_opening_stock: ${error.message}`);
+    };
+
+    await setOpening(0);
+    expect(await getIsAvailable(item)).toBe(false);
+
+    await setOpening(4);
+    expect(await getIsAvailable(item)).toBe(true);
+  });
+
+  it('an opening stock never brings back a dish hidden by hand', async () => {
+    const ing = await seedIngredient(0);
+    const item = await seedMenuItem(false);
+    await seedRecipe(item, ing, 1);
+
+    const { error } = await db.rpc('set_opening_stock', {
+      p_tenant_id: tenantId,
+      p_ingredient_id: ing,
+      p_quantity: 5,
+    });
+    expect(error).toBeNull();
+    expect(await getIsAvailable(item)).toBe(false);
+  });
+
   it('running out hides the dish, receiving stock puts it back', async () => {
     const ing = await seedIngredient(2);
     const item = await seedMenuItem();
