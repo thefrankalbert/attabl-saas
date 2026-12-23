@@ -29,6 +29,27 @@ const VERROU_DECONNECTE = 'deconnecte';
 // mot de passe, toute autre valeur le recharge.
 const VERROU_LIBRE = 'libre:';
 
+const SONDE_DELAI_MS = 3000;
+const SONDE_INTERVALLE_MS = 30_000;
+const SONDE_VALIDE_MS = 30_000;
+
+/**
+ * Le serveur repond-il vraiment ? Une reponse 2xx, ou 429 (le serveur est la,
+ * il limite), compte comme joignable. Un 5xx non : le deverrouillage, qui
+ * passe par l'authentification, echouerait aussi.
+ */
+async function serveurJoignable(): Promise<boolean> {
+  try {
+    const res = await fetch('/api/health', {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(SONDE_DELAI_MS),
+    });
+    return res.ok || res.status === 429;
+  } catch {
+    return false;
+  }
+}
+
 // Copie en memoire : si le navigateur refuse le stockage (certains modes
 // prives), le verrou tient quand meme dans cet onglet, comme avant.
 let verrouMemoire: string | null = null;
@@ -163,13 +184,32 @@ export function AdminIdleWrapper({
   const handleUnlock = useCallback(() => ecrireVerrou(null), []);
   const handleSignedOut = useCallback(() => ecrireVerrou(VERROU_DECONNECTE), []);
 
-  // Mode mot de passe : le deverrouillage passe par le serveur. Hors ligne, un
-  // verrou rendrait la caisse inutilisable alors qu'elle sait vendre sans
-  // reseau ; il attend le retour du reseau. Un verrou deja pose reste pose.
-  const peutVerrouiller = useCallback(
-    () => screenLockMode !== 'password' || navigator.onLine,
-    [screenLockMode],
-  );
+  // Mode mot de passe : le deverrouillage passe par le serveur. Sans serveur
+  // joignable, un verrou rendrait la caisse inutilisable alors qu'elle sait
+  // vendre sans reseau ; il attend. navigator.onLine ne suffit pas (wifi
+  // allume, ligne coupee) : on sonde /api/health, au plus une fois par 30 s.
+  // Un verrou deja pose reste pose.
+  const sonde = useRef<{ joignableA: number; essaiA: number; enCours: boolean }>({
+    joignableA: 0,
+    essaiA: 0,
+    enCours: false,
+  });
+  const peutVerrouiller = useCallback(() => {
+    if (screenLockMode !== 'password') return true;
+    if (!navigator.onLine) return false;
+    const etat = sonde.current;
+    const maintenant = Date.now();
+    if (maintenant - etat.joignableA < SONDE_VALIDE_MS) return true;
+    if (!etat.enCours && maintenant - etat.essaiA >= SONDE_INTERVALLE_MS) {
+      etat.enCours = true;
+      etat.essaiA = maintenant;
+      void serveurJoignable().then((ok) => {
+        etat.enCours = false;
+        if (ok) etat.joignableA = Date.now();
+      });
+    }
+    return false;
+  }, [screenLockMode]);
 
   const { isWarning, remainingSeconds } = useIdleTimeout({
     timeoutMinutes: idleTimeoutMinutes,

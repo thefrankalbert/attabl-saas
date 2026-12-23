@@ -40,6 +40,11 @@ vi.mock('@/lib/supabase/client', () => ({
 // Le module garde une copie du verrou en memoire : un module neuf par test.
 let AdminIdleWrapper: typeof import('../AdminIdleWrapper').AdminIdleWrapper;
 beforeEach(async () => {
+  // Serveur joignable par defaut (sonde /api/health du mode mot de passe).
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response('{}', { status: 200 })),
+  );
   lireClaims = async () => ({ data: { claims: { session_id: 'session-a' } }, error: null });
   Object.defineProperty(window, 'location', {
     configurable: true,
@@ -59,6 +64,15 @@ afterEach(() => {
   localStorage.clear();
   lock.mockClear();
 });
+
+// Le temps avance seconde par seconde : la sonde du serveur se resout entre deux tics.
+async function avancer(secondes: number) {
+  for (let i = 0; i < secondes; i++) {
+    await act(async () => {
+      vi.advanceTimersByTime(1_000);
+    });
+  }
+}
 
 async function rendre(idleTimeoutMinutes: number | null) {
   render(
@@ -90,9 +104,7 @@ describe('AdminIdleWrapper', () => {
       </AdminIdleWrapper>,
     );
     await act(async () => {});
-    act(() => {
-      vi.advanceTimersByTime(61_000);
-    });
+    await avancer(61);
     expect(lock).toHaveBeenLastCalledWith(true);
     premier.unmount();
     // Deconnexion puis nouvelle connexion : session B sur le meme appareil.
@@ -236,11 +248,46 @@ describe('AdminIdleWrapper', () => {
     expect(lock).toHaveBeenLastCalledWith(false);
     expect(localStorage.getItem(CLE)).toBeNull();
     enLigne.mockReturnValue(true);
-    act(() => {
-      vi.advanceTimersByTime(1_000);
-    });
+    for (let i = 0; i < 3; i++) {
+      await act(async () => {
+        vi.advanceTimersByTime(1_000);
+      });
+    }
     expect(lock).toHaveBeenLastCalledWith(true);
     enLigne.mockRestore();
+  });
+
+  it('mode mot de passe, wifi allume mais serveur injoignable : pas de verrou, sonde espacee', async () => {
+    const sondes = vi.fn(async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    vi.stubGlobal('fetch', sondes);
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    await rendre(1);
+    for (let i = 0; i < 90; i++) {
+      await act(async () => {
+        vi.advanceTimersByTime(1_000);
+      });
+    }
+    expect(lock).toHaveBeenLastCalledWith(false);
+    // 90 s apres le delai : au plus 3 sondes (une par 30 s), pas une par seconde.
+    expect(sondes.mock.calls.length).toBeGreaterThan(0);
+    expect(sondes.mock.calls.length).toBeLessThanOrEqual(3);
+  });
+
+  it('temoin : serveur joignable, le verrou se pose', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('{}', { status: 200 })),
+    );
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    await rendre(1);
+    for (let i = 0; i < 65; i++) {
+      await act(async () => {
+        vi.advanceTimersByTime(1_000);
+      });
+    }
+    expect(lock).toHaveBeenLastCalledWith(true);
   });
 
   it('temoin : verrou deja pose, une coupure ne l ouvre pas', async () => {
@@ -283,9 +330,7 @@ describe('AdminIdleWrapper', () => {
   it('le verrou pose porte la session en cours', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
     await rendre(1);
-    act(() => {
-      vi.advanceTimersByTime(61_000);
-    });
+    await avancer(61);
     expect(localStorage.getItem(CLE)).toBe('session-a');
     expect(lock).toHaveBeenLastCalledWith(true);
   });
@@ -301,9 +346,7 @@ describe('AdminIdleWrapper', () => {
     vi.stubGlobal('localStorage', refuse);
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
     await rendre(1);
-    act(() => {
-      vi.advanceTimersByTime(61_000);
-    });
+    await avancer(61);
     expect(lock).toHaveBeenLastCalledWith(true);
   });
 
