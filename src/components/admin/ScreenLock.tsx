@@ -19,6 +19,8 @@ interface ScreenLockProps {
   mode: 'overlay' | 'password';
   isLocked: boolean;
   onUnlock: () => void;
+  /** Deconnexion reussie depuis l'ecran : le verrou ne doit plus viser la connexion suivante. */
+  onSignedOut?: () => void;
   tenantName: string;
   isWarning?: boolean;
   remainingSeconds?: number;
@@ -46,6 +48,7 @@ export function ScreenLock({
   mode,
   isLocked,
   onUnlock,
+  onSignedOut,
   tenantName,
   isWarning = false,
   remainingSeconds = 0,
@@ -159,6 +162,7 @@ export function ScreenLock({
     try {
       const response = await fetch('/api/auth/signout', { method: 'POST', redirect: 'manual' });
       if (response.type === 'opaqueredirect' || response.ok) {
+        onSignedOut?.();
         // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- rechargement complet voulu a la deconnexion, comme ShellAccountMenu (2026-12-23)
         window.location.assign('/login');
         return;

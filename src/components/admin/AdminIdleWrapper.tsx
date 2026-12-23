@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
 import { useIdleTimeout } from '@/hooks/useIdleTimeout';
 import { createClient } from '@/lib/supabase/client';
@@ -19,6 +19,9 @@ const EVENEMENT_VERROU = 'attabl-ecran-verrouille';
 // nouvelle connexion (autre session) n'est pas bloquee par un ancien verrou.
 // VERROU_SANS_SESSION : session inconnue au moment du verrou, vaut pour toutes.
 const VERROU_SANS_SESSION = '?';
+// Ecrit apres une deconnexion reussie : ne correspond a aucune session, donc la
+// connexion suivante n'est pas bloquee (meme si le verrou valait '?').
+const VERROU_DECONNECTE = 'deconnecte';
 
 // Copie en memoire : si le navigateur refuse le stockage (certains modes
 // prives), le verrou tient quand meme dans cet onglet, comme avant.
@@ -79,6 +82,7 @@ export function AdminIdleWrapper({
   const verrouStocke = useSyncExternalStore(ecouterVerrou, lireVerrou, () => null);
   // null tant que la session n'est pas lue : un verrou stocke s'applique alors.
   const [sessionId, setSessionId] = useState<string | null>(null);
+  const sessionConnue = useRef('');
   useEffect(() => {
     let actif = true;
     const supabase = createClient();
@@ -86,8 +90,19 @@ export function AdminIdleWrapper({
       supabase.auth
         .getClaims()
         .then(({ data }) => {
-          const id = data?.claims?.session_id;
-          if (actif) setSessionId(typeof id === 'string' ? id : '');
+          const brut = data?.claims?.session_id;
+          const id = typeof brut === 'string' ? brut : '';
+          if (!actif) return;
+          // Une autre session a pris la place de celle de cette page (deconnexion
+          // puis connexion d'un autre compte, dans un autre onglet) : la page et
+          // ses donnees ne sont plus les siennes. Rechargement : le serveur
+          // revalide les droits, sans jamais ouvrir le verrou sur ces donnees.
+          if (sessionConnue.current && id && id !== sessionConnue.current) {
+            window.location.reload();
+            return;
+          }
+          if (id) sessionConnue.current = id;
+          setSessionId(id);
         })
         .catch(() => {
           if (actif) setSessionId('');
@@ -98,7 +113,13 @@ export function AdminIdleWrapper({
     // pour ne jamais verrouiller ni juger avec un identifiant perime.
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(() => relire());
+    } = supabase.auth.onAuthStateChange((evenement) => {
+      if (evenement === 'SIGNED_OUT') {
+        window.location.reload();
+        return;
+      }
+      relire();
+    });
     return () => {
       actif = false;
       subscription.unsubscribe();
@@ -109,6 +130,7 @@ export function AdminIdleWrapper({
 
   const handleLock = useCallback(() => ecrireVerrou(sessionId || VERROU_SANS_SESSION), [sessionId]);
   const handleUnlock = useCallback(() => ecrireVerrou(null), []);
+  const handleSignedOut = useCallback(() => ecrireVerrou(VERROU_DECONNECTE), []);
 
   const { isWarning, remainingSeconds } = useIdleTimeout({
     timeoutMinutes: idleTimeoutMinutes,
@@ -123,6 +145,7 @@ export function AdminIdleWrapper({
         mode={screenLockMode}
         isLocked={isLocked}
         onUnlock={handleUnlock}
+        onSignedOut={handleSignedOut}
         tenantName={tenantName}
         isWarning={isWarning}
         remainingSeconds={remainingSeconds}

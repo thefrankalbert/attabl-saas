@@ -8,14 +8,17 @@ import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const lock = vi.fn();
+let sortie: (() => void) | undefined;
 vi.mock('next/dynamic', () => ({
-  default: () => (props: { isLocked: boolean }) => {
+  default: () => (props: { isLocked: boolean; onSignedOut?: () => void }) => {
     lock(props.isLocked);
+    sortie = props.onSignedOut;
     return null;
   },
 }));
+const recharger = vi.fn();
 
-let changementSession: () => void = () => undefined;
+let changementSession: (evenement?: string) => void = () => undefined;
 let lireClaims: () => Promise<unknown> = async () => ({
   data: { claims: { session_id: 'session-a' } },
   error: null,
@@ -24,7 +27,7 @@ vi.mock('@/lib/supabase/client', () => ({
   createClient: () => ({
     auth: {
       getClaims: () => lireClaims(),
-      onAuthStateChange: (rappel: () => void) => {
+      onAuthStateChange: (rappel: (evenement?: string) => void) => {
         changementSession = rappel;
         return { data: { subscription: { unsubscribe: () => undefined } } };
       },
@@ -36,6 +39,11 @@ vi.mock('@/lib/supabase/client', () => ({
 let AdminIdleWrapper: typeof import('../AdminIdleWrapper').AdminIdleWrapper;
 beforeEach(async () => {
   lireClaims = async () => ({ data: { claims: { session_id: 'session-a' } }, error: null });
+  Object.defineProperty(window, 'location', {
+    configurable: true,
+    value: { ...window.location, reload: recharger },
+  });
+  recharger.mockClear();
   vi.resetModules();
   ({ AdminIdleWrapper } = await import('../AdminIdleWrapper'));
 });
@@ -90,15 +98,54 @@ describe('AdminIdleWrapper', () => {
     expect(lock).toHaveBeenLastCalledWith(false);
   });
 
-  it('session changee dans un autre onglet : identifiant relu', async () => {
+  it('session lue plus tard (au chargement elle etait illisible) : verrou applique', async () => {
+    lireClaims = async () => {
+      throw new Error('hors ligne');
+    };
     localStorage.setItem(CLE, 'session-b');
     await rendre(5);
-    expect(lock).toHaveBeenLastCalledWith(false);
+    expect(lock).toHaveBeenLastCalledWith(true);
     lireClaims = async () => ({ data: { claims: { session_id: 'session-b' } }, error: null });
     await act(async () => {
-      changementSession();
+      changementSession('TOKEN_REFRESHED');
     });
     expect(lock).toHaveBeenLastCalledWith(true);
+    expect(recharger).not.toHaveBeenCalled();
+  });
+
+  it('autre compte connecte dans un autre onglet : rechargement, jamais d ouverture', async () => {
+    localStorage.setItem(CLE, 'session-a');
+    await rendre(5);
+    expect(lock).toHaveBeenLastCalledWith(true);
+    lireClaims = async () => ({ data: { claims: { session_id: 'session-intrus' } }, error: null });
+    await act(async () => {
+      changementSession('SIGNED_IN');
+    });
+    expect(recharger).toHaveBeenCalled();
+    expect(lock).toHaveBeenLastCalledWith(true);
+  });
+
+  it('deconnexion dans un autre onglet : rechargement', async () => {
+    await rendre(5);
+    await act(async () => {
+      changementSession('SIGNED_OUT');
+    });
+    expect(recharger).toHaveBeenCalled();
+  });
+
+  it('sortie par deconnexion sur un verrou sans session : la connexion suivante est libre', async () => {
+    localStorage.setItem(CLE, '?');
+    await rendre(5);
+    expect(lock).toHaveBeenLastCalledWith(true);
+    act(() => {
+      sortie?.();
+    });
+    expect(localStorage.getItem(CLE)).toBe('deconnecte');
+    lireClaims = async () => ({ data: { claims: { session_id: 'session-b' } }, error: null });
+    vi.resetModules();
+    ({ AdminIdleWrapper } = await import('../AdminIdleWrapper'));
+    await rendre(5);
+    expect(lock).toHaveBeenLastCalledWith(false);
   });
 
   it('verrou pose sans session connue : vaut pour toutes', async () => {

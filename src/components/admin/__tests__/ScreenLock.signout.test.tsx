@@ -53,7 +53,20 @@ async function cliquerSortie() {
 
 describe('ScreenLock : se deconnecter', () => {
   it('deconnecte puis ouvre la page de connexion, sans mot de passe', async () => {
-    await cliquerSortie();
+    const apresSortie = vi.fn();
+    render(
+      <ScreenLock
+        mode="password"
+        isLocked
+        onUnlock={vi.fn()}
+        onSignedOut={apresSortie}
+        tenantName="Test"
+      />,
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'signOut' }));
+    });
+    expect(apresSortie).toHaveBeenCalled();
     expect(fetchMock).toHaveBeenCalledWith('/api/auth/signout', {
       method: 'POST',
       redirect: 'manual',
