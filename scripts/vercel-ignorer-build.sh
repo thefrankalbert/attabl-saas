@@ -18,7 +18,7 @@ base="${VERCEL_GIT_PREVIOUS_SHA:-}"
 [ -n "$base" ] || construire "pas de deploiement precedent"
 git cat-file -e "${base}^{commit}" 2>/dev/null || construire "base absente du clone"
 
-fichiers="$(git diff --name-only "$base" HEAD 2>/dev/null)" || construire "git diff en echec"
+fichiers="$(git diff --name-only --no-renames "$base" HEAD 2>/dev/null)" || construire "git diff en echec"
 [ -n "$fichiers" ] || construire "aucun fichier change"
 
 while IFS= read -r f; do

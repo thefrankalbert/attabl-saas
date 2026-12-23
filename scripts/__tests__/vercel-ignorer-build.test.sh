@@ -23,5 +23,10 @@ cas "pas de base -> construit" 1 preview "" docs/a.md
 cas "base inconnue -> construit" 1 preview 0123456789012345678901234567890123456789 docs/a.md
 cas "aucun changement -> construit" 1 preview "$base"
 cas "vercel.json -> construit" 1 preview "$base" vercel.json
+# Un deplacement de code vers docs/ doit construire (l'ancien chemin compte).
+git reset -q --hard "$base"; commit src/lib/a.ts >/dev/null; base2=$(git rev-parse HEAD)
+mkdir -p docs; git mv src/lib/a.ts docs/a.md; git commit -qm mv
+if VERCEL_ENV=preview VERCEL_GIT_PREVIOUS_SHA="$base2" bash "$script" >/dev/null; then r=0; else r=$?; fi
+n=$((n+1)); if [ "$r" = 1 ]; then echo "ok - deplacement src vers docs -> construit"; else echo "not ok - deplacement src vers docs (obtenu $r)"; echec=1; fi
 echo "vercel-ignorer-build: $((n - echec))/$n passed"
 [ "$echec" = 0 ]
