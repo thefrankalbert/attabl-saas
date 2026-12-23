@@ -19,6 +19,8 @@ import { AdminIdleWrapper } from '../AdminIdleWrapper';
 const CLE = 'attabl-ecran-verrouille';
 
 afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
   localStorage.clear();
   lock.mockClear();
 });
@@ -54,6 +56,25 @@ describe('AdminIdleWrapper', () => {
       window.dispatchEvent(new StorageEvent('storage', { key: CLE, newValue: '1' }));
     });
     expect(lock).toHaveBeenLastCalledWith(true);
+  });
+
+  it('stockage refuse par le navigateur : le verrou tient en memoire', () => {
+    const refuse = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error('QuotaExceededError');
+      },
+      removeItem: () => undefined,
+    };
+    vi.stubGlobal('localStorage', refuse);
+    vi.useFakeTimers();
+    rendre(1);
+    act(() => {
+      vi.advanceTimersByTime(61_000);
+    });
+    expect(lock).toHaveBeenLastCalledWith(true);
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
   it('temoin : verrouillage desactive par le restaurant, un ancien verrou stocke est ignore', () => {

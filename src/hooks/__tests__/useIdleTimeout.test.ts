@@ -14,6 +14,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  localStorage.clear();
 });
 
 describe('useIdleTimeout', () => {
@@ -58,6 +59,24 @@ describe('useIdleTimeout', () => {
       vi.advanceTimersByTime(2_000);
     });
     expect(onLock).toHaveBeenCalledTimes(2);
+  });
+
+  it('un autre onglet actif repousse le verrou', () => {
+    const onLock = vi.fn();
+    renderHook(() => useIdleTimeout({ timeoutMinutes: 1, onLock }));
+    act(() => {
+      vi.advanceTimersByTime(50_000);
+    });
+    // Activite dans un autre onglet du meme appareil.
+    localStorage.setItem('attabl-derniere-activite', String(Date.now()));
+    act(() => {
+      vi.advanceTimersByTime(30_000);
+    });
+    expect(onLock).not.toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersByTime(31_000);
+    });
+    expect(onLock).toHaveBeenCalledTimes(1);
   });
 
   it('temoin : sans delai configure, aucun verrou', () => {

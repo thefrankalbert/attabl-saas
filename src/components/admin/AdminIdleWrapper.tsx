@@ -14,20 +14,28 @@ const ScreenLock = dynamic(() => import('./ScreenLock').then((mod) => mod.Screen
 const CLE_VERROU = 'attabl-ecran-verrouille';
 const EVENEMENT_VERROU = 'attabl-ecran-verrouille';
 
+// Copie en memoire : si le navigateur refuse le stockage (certains modes
+// prives), le verrou tient quand meme dans cet onglet, comme avant.
+let verrouMemoire = false;
+let stockageOk = true;
+
 function lireVerrou(): boolean {
+  if (!stockageOk) return verrouMemoire;
   try {
     return localStorage.getItem(CLE_VERROU) === '1';
   } catch {
-    return false;
+    return verrouMemoire;
   }
 }
 
 function ecrireVerrou(verrouille: boolean): void {
+  verrouMemoire = verrouille;
   try {
     if (verrouille) localStorage.setItem(CLE_VERROU, '1');
     else localStorage.removeItem(CLE_VERROU);
+    stockageOk = true;
   } catch {
-    // Stockage indisponible : l'evenement ci-dessous garde l'onglet coherent.
+    stockageOk = false;
   }
   window.dispatchEvent(new Event(EVENEMENT_VERROU));
 }

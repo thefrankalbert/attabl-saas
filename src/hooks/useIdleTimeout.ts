@@ -2,6 +2,27 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 
+// Derniere activite partagee entre les onglets de l'appareil : sans elle, un
+// onglet oublie en arriere-plan verrouillait l'onglet ou l'on travaille.
+const CLE_ACTIVITE = 'attabl-derniere-activite';
+const ECRITURE_MIN_MS = 5000;
+
+function lireActivitePartagee(): number {
+  try {
+    return Number(localStorage.getItem(CLE_ACTIVITE)) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+function ecrireActivitePartagee(instant: number): void {
+  try {
+    localStorage.setItem(CLE_ACTIVITE, String(instant));
+  } catch {
+    // Stockage refuse : chaque onglet compte pour lui seul, comme avant.
+  }
+}
+
 interface UseIdleTimeoutOptions {
   timeoutMinutes: number | null;
   onLock: () => void;
@@ -51,8 +72,14 @@ export function useIdleTimeout({
 
     const ACTIVITY_EVENTS = ['mousedown', 'keydown', 'scroll', 'touchstart', 'mousemove'] as const;
 
+    let derniereEcriture = 0;
     const handleActivity = () => {
-      lastActivityRef.current = Date.now();
+      const maintenant = Date.now();
+      lastActivityRef.current = maintenant;
+      if (maintenant - derniereEcriture >= ECRITURE_MIN_MS) {
+        derniereEcriture = maintenant;
+        ecrireActivitePartagee(maintenant);
+      }
       setIsWarning(false);
       setRemainingSeconds(0);
     };
@@ -63,7 +90,8 @@ export function useIdleTimeout({
 
     const intervalId = setInterval(() => {
       if (pausedRef.current) return;
-      const elapsed = Date.now() - lastActivityRef.current;
+      const derniere = Math.max(lastActivityRef.current, lireActivitePartagee());
+      const elapsed = Date.now() - derniere;
       const remaining = timeoutMs - elapsed;
 
       if (remaining <= 0) {
