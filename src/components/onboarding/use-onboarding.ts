@@ -538,6 +538,10 @@ export function useOnboarding() {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      // Les fleches pilotent aussi le curseur de zoom et le contenu d'une boite de dialogue
+      // (recadrage du logo): elles ne doivent pas changer d'ecran derriere.
+      if (e.target instanceof Element && e.target.closest('[role="dialog"], [role="slider"]'))
+        return;
       if (e.key === 'ArrowRight' && phase >= 1 && !isLastScreen) {
         goNext();
       }
