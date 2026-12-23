@@ -9,7 +9,9 @@ const ECRITURE_MIN_MS = 5000;
 
 function lireActivitePartagee(): number {
   try {
-    return Number(localStorage.getItem(CLE_ACTIVITE)) || 0;
+    const instant = Number(localStorage.getItem(CLE_ACTIVITE)) || 0;
+    // Une date dans le futur (horloge corrigee) bloquerait le verrou : ignoree.
+    return instant > Date.now() ? 0 : instant;
   } catch {
     return 0;
   }

@@ -4,7 +4,7 @@
  * ouvrir un nouvel onglet ne doit pas retirer le verrou.
  */
 import { act, render } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const lock = vi.fn();
 vi.mock('next/dynamic', () => ({
@@ -14,7 +14,12 @@ vi.mock('next/dynamic', () => ({
   },
 }));
 
-import { AdminIdleWrapper } from '../AdminIdleWrapper';
+// Le module garde une copie du verrou en memoire : un module neuf par test.
+let AdminIdleWrapper: typeof import('../AdminIdleWrapper').AdminIdleWrapper;
+beforeEach(async () => {
+  vi.resetModules();
+  ({ AdminIdleWrapper } = await import('../AdminIdleWrapper'));
+});
 
 const CLE = 'attabl-ecran-verrouille';
 

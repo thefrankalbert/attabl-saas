@@ -79,6 +79,16 @@ describe('useIdleTimeout', () => {
     expect(onLock).toHaveBeenCalledTimes(1);
   });
 
+  it('une activite datee dans le futur ne bloque pas le verrou', () => {
+    const onLock = vi.fn();
+    localStorage.setItem('attabl-derniere-activite', String(Date.now() + 3_600_000));
+    renderHook(() => useIdleTimeout({ timeoutMinutes: 1, onLock }));
+    act(() => {
+      vi.advanceTimersByTime(61_000);
+    });
+    expect(onLock).toHaveBeenCalledTimes(1);
+  });
+
   it('temoin : sans delai configure, aucun verrou', () => {
     const onLock = vi.fn();
     renderHook(() => useIdleTimeout({ timeoutMinutes: null, onLock }));
