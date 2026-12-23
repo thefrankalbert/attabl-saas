@@ -19,6 +19,8 @@ interface ChartPanelMinimalProps {
    * est propose (audit d'equipe du 2026-11-27, onboarding #27).
    */
   currencyLabel: string | null;
+  /** Panne: rien n'est charge, ne pas affirmer qu'il n'y a rien. */
+  unavailable?: boolean;
 }
 
 const W = 800;
@@ -40,6 +42,7 @@ export function ChartPanelMinimal({
   onPeriodChange,
   isLoading = false,
   currencyLabel,
+  unavailable,
 }: ChartPanelMinimalProps) {
   const revenueAllowed = currencyLabel !== null;
   const effectiveMode: ChartMode = revenueAllowed ? mode : 'orders';
@@ -174,7 +177,7 @@ export function ChartPanelMinimal({
               className="absolute inset-0 flex items-center justify-center text-xs"
               style={{ color: 'var(--cc-text-3)' }}
             >
-              {t('chart.notEnoughData')}
+              {unavailable ? '-' : t('chart.notEnoughData')}
             </div>
           )}
           <svg

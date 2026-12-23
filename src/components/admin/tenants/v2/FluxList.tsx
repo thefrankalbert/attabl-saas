@@ -18,6 +18,8 @@ interface FluxListProps {
    * superadmins and multi-site owners can tell sites apart.
    */
   multiTenant?: boolean;
+  /** Panne: rien n'est charge, ne pas affirmer qu'il n'y a rien. */
+  unavailable?: boolean;
 }
 
 function formatAmount(value: number, locale: string): string {
@@ -31,7 +33,13 @@ function formatTime(iso: string): string {
   return `${h}:${m}`;
 }
 
-export function FluxList({ orders, onSelect, max = 5, multiTenant = true }: FluxListProps) {
+export function FluxList({
+  orders,
+  onSelect,
+  max = 5,
+  multiTenant = true,
+  unavailable,
+}: FluxListProps) {
   const t = useTranslations('admin.tenants.commandCenter.flux');
   const locale = useLocale();
   const visible = orders.slice(0, max);
@@ -52,14 +60,14 @@ export function FluxList({ orders, onSelect, max = 5, multiTenant = true }: Flux
           style={{ color: 'var(--cc-text-2)' }}
         >
           {t('title')}
-          <span className="cc-live-dot">{t('live')}</span>
+          {!unavailable && <span className="cc-live-dot">{t('live')}</span>}
         </div>
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col">
         {visible.length === 0 ? (
           <div className="py-6 text-center text-xs" style={{ color: 'var(--cc-text-3)' }}>
-            {t('empty')}
+            {unavailable ? '-' : t('empty')}
           </div>
         ) : (
           visible.map((order, idx) => (

@@ -16,6 +16,8 @@ interface AlertsPanelProps {
    * superadmins and multi-site owners can tell sites apart.
    */
   multiTenant?: boolean;
+  /** Panne: rien n'est charge, ne pas affirmer qu'il n'y a rien. */
+  unavailable?: boolean;
 }
 
 type AlertSeverity = CommandCenterAlert['severity'];
@@ -39,7 +41,12 @@ function formatTime(iso: string): string {
   return `${h}:${m}`;
 }
 
-export function AlertsPanel({ alerts, onOpenDashboard, multiTenant = true }: AlertsPanelProps) {
+export function AlertsPanel({
+  alerts,
+  onOpenDashboard,
+  multiTenant = true,
+  unavailable,
+}: AlertsPanelProps) {
   const t = useTranslations('admin.tenants.commandCenter');
   const reduceMotion = useReducedMotion();
   const count = alerts.length;
@@ -60,7 +67,11 @@ export function AlertsPanel({ alerts, onOpenDashboard, multiTenant = true }: Ale
         )}
       </div>
 
-      {count === 0 ? (
+      {count === 0 && unavailable ? (
+        <div className="py-6 text-xs" style={{ color: 'var(--cc-text-3)' }}>
+          -
+        </div>
+      ) : count === 0 ? (
         <div className="flex items-center gap-2 py-6 text-xs" style={{ color: 'var(--cc-text-3)' }}>
           <CheckCircle2
             className="size-4 shrink-0"

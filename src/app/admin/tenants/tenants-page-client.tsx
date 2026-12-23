@@ -461,6 +461,7 @@ export default function TenantsPageClient({
                     onPeriodChange={handlePeriodChange}
                     isLoading={isChartLoading}
                     currencyLabel={heroCurrencyLabel}
+                    unavailable={figuresUnavailable || (error && chartData.length === 0)}
                   />
                 </div>
                 <aside className="flex min-h-0 flex-col gap-7">
@@ -470,6 +471,7 @@ export default function TenantsPageClient({
                         alerts={alerts}
                         onOpenDashboard={handleOpenDashboard}
                         multiTenant={multiTenant}
+                        unavailable={figuresUnavailable}
                       />
                     </div>
                   )}
@@ -477,6 +479,7 @@ export default function TenantsPageClient({
                     orders={recentOrders}
                     onSelect={handleOpenDashboard}
                     multiTenant={multiTenant}
+                    unavailable={figuresUnavailable}
                   />
                 </aside>
               </div>
@@ -504,6 +507,7 @@ export default function TenantsPageClient({
                     alerts={alerts}
                     onOpenDashboard={handleOpenDashboard}
                     multiTenant={multiTenant}
+                    unavailable={figuresUnavailable}
                   />
                 </div>
               )}
@@ -515,6 +519,7 @@ export default function TenantsPageClient({
                 onPeriodChange={handlePeriodChange}
                 isLoading={isChartLoading}
                 currencyLabel={heroCurrencyLabel}
+                unavailable={figuresUnavailable || (error && chartData.length === 0)}
               />
             </section>
 
@@ -524,6 +529,7 @@ export default function TenantsPageClient({
                   alerts={alerts}
                   onOpenDashboard={handleOpenDashboard}
                   multiTenant={multiTenant}
+                  unavailable={figuresUnavailable}
                 />
               </div>
               <EstablishmentsList
@@ -536,6 +542,7 @@ export default function TenantsPageClient({
                 orders={recentOrders}
                 onSelect={handleOpenDashboard}
                 multiTenant={multiTenant}
+                unavailable={figuresUnavailable}
               />
             </aside>
           </div>
