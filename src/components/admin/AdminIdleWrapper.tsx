@@ -81,17 +81,27 @@ export function AdminIdleWrapper({
   const [sessionId, setSessionId] = useState<string | null>(null);
   useEffect(() => {
     let actif = true;
-    createClient()
-      .auth.getClaims()
-      .then(({ data }) => {
-        const id = data?.claims?.session_id;
-        if (actif) setSessionId(typeof id === 'string' ? id : '');
-      })
-      .catch(() => {
-        if (actif) setSessionId('');
-      });
+    const supabase = createClient();
+    const relire = () => {
+      supabase.auth
+        .getClaims()
+        .then(({ data }) => {
+          const id = data?.claims?.session_id;
+          if (actif) setSessionId(typeof id === 'string' ? id : '');
+        })
+        .catch(() => {
+          if (actif) setSessionId('');
+        });
+    };
+    relire();
+    // Connexion, deconnexion ou session changee dans un autre onglet : relue,
+    // pour ne jamais verrouiller ni juger avec un identifiant perime.
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(() => relire());
     return () => {
       actif = false;
+      subscription.unsubscribe();
     };
   }, []);
   const isLocked =

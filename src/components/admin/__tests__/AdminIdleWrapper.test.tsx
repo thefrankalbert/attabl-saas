@@ -15,12 +15,21 @@ vi.mock('next/dynamic', () => ({
   },
 }));
 
+let changementSession: () => void = () => undefined;
 let lireClaims: () => Promise<unknown> = async () => ({
   data: { claims: { session_id: 'session-a' } },
   error: null,
 });
 vi.mock('@/lib/supabase/client', () => ({
-  createClient: () => ({ auth: { getClaims: () => lireClaims() } }),
+  createClient: () => ({
+    auth: {
+      getClaims: () => lireClaims(),
+      onAuthStateChange: (rappel: () => void) => {
+        changementSession = rappel;
+        return { data: { subscription: { unsubscribe: () => undefined } } };
+      },
+    },
+  }),
 }));
 
 // Le module garde une copie du verrou en memoire : un module neuf par test.
@@ -79,6 +88,17 @@ describe('AdminIdleWrapper', () => {
     lireClaims = async () => ({ data: { claims: { session_id: 'session-b' } }, error: null });
     await rendre(1);
     expect(lock).toHaveBeenLastCalledWith(false);
+  });
+
+  it('session changee dans un autre onglet : identifiant relu', async () => {
+    localStorage.setItem(CLE, 'session-b');
+    await rendre(5);
+    expect(lock).toHaveBeenLastCalledWith(false);
+    lireClaims = async () => ({ data: { claims: { session_id: 'session-b' } }, error: null });
+    await act(async () => {
+      changementSession();
+    });
+    expect(lock).toHaveBeenLastCalledWith(true);
   });
 
   it('verrou pose sans session connue : vaut pour toutes', async () => {
