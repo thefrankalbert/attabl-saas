@@ -10,6 +10,17 @@ import type { PermissionMap } from '@/types/permission.types';
  * Audit B6 (Basse): ce chemin n'avait aucune borne (prix negatif, nom vide).
  */
 
+vi.mock('next-intl/server', async () => {
+  const { createTranslator } = await vi.importActual<typeof import('next-intl')>('next-intl');
+  const messages = (await import('@/messages/fr-FR.json')).default as unknown as Record<
+    string,
+    never
+  >;
+  return {
+    getTranslations: async (namespace: string) =>
+      createTranslator({ locale: 'fr', messages, namespace: namespace as never }),
+  };
+});
 vi.mock('@/lib/billing/assert-tenant-serving', () => ({
   assertTenantServing: vi.fn(async () => undefined),
 }));

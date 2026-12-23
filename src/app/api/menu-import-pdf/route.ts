@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { revalidateTag } from 'next/cache';
+import { getTranslations } from 'next-intl/server';
 import { CACHE_TAG_MENUS } from '@/lib/cache-tags';
 import { logger } from '@/lib/logger';
 import { pdfImportLimiter, getClientIp } from '@/lib/rate-limit';
@@ -10,13 +11,9 @@ import { createPlanEnforcementService } from '@/services/plan-enforcement.servic
 import { getAuthenticatedUserWithTenant, AuthError } from '@/lib/auth/get-session';
 import { assertTenantServing } from '@/lib/billing/assert-tenant-serving';
 import type { Tenant } from '@/types/admin.types';
-import type { PdfExtractedItem } from '@/services/pdf-import.service';
+import type { PdfExtractedItem, PdfRefusal } from '@/services/pdf-import.service';
 import { z } from 'zod';
-import {
-  MENU_PRICE_MAX,
-  MENU_PRICE_REJECTION_LABEL,
-  readMenuPrice,
-} from '@/lib/utils/parse-price-text';
+import { MENU_PRICE_MAX, readMenuPrice } from '@/lib/utils/parse-price-text';
 import { MENU_WITH_PRICE } from '@/lib/admin-roles';
 
 // Bornes alignees sur l'extraction (pdf-import.service.ts) et le formulaire de
@@ -28,11 +25,7 @@ const pdfItemSchema = z.object({
   name: z.string().trim().min(1).max(200),
   // B72 (contre-audit 2): un plat a 0 serait en vente gratuitement. La liste
   // vient du navigateur: un prix nul ou negatif est refuse ici aussi.
-  price: z
-    .number()
-    .finite()
-    .positive('Un article sans prix ne peut pas être importé : ajoutez-le à la main avec son prix.')
-    .max(MENU_PRICE_MAX, 'Prix trop élevé (99 999 999 au plus).'),
+  price: z.number().finite().positive().max(MENU_PRICE_MAX),
   description: z.string().max(1000).nullish(),
 });
 
@@ -41,19 +34,34 @@ const pdfItemsSchema = z.array(pdfItemSchema).min(1).max(500);
 /**
  * Contre-audit 3: la liste vient du navigateur. Chaque prix est rejoue avec la
  * regle de la devise du restaurant de la SESSION (entier strictement positif
- * en francs CFA, dans la borne). Renvoie le message du premier prix refuse.
+ * en francs CFA, dans la borne). Renvoie le premier prix refuse.
  */
-function invalidPriceMessage(
+function findRefusedPrice(
   items: Array<{ name: string; price: number }>,
   currency: string | null | undefined,
-): string | null {
+) {
   for (const item of items) {
     const reading = readMenuPrice(item.price, currency);
-    if (!reading.ok) {
-      return `${item.name} : ${MENU_PRICE_REJECTION_LABEL[reading.reason]} (${item.price}). Corrigez le prix avant d'importer.`;
-    }
+    if (!reading.ok) return { ...item, reason: reading.reason };
   }
   return null;
+}
+
+// Les textes affiches suivent la langue de l'interface (cookie NEXT_LOCALE).
+const getT = () => getTranslations('errors.menuPdfImport');
+// Meme libelle de refus de prix que l'apercu.
+const getReasonT = () => getTranslations('menus.pdfNotImportedReason');
+
+async function refuse(key: string, status = 400, init?: ResponseInit) {
+  const t = await getT();
+  return NextResponse.json({ error: t(key) }, { ...init, status });
+}
+
+/** Message du premier prix refuse par le schema. */
+function schemaErrorKey(error: z.ZodError): string {
+  const priceIssue = error.issues.find((issue) => issue.path.at(-1) === 'price');
+  if (!priceIssue) return 'invalidData';
+  return priceIssue.code === 'too_big' ? 'priceTooHigh' : 'priceMissing';
 }
 
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
@@ -67,10 +75,7 @@ export async function POST(request: Request) {
     const ip = getClientIp(request);
     const { success: allowed } = await pdfImportLimiter.check(ip);
     if (!allowed) {
-      return NextResponse.json(
-        { error: 'Trop de requêtes. Réessayez plus tard.' },
-        { status: 429, headers: { 'Retry-After': '60' } },
-      );
+      return refuse('rateLimited', 429, { headers: { 'Retry-After': '60' } });
     }
 
     // 2. Authenticate user and derive tenant from session (not from header)
@@ -83,20 +88,14 @@ export async function POST(request: Request) {
     try {
       formData = await request.formData();
     } catch {
-      return NextResponse.json(
-        { error: 'Corps de requête invalide. Utilisez FormData.' },
-        { status: 400 },
-      );
+      return refuse('invalidRequest');
     }
 
     const action = formData.get('action');
     const menuId = formData.get('menuId');
 
     if (!menuId || typeof menuId !== 'string') {
-      return NextResponse.json(
-        { error: 'Identifiant du menu requis. Ajoutez un champ "menuId" au FormData.' },
-        { status: 400 },
-      );
+      return refuse('invalidRequest');
     }
 
     // 4. Resolve tenant by ID from session (with plan info for limit checks)
@@ -109,7 +108,7 @@ export async function POST(request: Request) {
       .single();
 
     if (tenantError || !tenant) {
-      return NextResponse.json({ error: 'Tenant non trouvé' }, { status: 404 });
+      return refuse('restaurantNotFound', 404);
     }
 
     // SECURITY: verify the target menu belongs to the session tenant before
@@ -123,7 +122,7 @@ export async function POST(request: Request) {
       .maybeSingle();
 
     if (!menu) {
-      return NextResponse.json({ error: 'Menu non trouve' }, { status: 404 });
+      return refuse('menuNotFound', 404);
     }
 
     const importService = createPdfImportService(supabase);
@@ -134,27 +133,18 @@ export async function POST(request: Request) {
       const file = formData.get('file');
 
       if (!file || !(file instanceof File)) {
-        return NextResponse.json(
-          { error: 'Aucun fichier fourni. Ajoutez un champ "file" au FormData.' },
-          { status: 400 },
-        );
+        return refuse('noFile');
       }
 
       // Validate file size
       if (file.size > MAX_FILE_SIZE) {
-        return NextResponse.json(
-          { error: 'Le fichier dépasse la taille maximale de 10 Mo.' },
-          { status: 400 },
-        );
+        return refuse('fileTooLarge');
       }
 
       // Validate file extension
       const fileName = file.name.toLowerCase();
       if (!fileName.endsWith('.pdf')) {
-        return NextResponse.json(
-          { error: 'Format de fichier invalide. Seuls les fichiers .pdf sont acceptés.' },
-          { status: 400 },
-        );
+        return refuse('format');
       }
 
       const buffer = await file.arrayBuffer();
@@ -180,67 +170,46 @@ export async function POST(request: Request) {
       const file = formData.get('file');
 
       if (!file || !(file instanceof File)) {
-        return NextResponse.json({ error: 'Aucun fichier ou données fournis.' }, { status: 400 });
+        return refuse('noFile');
       }
 
       if (file.size > MAX_FILE_SIZE) {
-        return NextResponse.json(
-          { error: 'Le fichier dépasse la taille maximale de 10 Mo.' },
-          { status: 400 },
-        );
+        return refuse('fileTooLarge');
       }
 
       const fileName = file.name.toLowerCase();
       if (!fileName.endsWith('.pdf')) {
-        return NextResponse.json(
-          { error: 'Format de fichier invalide. Seuls les fichiers .pdf sont acceptés.' },
-          { status: 400 },
-        );
+        return refuse('format');
       }
 
       const buffer = await file.arrayBuffer();
       const extraction = await importService.extractFromPdf(Buffer.from(buffer), tenant.currency);
 
       if (extraction.items.length === 0) {
-        return NextResponse.json(
-          { error: "Aucune donnée n'a pu être extraite de ce PDF." },
-          { status: 400 },
-        );
+        const tm = await getTranslations('menus');
+        return NextResponse.json({ error: tm('pdfNoData') }, { status: 400 });
       }
       // B72: sans apercu, des plats manqueraient a la carte sans que personne
       // le sache. On refuse tout et on dit lesquels.
       if (extraction.notImported.length > 0) {
-        const noms = extraction.notImported
+        const tr = await getReasonT();
+        const names = extraction.notImported
           .slice(0, 5)
-          .map((r) => `${r.name} (${r.price} : ${MENU_PRICE_REJECTION_LABEL[r.reason]})`)
+          .map((r) => `${r.name} (${tr(r.reason, { price: r.price })})`)
           .join(', ');
-        return NextResponse.json(
-          {
-            error: `Rien n'a été importé. Ces articles ont un prix que nous ne pouvons pas lire : ${noms}. Corrigez le PDF, ou passez par l'aperçu et ajoutez-les ensuite à la main.`,
-          },
-          { status: 400 },
-        );
+        const t = await getT();
+        return NextResponse.json({ error: t('pricesUnreadable', { names }) }, { status: 400 });
       }
       // B71: sans apercu, une carte lue en partie serait importee comme complete.
       if (extraction.truncated) {
-        return NextResponse.json(
-          {
-            error:
-              "Ce PDF est trop long pour être importé en une fois. Coupez-le en plusieurs fichiers, ou passez par l'aperçu.",
-          },
-          { status: 400 },
-        );
+        return refuse('tooLong');
       }
 
       // B72: meme porte que l'etape "import" avec apercu (prix > 0, bornes),
       // pour qu'aucun plat a 0 n'atteigne l'insertion par ce chemin non plus.
       const directItems = pdfItemsSchema.safeParse(extraction.items);
       if (!directItems.success) {
-        const priceIssue = directItems.error.issues.find((issue) => issue.path.at(-1) === 'price');
-        return NextResponse.json(
-          { error: priceIssue?.message ?? 'Donnees invalides' },
-          { status: 400 },
-        );
+        return refuse(schemaErrorKey(directItems.error));
       }
 
       // Check plan limits before importing items
@@ -261,26 +230,29 @@ export async function POST(request: Request) {
     try {
       rawItems = JSON.parse(itemsJson);
     } catch {
-      return NextResponse.json(
-        { error: 'Le champ "items" contient un JSON invalide.' },
-        { status: 400 },
-      );
+      return refuse('invalidData');
     }
 
     const parsed = pdfItemsSchema.safeParse(rawItems);
     if (!parsed.success) {
       // B72: un prix refuse a son propre message (que faire), pas "invalide".
-      const priceIssue = parsed.error.issues.find((issue) => issue.path.at(-1) === 'price');
+      const t = await getT();
       return NextResponse.json(
-        { error: priceIssue?.message ?? 'Donnees invalides', details: parsed.error.flatten() },
+        { error: t(schemaErrorKey(parsed.error)), details: parsed.error.flatten() },
         { status: 400 },
       );
     }
 
     const items = parsed.data as PdfExtractedItem[];
-    const priceError = invalidPriceMessage(items, tenant.currency);
-    if (priceError) {
-      return NextResponse.json({ error: priceError }, { status: 400 });
+    const refused = findRefusedPrice(items, tenant.currency);
+    if (refused) {
+      const tr = await getReasonT();
+      const t = await getT();
+      const reason = tr(refused.reason, { price: String(refused.price) });
+      return NextResponse.json(
+        { error: t('priceRefused', { name: refused.name, reason }) },
+        { status: 400 },
+      );
     }
 
     // Check plan limits before importing items
@@ -299,6 +271,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: error.message }, { status: error.status });
     }
     if (error instanceof ServiceError) {
+      // Refus du PDF: traduit. Les autres (limite de formule...) passent tels quels.
+      const reason = (error.details as { reason?: PdfRefusal } | undefined)?.reason;
+      if (reason) return refuse(reason, serviceErrorToStatus(error.code));
       if (error.details) {
         logger.error('PDF import ServiceError details', {
           code: error.code,

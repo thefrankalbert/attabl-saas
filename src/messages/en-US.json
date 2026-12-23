@@ -959,7 +959,7 @@
           "comptoir": {
             "name": "Attabl Comptoir",
             "title": "The register that keeps up with the rush",
-            "body": "You take the order, record the payment (cash, card or mobile money) and the receipt prints. On the iPad or tablet you already have.",
+            "body": "You take the order and record the payment (cash, card or mobile money), on the iPad or tablet you already have. The receipt prints at 80 mm, if your printer is recognized by that device.",
             "points": {
               "p1": "Dine-in, takeaway, delivery and room orders in a single queue",
               "p2": "Receipts and bills printed at the counter",
@@ -5730,7 +5730,7 @@
     "pdfPreviewDesc": "Review extracted data before confirming",
     "pdfConfirmImport": "Confirm import",
     "pdfExtracted": "{count, plural, one {# {item} extracted from PDF} other {# {items} extracted from PDF}}",
-    "pdfNoData": "No data could be extracted from this PDF",
+    "pdfNoData": "No item found in this PDF. Check that it is your menu, otherwise use \"Import Excel\" or \"Add an item\".",
     "pdfAllRefused": "We read the items in this PDF, but no price is usable. Nothing will be imported.",
     "pdfExtractionError": "Error extracting from PDF",
     "pdfTruncatedWarning": "This PDF is long: only the first part of the menu was read. Check the list, then import the rest in a second file.",
@@ -7396,7 +7396,24 @@
     "restaurantNameTaken": "This name is already used by another account. Please choose a different name.",
     "captchaFailed": "Bot verification failed. Reload the page and try again.",
     "invalidDataFallback": "Invalid data",
-    "chevaletConfigInvalid": "The table tent settings are invalid. Reload the page and try again."
+    "chevaletConfigInvalid": "The table tent settings are invalid. Reload the page and try again.",
+    "menuPdfImport": {
+      "scan": "This PDF is a photo or a scan: we cannot read its text. Import your menu with \"Import Excel\", or add your dishes by hand with \"Add an item\".",
+      "unreadable": "We cannot read this PDF. Open it, save it as a PDF again, then retry. Otherwise, use \"Import Excel\" or \"Add an item\".",
+      "tooLong": "This menu is too long to be read in one go. Split the PDF into several files (for example one part per page) and import them one by one.",
+      "noFile": "No file received. Choose your PDF, then try again.",
+      "fileTooLarge": "This PDF is over 10 MB. Split it into several files, then import them one by one.",
+      "format": "This file is not a PDF. Choose a .pdf file, or use \"Import Excel\" for a spreadsheet.",
+      "priceMissing": "An item without a price cannot be imported: add it by hand with its price.",
+      "priceTooHigh": "Price too high (99,999,999 at most). Fix the price before importing.",
+      "priceRefused": "{name}: {reason}. Fix the price before importing.",
+      "pricesUnreadable": "Nothing was imported. We cannot read the price of these items: {names}. Fix the PDF, or use the preview and add them by hand afterwards.",
+      "invalidData": "The list to import is not valid. Go back to the file and read the PDF again.",
+      "invalidRequest": "The upload failed. Reload the page, then try again.",
+      "menuNotFound": "We cannot find this menu. Reload the page, then choose it again.",
+      "restaurantNotFound": "Restaurant not found. Sign in again, then retry.",
+      "rateLimited": "Too many tries in a row. Wait a minute, then try again."
+    }
   },
   "segment": {
     "food": {

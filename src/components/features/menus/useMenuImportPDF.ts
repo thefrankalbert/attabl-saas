@@ -26,6 +26,7 @@ interface UseMenuImportPDFParams {
 
 export function useMenuImportPDF({ menus, onImportComplete }: UseMenuImportPDFParams) {
   const t = useTranslations('menus');
+  const tRefus = useTranslations('errors.menuPdfImport');
   const { toast } = useToast();
   const postImport = useImportPost();
 
@@ -48,12 +49,12 @@ export function useMenuImportPDF({ menus, onImportComplete }: UseMenuImportPDFPa
     if (!selectedFile) return;
 
     if (selectedFile.size > MAX_FILE_SIZE) {
-      toast({ title: t('pdfMaxFileSize'), variant: 'destructive' });
+      toast({ title: tRefus('fileTooLarge'), variant: 'destructive' });
       return;
     }
 
     if (!selectedFile.name.toLowerCase().endsWith('.pdf')) {
-      toast({ title: t('pdfExtractionError'), variant: 'destructive' });
+      toast({ title: tRefus('format'), variant: 'destructive' });
       return;
     }
 

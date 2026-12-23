@@ -52,6 +52,16 @@ interface PdfImportResult {
   errors: Array<{ index: number; message: string }>;
 }
 
+/**
+ * Refus qui parlent au restaurateur. Code stable place dans `details.reason`:
+ * la route le traduit (errors.menuPdfImport.*), le service reste sans Next.
+ */
+export type PdfRefusal = 'scan' | 'unreadable' | 'tooLong';
+
+function refusal(reason: PdfRefusal): ServiceError {
+  return new ServiceError(`PDF refused: ${reason}`, 'VALIDATION', { reason });
+}
+
 // --- Helpers --------------------------------------------------
 
 /**
@@ -121,15 +131,14 @@ export function createPdfImportService(supabase: SupabaseClient): PdfImportServi
       let parser: InstanceType<typeof PDFParse> | null = null;
       try {
         parser = new PDFParse({ data: new Uint8Array(pdfBuffer) });
-        const textResult = await parser.getText();
+        // Sans marque de page: "-- 1 of 1 --" (ajoutee par defaut) faisait passer un
+        // scan pour du texte, et la carte partait au modele pour rien.
+        const textResult = await parser.getText({ pageJoiner: '' });
         pdfText = textResult.text.trim();
         pageCount = textResult.pages.length;
       } catch (err) {
         logger.error('Failed to parse PDF', err);
-        throw new ServiceError(
-          'Failed to parse the PDF file. Ensure it is a valid, non-corrupted PDF.',
-          'VALIDATION',
-        );
+        throw refusal('unreadable');
       } finally {
         await parser?.destroy().catch((err: unknown) => {
           logger.warn('Failed to release the PDF parser', { error: String(err) });
@@ -137,10 +146,7 @@ export function createPdfImportService(supabase: SupabaseClient): PdfImportServi
       }
 
       if (!pdfText || pdfText.length < 10) {
-        throw new ServiceError(
-          'The PDF appears to be empty or contains only images. Text-based PDFs are required.',
-          'VALIDATION',
-        );
+        throw refusal('scan');
       }
 
       logger.info('PDF parsed successfully', {
@@ -196,10 +202,7 @@ ${pdfText.substring(0, PDF_TEXT_LIMIT)}
       // pas quoi faire.
       if (response.stop_reason === 'max_tokens') {
         logger.warn('PDF extraction truncated by max_tokens', { pageCount });
-        throw new ServiceError(
-          'Cette carte est trop longue pour être lue en une fois. Coupez le PDF en plusieurs fichiers (par exemple une partie par page) et importez-les un par un.',
-          'VALIDATION',
-        );
+        throw refusal('tooLong');
       }
 
       // Extract text from response

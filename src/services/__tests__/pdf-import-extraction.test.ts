@@ -59,8 +59,17 @@ describe('extractFromPdf', () => {
     state.failRead = true;
     await expect(service().extractFromPdf(Buffer.from('x'), 'XAF')).rejects.toMatchObject({
       code: 'VALIDATION',
+      details: { reason: 'unreadable' },
     });
     expect(state.destroyed).toBe(1);
+  });
+
+  it.each(['', 'ab'])('PDF vide ou scanne (%j) -> code scan', async (text) => {
+    state.pdfText = text;
+    await expect(service().extractFromPdf(Buffer.from('x'), 'XAF')).rejects.toMatchObject({
+      code: 'VALIDATION',
+      details: { reason: 'scan' },
+    });
   });
 
   it('B73 temoin: lecture reussie -> le lecteur est libere une seule fois', async () => {
@@ -76,7 +85,7 @@ describe('extractFromPdf', () => {
     };
     await expect(service().extractFromPdf(Buffer.from('x'), 'XAF')).rejects.toMatchObject({
       code: 'VALIDATION',
-      message: expect.stringContaining('trop longue'),
+      details: { reason: 'tooLong' },
     });
   });
 
