@@ -353,7 +353,9 @@ export default function TenantsPageClient({
               </div>
               <div
                 className={cn(
-                  'grid gap-4',
+                  // grid-cols-1: sans lui la colonne prend la largeur de l'URL et la carte
+                  // deborde sur telephone.
+                  'grid grid-cols-1 gap-4',
                   locations.length === 1 && 'max-w-2xl',
                   locations.length === 2 && 'sm:grid-cols-2',
                   locations.length >= 3 && 'sm:grid-cols-2 xl:grid-cols-3',
@@ -415,7 +417,16 @@ export default function TenantsPageClient({
                     </span>
                   </div>
                 </div>
-                <FirstSteps title={tSteps('title')} steps={firstSteps} columns={3} />
+                <FirstSteps
+                  // Plusieurs etablissements: dire lequel les raccourcis ouvrent.
+                  title={
+                    locations.length > 1
+                      ? `${tSteps('title')} - ${locations[0].tenant_name}`
+                      : tSteps('title')
+                  }
+                  steps={firstSteps}
+                  columns={3}
+                />
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-y-6 lg:grid-cols-[1.15fr_1fr] lg:gap-x-10">

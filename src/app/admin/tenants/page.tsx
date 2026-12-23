@@ -158,7 +158,9 @@ export default async function TenantsPage() {
     .in('id', tenantIds.length > 0 ? tenantIds : ['__none__'])
     // Un restaurant mis a la corbeille n'est plus pilote (verification du
     // 2026-12-19): sans ce filtre, il restait affiche et compte.
-    .is('deleted_at', null);
+    .is('deleted_at', null)
+    // Ordre stable d'une visite a l'autre (meme tri que la vue plateforme).
+    .order('name');
 
   const serverRestaurants = (ownerTenants || []).map((t) => ({
     tenant_id: t.id,

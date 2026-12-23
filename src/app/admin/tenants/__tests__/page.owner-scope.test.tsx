@@ -4,9 +4,10 @@ import { describe, it, expect, vi } from 'vitest';
 // lisait en service_role TOUS les restaurants de l'utilisateur, y compris ceux
 // ou il n'est qu'employe (plan, abonnement, logo). Le filtre lit les postes.
 
-const { adminIn, adminIs, memberships } = vi.hoisted(() => ({
+const { adminIn, adminIs, adminOrder, memberships } = vi.hoisted(() => ({
   adminIn: vi.fn(),
   adminIs: vi.fn(),
+  adminOrder: vi.fn(),
   memberships: {
     rows: [] as Array<{
       role: string;
@@ -43,7 +44,12 @@ vi.mock('@/lib/supabase/server', () => ({
       select: () => ({
         in: (col: string, ids: string[]) => {
           adminIn(col, ids);
-          const res = Promise.resolve({ data: [] });
+          const res = Object.assign(Promise.resolve({ data: [] }), {
+            order: (c: string) => {
+              adminOrder(c);
+              return Promise.resolve({ data: [] });
+            },
+          });
           return Object.assign(res, {
             is: (c: string, v: unknown) => {
               adminIs(c, v);
@@ -97,5 +103,14 @@ describe('/admin/tenants en mode proprietaire', () => {
     ];
     await TenantsPage();
     expect(adminIs).toHaveBeenCalledWith('deleted_at', null);
+  });
+
+  it('trie les restaurants, pour un ordre stable d une visite a l autre', async () => {
+    adminOrder.mockClear();
+    memberships.rows = [
+      { role: 'owner', postes: ['owner'], tenant_id: 'resto-a', is_super_admin: false },
+    ];
+    await TenantsPage();
+    expect(adminOrder).toHaveBeenCalledWith('name');
   });
 });
