@@ -4,6 +4,7 @@ import { TERMINAL_STATUSES, type ClientOrdersProps } from '@/components/tenant/c
 import { useClientOrders } from '@/components/tenant/client-orders/useClientOrders';
 import { OrdersSkeleton } from '@/components/tenant/client-orders/OrdersSkeleton';
 import { OrdersEmptyState } from '@/components/tenant/client-orders/OrdersEmptyState';
+import { OrderLoadError } from '@/components/tenant/client-orders/OrderLoadError';
 import { OrderReadyBanner } from '@/components/tenant/client-orders/OrderReadyBanner';
 import { TerminalOrderCard } from '@/components/tenant/client-orders/TerminalOrderCard';
 import { ActiveOrderCard } from '@/components/tenant/client-orders/ActiveOrderCard';
@@ -18,6 +19,8 @@ export default function ClientOrders({
 }: ClientOrdersProps) {
   const {
     loading,
+    loadFailed,
+    retry,
     displayedOrders,
     handleReorder,
     showReadyBanner,
@@ -29,6 +32,12 @@ export default function ClientOrders({
 
   if (loading) {
     return <OrdersSkeleton />;
+  }
+
+  // --- Load failed: never read as "no order" ----------------
+
+  if (loadFailed) {
+    return <OrderLoadError onRetry={retry} className="min-h-[55vh]" />;
   }
 
   // --- Empty state -----------------------

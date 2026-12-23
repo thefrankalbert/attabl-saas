@@ -13,6 +13,7 @@ import {
   resolveDefaultVenueId,
   resolveTableVenueId,
 } from './default-venue';
+import { useAvailabilityOverride, withLiveAvailability } from './useAvailabilityOverride';
 import { readScannedTableToken, saveScannedTable, useScannedTable } from '@/hooks/useScannedTable';
 
 // - Types -
@@ -128,12 +129,9 @@ export function useClientMenuDetail({
           menuSlug: initialMenuSlug,
         }));
 
-  // Realtime availability overrides. A Map (not a "disabled" Set) so it can force
-  // an item BOTH ways over its server-rendered value: an item that was unavailable
-  // at page load must be able to flip back to available live, which a one-way
-  // disabled-set cannot express.
-  const [availabilityOverride, setAvailabilityOverride] = useState<Map<string, boolean>>(
-    () => new Map(),
+  const { availabilityOverride, applyChange, resyncAvailability } = useAvailabilityOverride(
+    tenant.id,
+    itemsByCategory,
   );
   // Active category for the single sticky title bar (synced with CategoryNav).
   const [activeCategoryId, setActiveCategoryId] = useState<string>('');
@@ -181,11 +179,14 @@ export function useClientMenuDetail({
   }, [initialSection, categories]);
 
   // - Open item detail from URL param -
+  // Once per link: a menu refresh must not reopen the sheet or reset its choices.
+  const openedLinkRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!initialItemId) return;
+    if (!initialItemId || openedLinkRef.current === initialItemId) return;
     for (const group of itemsByCategory) {
       const found = group.items.find((i) => i.id === initialItemId);
       if (found) {
+        openedLinkRef.current = initialItemId;
         setSelectedItem(found);
         return;
       }
@@ -223,15 +224,14 @@ export function useClientMenuDetail({
     channelName: `menu_items_realtime_${tenant.id}`,
     table: 'menu_items',
     filter: `tenant_id=eq.${tenant.id}`,
-    onUpdate: (record) => {
-      setAvailabilityOverride((prev) => {
-        const next = new Map(prev);
-        next.set(record.id, record.is_available);
-        return next;
-      });
-    },
+    onUpdate: (record) => applyChange(record.id, record.is_available),
     onInsert: scheduleRealtimeRefresh,
     onDelete: scheduleRealtimeRefresh,
+    // Back after a gap: availability from the database, adds/removals by refresh.
+    onReconnect: () => {
+      void resyncAvailability();
+      scheduleRealtimeRefresh();
+    },
   });
 
   useRealtimeSubscription({
@@ -239,6 +239,7 @@ export function useClientMenuDetail({
     table: 'categories',
     filter: `tenant_id=eq.${tenant.id}`,
     onChange: scheduleRealtimeRefresh,
+    onReconnect: scheduleRealtimeRefresh,
   });
 
   // B134: plus d'abonnement en temps reel a `tenants`. La table est sortie de
@@ -309,8 +310,9 @@ export function useClientMenuDetail({
         const desc = normalize(item.description || '');
         return name.includes(q) || nameEn.includes(q) || desc.includes(q);
       })
-      .slice(0, 8);
-  }, [allItems, searchQuery, normalize]);
+      .slice(0, 8)
+      .map((item) => withLiveAvailability(item, availabilityOverride));
+  }, [allItems, searchQuery, normalize, availabilityOverride]);
 
   // - Handlers -
 

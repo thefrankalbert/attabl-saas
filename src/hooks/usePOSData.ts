@@ -155,14 +155,16 @@ export function usePOSData(
   }, [allTables, selectedTable, setSelectedTable]);
 
   // --- Realtime: menu_items updates ---------------------
+  const refreshMenuItems = () => {
+    queryClient.invalidateQueries({ queryKey: ['menu-items', tenantId] });
+  };
   useRealtimeSubscription<Record<string, unknown>>({
     channelName: `pos_menu_${tenantId}`,
     table: 'menu_items',
     filter: `tenant_id=eq.${tenantId}`,
     event: 'UPDATE',
-    onChange: () => {
-      queryClient.invalidateQueries({ queryKey: ['menu-items', tenantId] });
-    },
+    onChange: refreshMenuItems,
+    onReconnect: refreshMenuItems,
   });
 
   // --- Realtime: orders status changes (ready notifications) -
