@@ -125,8 +125,24 @@ export function AdminIdleWrapper({
       subscription.unsubscribe();
     };
   }, []);
-  const isLocked =
-    !!idleTimeoutMinutes && idleTimeoutMinutes > 0 && verrouActif(verrouStocke, sessionId);
+  const actif = !!idleTimeoutMinutes && idleTimeoutMinutes > 0;
+  const verrouCourant = verrouActif(verrouStocke, sessionId);
+  // Une page verrouillee ne s'ouvre que par le mot de passe (valeur effacee).
+  // Si la valeur change pour une autre (deconnexion ailleurs, autre session,
+  // session lue en retard), elle reste couverte et se recharge : le serveur
+  // revalide les droits. Etat ajuste pendant le rendu (motif React documente).
+  // Pas avant la lecture de la session, sinon un ancien verrou d'une autre
+  // session rechargerait la page en boucle au lieu de s'effacer.
+  const [aEteVerrouille, setAEteVerrouille] = useState(false);
+  if (actif && verrouCourant && sessionId !== null && !aEteVerrouille) {
+    setAEteVerrouille(true);
+  }
+  const verrouEtranger = verrouStocke !== null && !verrouCourant;
+  const doitRecharger = actif && aEteVerrouille && verrouEtranger;
+  useEffect(() => {
+    if (doitRecharger) window.location.reload();
+  }, [doitRecharger]);
+  const isLocked = actif && (verrouCourant || doitRecharger);
 
   const handleLock = useCallback(() => ecrireVerrou(sessionId || VERROU_SANS_SESSION), [sessionId]);
   const handleUnlock = useCallback(() => ecrireVerrou(null), []);

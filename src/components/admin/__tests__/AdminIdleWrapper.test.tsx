@@ -96,6 +96,7 @@ describe('AdminIdleWrapper', () => {
     lireClaims = async () => ({ data: { claims: { session_id: 'session-b' } }, error: null });
     await rendre(1);
     expect(lock).toHaveBeenLastCalledWith(false);
+    expect(recharger).not.toHaveBeenCalled();
   });
 
   it('session lue plus tard (au chargement elle etait illisible) : verrou applique', async () => {
@@ -123,6 +124,45 @@ describe('AdminIdleWrapper', () => {
     });
     expect(recharger).toHaveBeenCalled();
     expect(lock).toHaveBeenLastCalledWith(true);
+  });
+
+  it('deconnexion depuis un autre onglet : un onglet verrouille reste couvert et se recharge', async () => {
+    localStorage.setItem(CLE, 'session-a');
+    await rendre(5);
+    expect(lock).toHaveBeenLastCalledWith(true);
+    act(() => {
+      localStorage.setItem(CLE, 'deconnecte');
+      window.dispatchEvent(new StorageEvent('storage', { key: CLE, newValue: 'deconnecte' }));
+    });
+    expect(lock).not.toHaveBeenLastCalledWith(false);
+    expect(lock).toHaveBeenLastCalledWith(true);
+    expect(recharger).toHaveBeenCalled();
+  });
+
+  it('session lue en retard et differente du verrou : reste couvert et se recharge', async () => {
+    lireClaims = async () => {
+      throw new Error('hors ligne');
+    };
+    localStorage.setItem(CLE, 'session-a');
+    await rendre(5);
+    expect(lock).toHaveBeenLastCalledWith(true);
+    lireClaims = async () => ({ data: { claims: { session_id: 'session-b' } }, error: null });
+    await act(async () => {
+      changementSession('TOKEN_REFRESHED');
+    });
+    expect(lock).toHaveBeenLastCalledWith(true);
+    expect(recharger).toHaveBeenCalled();
+  });
+
+  it('temoin : deverrouillage par mot de passe dans un autre onglet, ouverture sans rechargement', async () => {
+    localStorage.setItem(CLE, 'session-a');
+    await rendre(5);
+    act(() => {
+      localStorage.removeItem(CLE);
+      window.dispatchEvent(new StorageEvent('storage', { key: CLE, newValue: null }));
+    });
+    expect(lock).toHaveBeenLastCalledWith(false);
+    expect(recharger).not.toHaveBeenCalled();
   });
 
   it('deconnexion dans un autre onglet : rechargement', async () => {
