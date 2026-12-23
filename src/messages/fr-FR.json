@@ -6232,7 +6232,10 @@
     "verifying": "Vérification...",
     "unlock": "Déverrouiller",
     "showPassword": "Afficher le mot de passe",
-    "hidePassword": "Masquer le mot de passe"
+    "hidePassword": "Masquer le mot de passe",
+    "signOut": "Se déconnecter",
+    "signOutFailed": "Déconnexion impossible. Réessayez.",
+    "signOutBlocked": "Des commandes attendent encore d'être envoyées. Rétablissez la connexion internet, puis réessayez."
   },
   "tenant": {
     "changeMenu": "Changer de carte",

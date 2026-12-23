@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 /**
  * Verrouillage de l'ecran (constat A3 du 23/12/2026) : recharger la page ou
- * ouvrir un nouvel onglet ne doit pas retirer le verrou.
+ * ouvrir un nouvel onglet ne doit pas retirer le verrou. Le verrou est lie a la
+ * session : une nouvelle connexion (autre session) n'est pas bloquee.
  */
 import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -14,9 +15,18 @@ vi.mock('next/dynamic', () => ({
   },
 }));
 
+let lireClaims: () => Promise<unknown> = async () => ({
+  data: { claims: { session_id: 'session-a' } },
+  error: null,
+});
+vi.mock('@/lib/supabase/client', () => ({
+  createClient: () => ({ auth: { getClaims: () => lireClaims() } }),
+}));
+
 // Le module garde une copie du verrou en memoire : un module neuf par test.
 let AdminIdleWrapper: typeof import('../AdminIdleWrapper').AdminIdleWrapper;
 beforeEach(async () => {
+  lireClaims = async () => ({ data: { claims: { session_id: 'session-a' } }, error: null });
   vi.resetModules();
   ({ AdminIdleWrapper } = await import('../AdminIdleWrapper'));
 });
@@ -30,8 +40,8 @@ afterEach(() => {
   lock.mockClear();
 });
 
-function rendre(idleTimeoutMinutes: number | null) {
-  return render(
+async function rendre(idleTimeoutMinutes: number | null) {
+  render(
     <AdminIdleWrapper
       idleTimeoutMinutes={idleTimeoutMinutes}
       screenLockMode="password"
@@ -40,30 +50,77 @@ function rendre(idleTimeoutMinutes: number | null) {
       <p>contenu</p>
     </AdminIdleWrapper>,
   );
+  // Laisse la lecture de la session se terminer.
+  await act(async () => {});
 }
 
 describe('AdminIdleWrapper', () => {
-  it('reste verrouille apres un rechargement (verrou stocke)', () => {
-    localStorage.setItem(CLE, '1');
-    rendre(5);
+  it('meme session rechargee : reste verrouille', async () => {
+    localStorage.setItem(CLE, 'session-a');
+    await rendre(5);
     expect(lock).toHaveBeenLastCalledWith(true);
   });
 
-  it('temoin : rien de stocke, ecran ouvert', () => {
-    rendre(5);
+  it('nouvelle connexion (autre session) : le vieux verrou ne bloque pas', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    // Session A se verrouille.
+    const premier = render(
+      <AdminIdleWrapper idleTimeoutMinutes={1} screenLockMode="password" tenantName="Test">
+        <p>contenu</p>
+      </AdminIdleWrapper>,
+    );
+    await act(async () => {});
+    act(() => {
+      vi.advanceTimersByTime(61_000);
+    });
+    expect(lock).toHaveBeenLastCalledWith(true);
+    premier.unmount();
+    // Deconnexion puis nouvelle connexion : session B sur le meme appareil.
+    lireClaims = async () => ({ data: { claims: { session_id: 'session-b' } }, error: null });
+    await rendre(1);
     expect(lock).toHaveBeenLastCalledWith(false);
   });
 
-  it('suit un verrou pose depuis un autre onglet', () => {
-    rendre(5);
+  it('verrou pose sans session connue : vaut pour toutes', async () => {
+    localStorage.setItem(CLE, '?');
+    await rendre(5);
+    expect(lock).toHaveBeenLastCalledWith(true);
+  });
+
+  it('session illisible : un verrou stocke s applique', async () => {
+    lireClaims = async () => {
+      throw new Error('reseau');
+    };
+    localStorage.setItem(CLE, 'session-ancienne');
+    await rendre(5);
+    expect(lock).toHaveBeenLastCalledWith(true);
+  });
+
+  it('temoin : rien de stocke, ecran ouvert', async () => {
+    await rendre(5);
+    expect(lock).toHaveBeenLastCalledWith(false);
+  });
+
+  it('suit un verrou pose depuis un autre onglet', async () => {
+    await rendre(5);
     act(() => {
-      localStorage.setItem(CLE, '1');
-      window.dispatchEvent(new StorageEvent('storage', { key: CLE, newValue: '1' }));
+      localStorage.setItem(CLE, 'session-a');
+      window.dispatchEvent(new StorageEvent('storage', { key: CLE, newValue: 'session-a' }));
     });
     expect(lock).toHaveBeenLastCalledWith(true);
   });
 
-  it('stockage refuse par le navigateur : le verrou tient en memoire', () => {
+  it('le verrou pose porte la session en cours', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    await rendre(1);
+    act(() => {
+      vi.advanceTimersByTime(61_000);
+    });
+    expect(localStorage.getItem(CLE)).toBe('session-a');
+    expect(lock).toHaveBeenLastCalledWith(true);
+  });
+
+  it('stockage refuse par le navigateur : le verrou tient en memoire', async () => {
     const refuse = {
       getItem: () => null,
       setItem: () => {
@@ -72,19 +129,17 @@ describe('AdminIdleWrapper', () => {
       removeItem: () => undefined,
     };
     vi.stubGlobal('localStorage', refuse);
-    vi.useFakeTimers();
-    rendre(1);
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    await rendre(1);
     act(() => {
       vi.advanceTimersByTime(61_000);
     });
     expect(lock).toHaveBeenLastCalledWith(true);
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
   });
 
-  it('temoin : verrouillage desactive par le restaurant, un ancien verrou stocke est ignore', () => {
-    localStorage.setItem(CLE, '1');
-    rendre(null);
+  it('temoin : verrouillage desactive par le restaurant, un ancien verrou stocke est ignore', async () => {
+    localStorage.setItem(CLE, 'session-a');
+    await rendre(null);
     expect(lock).toHaveBeenLastCalledWith(false);
   });
 });

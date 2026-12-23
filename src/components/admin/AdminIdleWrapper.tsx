@@ -1,8 +1,9 @@
 'use client';
 
-import { useCallback, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
 import { useIdleTimeout } from '@/hooks/useIdleTimeout';
+import { createClient } from '@/lib/supabase/client';
 
 const ScreenLock = dynamic(() => import('./ScreenLock').then((mod) => mod.ScreenLock), {
   ssr: false,
@@ -14,30 +15,42 @@ const ScreenLock = dynamic(() => import('./ScreenLock').then((mod) => mod.Screen
 const CLE_VERROU = 'attabl-ecran-verrouille';
 const EVENEMENT_VERROU = 'attabl-ecran-verrouille';
 
+// La valeur stockee est l'identifiant de la session qui a verrouille : une
+// nouvelle connexion (autre session) n'est pas bloquee par un ancien verrou.
+// VERROU_SANS_SESSION : session inconnue au moment du verrou, vaut pour toutes.
+const VERROU_SANS_SESSION = '?';
+
 // Copie en memoire : si le navigateur refuse le stockage (certains modes
 // prives), le verrou tient quand meme dans cet onglet, comme avant.
-let verrouMemoire = false;
+let verrouMemoire: string | null = null;
 let stockageOk = true;
 
-function lireVerrou(): boolean {
+function lireVerrou(): string | null {
   if (!stockageOk) return verrouMemoire;
   try {
-    return localStorage.getItem(CLE_VERROU) === '1';
+    return localStorage.getItem(CLE_VERROU);
   } catch {
     return verrouMemoire;
   }
 }
 
-function ecrireVerrou(verrouille: boolean): void {
-  verrouMemoire = verrouille;
+function ecrireVerrou(valeur: string | null): void {
+  verrouMemoire = valeur;
   try {
-    if (verrouille) localStorage.setItem(CLE_VERROU, '1');
+    if (valeur !== null) localStorage.setItem(CLE_VERROU, valeur);
     else localStorage.removeItem(CLE_VERROU);
     stockageOk = true;
   } catch {
     stockageOk = false;
   }
   window.dispatchEvent(new Event(EVENEMENT_VERROU));
+}
+
+/** Verrouille si le verrou stocke vient de cette session, ou si on ne peut pas le savoir. */
+export function verrouActif(stocke: string | null, sessionId: string | null): boolean {
+  if (stocke === null) return false;
+  if (!sessionId) return true;
+  return stocke === sessionId || stocke === VERROU_SANS_SESSION;
 }
 
 function ecouterVerrou(rappel: () => void): () => void {
@@ -63,11 +76,29 @@ export function AdminIdleWrapper({
   screenLockMode,
   tenantName,
 }: AdminIdleWrapperProps) {
-  const verrouStocke = useSyncExternalStore(ecouterVerrou, lireVerrou, () => false);
-  const isLocked = !!idleTimeoutMinutes && idleTimeoutMinutes > 0 && verrouStocke;
+  const verrouStocke = useSyncExternalStore(ecouterVerrou, lireVerrou, () => null);
+  // null tant que la session n'est pas lue : un verrou stocke s'applique alors.
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  useEffect(() => {
+    let actif = true;
+    createClient()
+      .auth.getClaims()
+      .then(({ data }) => {
+        const id = data?.claims?.session_id;
+        if (actif) setSessionId(typeof id === 'string' ? id : '');
+      })
+      .catch(() => {
+        if (actif) setSessionId('');
+      });
+    return () => {
+      actif = false;
+    };
+  }, []);
+  const isLocked =
+    !!idleTimeoutMinutes && idleTimeoutMinutes > 0 && verrouActif(verrouStocke, sessionId);
 
-  const handleLock = useCallback(() => ecrireVerrou(true), []);
-  const handleUnlock = useCallback(() => ecrireVerrou(false), []);
+  const handleLock = useCallback(() => ecrireVerrou(sessionId || VERROU_SANS_SESSION), [sessionId]);
+  const handleUnlock = useCallback(() => ecrireVerrou(null), []);
 
   const { isWarning, remainingSeconds } = useIdleTimeout({
     timeoutMinutes: idleTimeoutMinutes,
