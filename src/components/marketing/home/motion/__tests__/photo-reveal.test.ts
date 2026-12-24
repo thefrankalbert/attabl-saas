@@ -7,8 +7,12 @@ import { startRevealMotion } from '../reveal-motion';
 // se devoilaient de facon saccadee ("trop agressif"). L'effet etait lie au
 // defilement : un cran de molette faisait la moitie du devoilement d'un coup.
 
-type IoCallback = (entries: Array<{ isIntersecting: boolean; target: Element }>) => void;
+type IoCallback = (
+  entries: Array<{ isIntersecting: boolean; target: Element; boundingClientRect: DOMRect }>,
+) => void;
 let ioCallback: IoCallback | null = null;
+/** Par defaut, sous le bas de l'ecran. */
+const rect = (top = window.innerHeight + 50) => ({ top, bottom: top + 300 }) as DOMRect;
 let reducedMotion = false;
 
 function page(): { root: HTMLElement; photo: HTMLElement; image: HTMLImageElement } {
@@ -69,7 +73,7 @@ describe('devoilement des photos de l accueil', () => {
   it('deja a l ecran au demarrage (retour arriere, changement de langue) : reste visible, sans rejouer', () => {
     const { root, photo } = page();
     const stop = startPhotoReveal(root);
-    ioCallback?.([{ isIntersecting: true, target: photo }]);
+    ioCallback?.([{ isIntersecting: true, target: photo, boundingClientRect: rect() }]);
     expect(photo.style.opacity).toBe('');
     expect(HTMLElement.prototype.animate).not.toHaveBeenCalled();
     stop();
@@ -78,11 +82,11 @@ describe('devoilement des photos de l accueil', () => {
   it('cachee hors ecran, puis devoilee dans le temps une fois a l entree a l ecran', () => {
     const { root, photo, image } = page();
     const stop = startPhotoReveal(root);
-    ioCallback?.([{ isIntersecting: false, target: photo }]);
+    ioCallback?.([{ isIntersecting: false, target: photo, boundingClientRect: rect() }]);
     expect(photo.style.opacity).toBe('0');
     expect(image.style.transform).toBe('scale(1.2)');
 
-    ioCallback?.([{ isIntersecting: true, target: photo }]);
+    ioCallback?.([{ isIntersecting: true, target: photo, boundingClientRect: rect() }]);
     const animate = vi.mocked(HTMLElement.prototype.animate);
     expect(animate.mock.contexts).toEqual([photo, image]);
     expect(animate.mock.calls[0][1]).toMatchObject({ duration: 1000, fill: 'backwards' });
@@ -96,12 +100,22 @@ describe('devoilement des photos de l accueil', () => {
   it('temoin : une photo encore hors ecran reste cachee, sans animation', () => {
     const { root, photo } = page();
     const stop = startPhotoReveal(root);
-    ioCallback?.([{ isIntersecting: false, target: photo }]);
-    ioCallback?.([{ isIntersecting: false, target: photo }]);
+    ioCallback?.([{ isIntersecting: false, target: photo, boundingClientRect: rect() }]);
+    ioCallback?.([{ isIntersecting: false, target: photo, boundingClientRect: rect() }]);
     expect(HTMLElement.prototype.animate).not.toHaveBeenCalled();
     expect(photo.style.opacity).toBe('0');
     stop();
     expect(photo.style.opacity).toBe('');
+  });
+
+  it('dans le dixieme du bas de l ecran au chargement : deja peinte, elle n est pas cachee', () => {
+    const { root, photo } = page();
+    const stop = startPhotoReveal(root);
+    const boundingClientRect = rect(window.innerHeight * 0.95);
+    ioCallback?.([{ isIntersecting: false, target: photo, boundingClientRect }]);
+    expect(photo.style.opacity).toBe('');
+    expect(HTMLElement.prototype.animate).not.toHaveBeenCalled();
+    stop();
   });
 
   it('mouvement reduit demande : photo visible tout de suite, rien ne bouge', () => {

@@ -63,7 +63,10 @@ export function startPhotoReveal(root: HTMLElement): () => void {
         for (const entry of entries) {
           const el = entry.target as HTMLElement;
           const first = pending.delete(el);
-          if (!entry.isIntersecting) {
+          // Dans le dixieme du bas : hors zone, mais deja peinte. La cacher ferait un eclair.
+          const { top, bottom } = entry.boundingClientRect;
+          const painted = top < window.innerHeight && bottom > 0;
+          if (!entry.isIntersecting && !(first && painted)) {
             if (first) setHidden(el, true);
             continue;
           }
