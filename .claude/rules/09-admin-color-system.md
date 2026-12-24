@@ -7,14 +7,16 @@ ATTABL a DEUX langages couleur distincts. Ne jamais les melanger.
 | Contexte | Palette | Couleur d'accent |
 | --- | --- | --- |
 | **Admin** (dashboard tenant, super-admin plateforme) | shadcn neutral | **bleu** (`#3B82F6` / tokens) |
-| **Command Center** (`/admin/tenants`, tokens `--cc-*`) | shadcn neutral | **neutre** (pas de bleu) |
+| **Mes etablissements** (`/admin/tenants`) | theme du tableau de bord (`admin-shell`) | **neutre** (pas de bleu ajoute) |
 | **Onboarding** (`/onboarding`, `onboarding-brand.css`) | shadcn neutral | **neutre** (comme le dashboard) |
 | **Tenant / marketing / auth / storefront** | marque ATTABL | **lime `#CCFF00`** |
 
 Le PR #168 a purge tout le vert/lime de l'admin et l'a aligne sur shadcn neutral +
-accent bleu. Nuance apportee par le PR #173 : le Command Center (`/admin/tenants`,
-shell `cc-shell.css`) garde un accent NEUTRE - le bleu de #168 y etait une erreur
-de perimetre. Cette regle rend ces choix permanents et les fait respecter par la CI.
+accent bleu. Nuance apportee par le PR #173 : `/admin/tenants` garde un accent
+NEUTRE - le bleu de #168 y etait une erreur de perimetre. Depuis le PR #749, la page
+reprend le theme du tableau de bord (`admin-shell`), sans feuille de style a part ;
+la couleur choisie par chaque restaurant n'apparait que sur sa carte (bandeau et
+initiales). Cette regle rend ces choix permanents et les fait respecter par la CI.
 
 ## Regle stricte : PAS de lime en admin
 
@@ -25,8 +27,7 @@ Dans toute surface admin :
   ou tableau de couleurs JS (`const COLORS = ['#CCFF00', ...]`).
 - INTERDIT : toute la gamme hex lime Tailwind (pas de contournement par hex voisin) :
   `#F7FEE7 #ECFCCB #D9F99D #BEF264 #A3E635 #84CC16 #65A30D #4D7C0F #3F6212 #365314`.
-  Les hex verts non-lime restent tolerables au cas par cas (ex : gradients avatars
-  `#059669` sanctionnes dans `components/admin/tenants`).
+  Les hex verts non-lime restent tolerables au cas par cas.
 - INTERDIT : classes de palette Tailwind brute `lime-*`, `green-*`, `emerald-*`
   (ex : `bg-green-500`, `text-emerald-400`, `border-l-lime-300`).
 - OBLIGATOIRE : couleurs de statut via tokens semantiques - `text-status-success`,
