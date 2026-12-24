@@ -110,7 +110,10 @@ export function DetailsSection({
             <SelectTrigger id="country" className="w-full" aria-required>
               <SelectValue placeholder={t('countryPlaceholder')} />
             </SelectTrigger>
-            <SelectContent align="end">
+            <SelectContent
+              align="end"
+              className="max-h-[var(--radix-select-content-available-height)]"
+            >
               {CLIENT_COUNTRIES.map(({ name }) => (
                 <SelectItem key={name} value={name}>
                   {countryNames.of(normalizeCountry(name))?.replace(/\u2019/g, "'")}
