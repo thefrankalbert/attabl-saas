@@ -9,6 +9,7 @@ import {
   windowStart,
   type DerivableOrder,
   type DerivablePayment,
+  serviceClock,
 } from '../command-center.derive';
 import { buildAlerts } from '../command-center.alerts';
 import { bucketChart } from '../command-center.chart';
@@ -215,5 +216,16 @@ describe('aides', () => {
     expect(commonCurrency([{ currency: null }, { currency: 'xaf' }])).toBe('XAF');
     expect(commonCurrency([{ currency: 'XOF' }, { currency: 'XAF' }])).toBeNull();
     expect(initialsFor('Chez Awa')).toBe('CA');
+  });
+});
+
+describe('fuseau inconnu du navigateur', () => {
+  it('retombe sur le fuseau par defaut au lieu de lever une erreur', () => {
+    const now = new Date('2026-12-24T12:00:00Z');
+    const bad = serviceClock({ timezone: 'posixrules', service_day_start_hour: 6 } as never);
+    expect(bad.tz).toBe('Africa/Douala');
+    expect(() =>
+      windowStart([{ timezone: 'posixrules', service_day_start_hour: 6 } as never], 1, now),
+    ).not.toThrow();
   });
 });

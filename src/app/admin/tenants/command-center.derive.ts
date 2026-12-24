@@ -66,10 +66,24 @@ export function initialsFor(name: string): string {
   return (parts[0][0] + parts[1][0]).toUpperCase();
 }
 
+/**
+ * La base accepte des noms de fuseau que le navigateur ne connait pas: un seul
+ * restaurant mal regle faisait echouer les chiffres de tous les autres.
+ */
+function knownTimezone(tz: string | null | undefined): string {
+  if (!tz) return DEFAULT_TZ;
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: tz });
+    return tz;
+  } catch {
+    return DEFAULT_TZ;
+  }
+}
+
 /** Fuseau et heure de bascule du restaurant. */
 export function serviceClock(t: ChartClock): { tz: string; offsetMs: number } {
   return {
-    tz: t.timezone || DEFAULT_TZ,
+    tz: knownTimezone(t.timezone),
     offsetMs: (t.service_day_start_hour ?? DEFAULT_START_HOUR) * HOUR_MS,
   };
 }
