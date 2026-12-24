@@ -1,4 +1,5 @@
 import type { FloorServer, Table, TableAssignment, Zone } from '@/types/admin.types';
+import { sortByTableNumber } from '@/lib/utils/table-order';
 import type { OpenTableSession } from '@/services/service-manager.service';
 import type {
   ServiceServerStatus,
@@ -46,7 +47,8 @@ export function buildTableVMs(
 
   const out: ServiceTableVM[] = [];
   for (const zone of zones) {
-    for (const table of zone.tables) {
+    // La base ne garantit aucun ordre : une table modifiee changeait de place.
+    for (const table of sortByTableNumber(zone.tables)) {
       if (!table.is_active) continue;
       const assignment = assignmentByTable.get(table.id);
       const sessionOpenedAt =

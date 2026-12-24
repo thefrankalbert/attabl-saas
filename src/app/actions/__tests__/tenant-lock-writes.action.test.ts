@@ -109,6 +109,7 @@ import * as qrDesign from '@/app/actions/qr-design';
 import * as stockCount from '@/app/actions/stock-count';
 import * as suggestions from '@/app/actions/suggestions';
 import * as suppliers from '@/app/actions/suppliers';
+import * as tablePlan from '@/app/actions/table-plan';
 import * as tableReassign from '@/app/actions/table-reassign';
 import * as tables from '@/app/actions/tables';
 import * as tenantSettings from '@/app/actions/tenant-settings';
@@ -274,6 +275,10 @@ const writes: Call[] = [
   ['actionUpdateTableCapacity', () => tables.actionUpdateTableCapacity(T, X, 4)],
   ['actionUpdateTableDisplayName', () => tables.actionUpdateTableDisplayName(T, X, 'Table 9')],
   ['actionDeleteTable', () => tables.actionDeleteTable(T, X)],
+  [
+    'actionSavePlanPositions',
+    () => tablePlan.actionSavePlanPositions(T, X, [{ tableId: Y, position: { x: 0, y: 0 } }]),
+  ],
 
   ['actionUpdateTenantSettings', () => tenantSettings.actionUpdateTenantSettings(new FormData())],
 

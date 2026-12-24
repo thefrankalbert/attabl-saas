@@ -15,6 +15,7 @@ import { useAssignServer, useReleaseAssignment } from '@/hooks/mutations/useAssi
 import { useRealtimeSubscription } from '@/hooks/useRealtimeSubscription';
 import { useContextualShortcuts } from '@/hooks/useContextualShortcuts';
 import type { ShortcutDefinition } from '@/hooks/useKeyboardShortcuts';
+import { useCanManageFloor } from '@/hooks/usePermissions';
 import { useToast } from '@/components/ui/use-toast';
 import { logger } from '@/lib/logger';
 import { ServiceMetricsBar } from './service/ServiceMetricsBar';
@@ -22,6 +23,7 @@ import { ServiceFloorPlan } from './service/ServiceFloorPlan';
 import { ServiceRightPanel } from './service/ServiceRightPanel';
 import { ServiceTableDetail } from './service/ServiceTableDetail';
 import { ServiceMobileOrders } from './service/ServiceMobileOrders';
+import { ServicePlanResetDialog } from './service/ServicePlanResetDialog';
 import { usePlanPositions } from './service/use-plan-positions';
 import { useServiceLabels } from './service/use-service-labels';
 import { ServiceManagerSkeleton } from './service/ServiceManagerSkeleton';
@@ -56,12 +58,6 @@ export default function ServiceManager({ tenantId, venueId, currency }: Props) {
   const [highlightServerId, setHighlightServerId] = useState<string | null>(null);
   const [planEditMode, setPlanEditMode] = useState(false);
   const [currentOrder, setCurrentOrder] = useState<Order | null>(null);
-  const {
-    positions: planPositions,
-    setPosition: setPlanPosition,
-    reset: resetPlanPositions,
-  } = usePlanPositions(tenantId, activeZoneId);
-
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 60_000);
@@ -69,6 +65,19 @@ export default function ServiceManager({ tenantId, venueId, currency }: Props) {
   }, []);
 
   const { toast } = useToast();
+  const canManageFloor = useCanManageFloor();
+  const [confirmPlanReset, setConfirmPlanReset] = useState(false);
+  const handlePlanError = useCallback(
+    () => toast({ title: t('layoutSaveError'), variant: 'destructive' }),
+    [toast, t],
+  );
+  const plan = usePlanPositions({
+    tenantId,
+    zoneId: activeZoneId,
+    enabled: viewMode === 'plan',
+    paused: planEditMode,
+    onError: handlePlanError,
+  });
   const { data: allAssignments = [] } = useAssignments(tenantId);
   const assignServer = useAssignServer(tenantId);
   const releaseAssignment = useReleaseAssignment(tenantId);
@@ -392,11 +401,13 @@ export default function ServiceManager({ tenantId, venueId, currency }: Props) {
           onDrop={handleDrop}
           highlightServerId={highlightServerId}
           onClearHighlight={() => setHighlightServerId(null)}
-          planEditMode={planEditMode}
-          planPositions={planPositions}
+          planEditMode={planEditMode && canManageFloor}
+          planLoading={plan.isLoading}
+          canEditPlan={canManageFloor && !plan.isPending && !plan.isError}
+          planPositions={plan.positions}
           onTogglePlanEdit={() => setPlanEditMode((v) => !v)}
-          onPlanPositionChange={setPlanPosition}
-          onPlanResetPositions={resetPlanPositions}
+          onPlanPositionChange={plan.setPosition}
+          onPlanResetPositions={() => setConfirmPlanReset(true)}
         />
 
         <div className="hidden lg:flex">
@@ -413,6 +424,12 @@ export default function ServiceManager({ tenantId, venueId, currency }: Props) {
           />
         </div>
       </div>
+
+      <ServicePlanResetDialog
+        open={confirmPlanReset}
+        onOpenChange={setConfirmPlanReset}
+        onConfirm={plan.reset}
+      />
 
       <ServiceTableDetail
         vm={selectedVM}

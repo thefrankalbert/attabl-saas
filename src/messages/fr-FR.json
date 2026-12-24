@@ -1354,7 +1354,7 @@
           "body": "Vos tables apparaissent par salle, avec leur état en direct, et chaque serveur a ses tables. Offre Pro et plus.",
           "i1": "État de chaque table en direct",
           "i2": "Affectation des serveurs par table",
-          "i3": "Disposition des tables à glisser (mémorisée sur l'appareil)"
+          "i3": "Disposition des tables à glisser, la même sur tous vos appareils"
         },
         "r9": {
           "title": "Service en chambre et livraison",
@@ -6130,6 +6130,8 @@
     "exitEditLayout": "Terminer",
     "resetLayout": "Réinitialiser les positions",
     "editModeHint": "Mode modification",
+    "resetLayoutConfirm": "Les tables de cette salle reprennent leur place automatique, sur tous vos appareils.",
+    "layoutSaveError": "La disposition n'est pas enregistrée. Vérifiez votre connexion, puis réessayez.",
     "tabServers": "Serveurs",
     "tabOrders": "Commandes",
     "tabWaiting": "File d'attente",
