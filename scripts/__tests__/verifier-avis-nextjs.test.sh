@@ -13,13 +13,13 @@ trap 'rm -rf "$BAC"' EXIT
 cd "$BAC" || exit 1
 printf 'auditConfig:\n  ignoreGhsas:\n    - GHSA-exce-ptio-nnnn\n' > pnpm-workspace.yaml
 
-# Un fichier absent repond 404; un fichier contenant "500" repond 500.
+# base/<GHSA> absent: liste vide, comme l'API; un fichier contenant "500" repond 500.
 cat > doublure.mjs <<'DOUBLURE'
 import { existsSync, readFileSync } from 'node:fs';
 globalThis.fetch = async (url) => {
-  const id = String(url).match(/\/advisories\/(GHSA-.+)$/)?.[1];
+  const id = String(url).match(/\/advisories\?ghsa_id=(GHSA-.+)$/)?.[1];
   const fichier = id ? `base/${id}` : String(url).includes('page=2') ? 'page2' : 'page1';
-  if (!existsSync(fichier)) return new Response('{}', { status: 404 });
+  if (!existsSync(fichier)) return new Response('[]');
   const corps = readFileSync(fichier, 'utf8');
   if (corps === '500') return new Response('{}', { status: 500 });
   const headers = fichier === 'page1' && existsSync('page2') ? { link: '<https://x.test/?page=2>; rel="next"' } : {};
@@ -76,16 +76,25 @@ essai 'deux plages: version corrigee' 16.2.3 0 OK
 preparer "[$(avis high '<14.2.32, <15.4.7')]"
 essai 'deux bornes hautes: la seconde compte' 15.4.0 1 TOUCHE
 essai 'deux bornes hautes: version corrigee' 15.4.7 0 OK
+for liste in '15.x, 16.x' '= 16.5.0, = 16.5.1' '>= 15.0.0 < 15.5.15, 16.x'; do
+  preparer "[$(avis high "$liste")]"
+  essai "virgule = ou: $liste" 16.5.1 1 TOUCHE
+  essai "virgule = ou, hors plage: $liste" 17.0.0 0 OK
+done
 preparer "[$(avis high 'toutes les versions')]"
 essai 'plage illisible: bloque' 16.5.3 1 TOUCHE
 preparer "[{\"ghsa_id\":\"$A\",\"severity\":null,\"summary\":\"x\",\"vulnerabilities\":[]}]"
 essai 'avis sans gravite ni plage: bloque' 16.5.3 1 TOUCHE
 
 preparer "[$(avis high "$PLAGE")]"
-echo '{"type":"reviewed"}' > "base/$A"
+printf '[{"ghsa_id":"%s","type":"reviewed"}]' "$A" > "base/$A"
 essai 'deja relu dans la base mondiale: pnpm audit le couvre' 16.5.1 0 OK
-echo '{"type":"unreviewed"}' > "base/$A"
+printf '[{"ghsa_id":"%s","type":"unreviewed"}]' "$A" > "base/$A"
 essai 'present mais non relu: npm ne le voit pas' 16.5.1 1 TOUCHE
+printf '[{"ghsa_id":"%s","type":"reviewed"}]' "$B" > "base/$A"
+essai 'la liste renvoie un autre avis: ne compte pas' 16.5.1 1 TOUCHE
+echo '{}' > "base/$A"
+essai 'base mondiale illisible: ne dit pas OK' 16.5.1 0 INDISPONIBLE
 
 preparer "[$(avis medium "$PLAGE")]" "[$(avis high "$PLAGE")]"
 essai 'avis en page 2' 16.5.1 1 TOUCHE

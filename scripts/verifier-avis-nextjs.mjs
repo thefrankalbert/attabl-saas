@@ -42,7 +42,6 @@ async function lireJson(url) {
     },
     signal: AbortSignal.timeout(20_000),
   });
-  if (reponse.status === 404) return { absent: true };
   if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
   return {
     corps: await reponse.json(),
@@ -50,10 +49,16 @@ async function lireJson(url) {
   };
 }
 
-/** Un avis "reviewed" de la base mondiale alimente npm, donc `pnpm audit`. */
+/**
+ * Seul un avis "reviewed" alimente npm, donc `pnpm audit`; la liste renvoie
+ * aussi les autres. On passe par la liste filtree et non par /advisories/{id}: pour
+ * un avis absent, cette derniere repond 404 a une personne mais 403 au jeton
+ * d'un workflow, et le controle n'aurait jamais bloque en CI (mesure sur #754).
+ */
 async function estDansLaBaseMondiale(id) {
-  const { absent, corps } = await lireJson(`https://api.github.com/advisories/${id}`);
-  return !absent && corps.type === 'reviewed';
+  const { corps } = await lireJson(`https://api.github.com/advisories?ghsa_id=${id}`);
+  if (!Array.isArray(corps)) throw new Error('reponse illisible');
+  return corps.some((a) => a.ghsa_id === id && a.type === 'reviewed');
 }
 
 const ignores = new Set(
@@ -64,16 +69,14 @@ const ignores = new Set(
 
 /**
  * Next.js ecrit la virgule dans deux sens: ">= 16.0.0, <= 16.5.1" (et),
- * ">=13.0.0 <15.5.15, >=16.0 <16.2.3" (ou). Devant un ">", ou entre deux "<",
- * commence une nouvelle plage. Une plage illisible compte comme touchee: mieux vaut une fausse alerte
- * qu'un avis passe sous silence.
+ * ">=13.0.0 <15.5.15, >=16.0 <16.2.3" (ou). Elle ne veut dire "et" qu'entre une
+ * borne basse seule et une borne haute; partout ailleurs, "ou". Une plage
+ * illisible compte comme touchee: mieux vaut une fausse alerte qu'un avis passe
+ * sous silence.
  */
 function estTouchee(plage) {
   const norme = semver.validRange(
-    (plage ?? '')
-      .replace(/,\s*(?=>)/g, ' || ')
-      .replace(/(<[^,|]*),\s*(?=<)/g, '$1 || ')
-      .replaceAll(',', ' '),
+    (plage ?? '').replace(/(>=?\s*[^\s,<>|]+)\s*,\s*(?=<)/g, '$1 ').replaceAll(',', ' || '),
   );
   return !plage || norme === null || semver.satisfies(version, norme, { includePrerelease: true });
 }
