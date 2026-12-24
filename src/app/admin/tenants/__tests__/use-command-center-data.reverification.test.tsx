@@ -30,15 +30,11 @@ const TENANT: Tenant = {
   is_active: true,
 };
 const BASE_TENANTS = [TENANT];
-const LOGOS = new Map<string, string | null>();
 
 let latest: CommandCenterData;
 
 function Host() {
-  const data = useCommandCenterData(
-    { baseTenants: BASE_TENANTS, logoBySlug: LOGOS, superAdmin: true },
-    'day',
-  );
+  const data = useCommandCenterData({ tenants: BASE_TENANTS, superAdmin: true }, '30d');
   useEffect(() => {
     latest = data;
   });

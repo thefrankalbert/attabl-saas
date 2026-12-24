@@ -42,8 +42,8 @@ export async function POST(request: Request) {
     const q = parsed.data;
     const data =
       q.kind === 'overview'
-        ? await service.loadOverview(q.tenantIds, q.todayStart, q.yesterdayStart)
-        : await service.loadChart(q.tenantIds, q.start);
+        ? await service.loadOverview(q.tenantIds, q.start)
+        : await service.loadChart(await service.loadClocks(q.tenantIds), q.period);
     return NextResponse.json({ data });
   } catch (err) {
     if (err instanceof AuthError) {

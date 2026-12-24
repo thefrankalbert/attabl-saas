@@ -19,26 +19,17 @@ vi.mock('@/lib/admin-session-storage', () => ({ clearAdminSessionStorage: vi.fn(
 vi.mock('@/components/shared/CenteredSkeleton', () => ({
   CenteredSkeleton: () => <div data-testid="squelette" />,
 }));
-vi.mock('@/components/admin/tenants/v2/CommandCenterShell', () => ({
-  CommandCenterShell: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-}));
 vi.mock('@/components/admin/AddRestaurantWizard', () => ({ AddRestaurantWizard: () => null }));
-vi.mock('@/components/admin/tenants/v2/TopbarMinimal', () => ({ TopbarMinimal: () => null }));
-vi.mock('@/components/admin/tenants/v2/Hero', () => ({ Hero: () => null }));
-vi.mock('@/components/admin/tenants/v2/MicroRow', () => ({ MicroRow: () => null }));
-vi.mock('@/components/admin/tenants/v2/ChartPanelMinimal', () => ({
-  ChartPanelMinimal: () => null,
+vi.mock('@/components/admin/tenants/TenantsHeader', () => ({ TenantsHeader: () => null }));
+vi.mock('@/components/admin/tenants/KpiRow', () => ({ KpiRow: () => null }));
+vi.mock('@/components/admin/tenants/ChartAreaInteractive', () => ({
+  ChartAreaInteractive: () => null,
 }));
-vi.mock('@/components/admin/tenants/v2/AlertsPanel', () => ({ AlertsPanel: () => null }));
-vi.mock('@/components/admin/tenants/v2/EstablishmentsList', () => ({
-  EstablishmentsList: () => null,
+vi.mock('@/components/admin/tenants/AlertsCard', () => ({ AlertsCard: () => null }));
+vi.mock('@/components/admin/tenants/RecentActivityCard', () => ({
+  RecentActivityCard: () => null,
 }));
-vi.mock('@/components/admin/tenants/v2/EstablishmentCard', () => ({
-  EstablishmentCard: () => null,
-}));
-vi.mock('@/components/admin/tenants/v2/FirstSteps', () => ({ FirstSteps: () => null }));
-vi.mock('@/components/admin/tenants/v2/FluxList', () => ({ FluxList: () => null }));
-vi.mock('@/components/admin/tenants/v2/TenantsListDialog', () => ({
+vi.mock('@/components/admin/tenants/TenantsListDialog', () => ({
   TenantsListDialog: () => null,
 }));
 
@@ -47,19 +38,16 @@ vi.mock('../use-command-center-data', () => ({
   useCommandCenterData: () => ({
     loading: donnees.loading,
     locations: [],
-    globals: {
-      total_locations: 0,
-      active_locations: 0,
-      revenue_today: 0,
-      revenue_yesterday: 0,
-      orders_today: 0,
-      orders_yesterday: 0,
-      alerts_count: 0,
-    },
+    figuresUnavailable: false,
+    totals: null,
     chartData: [],
     recentOrders: [],
     alerts: [],
+    updatedAt: null,
+    truncated: false,
     error: false,
+    chartError: false,
+    chartTruncated: false,
     isChartLoading: false,
     isRefreshing: false,
     refresh: vi.fn(),
@@ -69,17 +57,25 @@ vi.mock('../use-command-center-data', () => ({
 
 import TenantsPageClient from '../tenants-page-client';
 
+const PROPS = {
+  serverMode: 'superadmin',
+  serverUserName: 'Frank',
+  serverTenants: [],
+  serverTotalLocations: 0,
+  serverActiveLocations: 0,
+} as const;
+
 describe('TenantsPageClient: boite de saisie du code', () => {
   it('rendue pendant le chargement (squelette), sinon l ecran reste fige', () => {
     donnees.loading = true;
-    render(<TenantsPageClient serverMode="superadmin" isSuperAdmin serverUserName="Frank" />);
+    render(<TenantsPageClient {...PROPS} serverTenants={[]} />);
     expect(screen.getByTestId('squelette')).toBeInTheDocument();
     expect(screen.getByTestId('boite-code')).toBeInTheDocument();
   });
 
   it('rendue aussi une fois les chiffres charges (temoin)', () => {
     donnees.loading = false;
-    render(<TenantsPageClient serverMode="superadmin" isSuperAdmin serverUserName="Frank" />);
+    render(<TenantsPageClient {...PROPS} serverTenants={[]} />);
     expect(screen.queryByTestId('squelette')).toBeNull();
     expect(screen.getByTestId('boite-code')).toBeInTheDocument();
   });

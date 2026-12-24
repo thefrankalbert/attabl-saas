@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** Fenetre la plus ancienne lisible: le graphique "mois" remonte au 1er (31 j). */
+/** Fenetre la plus ancienne des chiffres du jour (hier compris, marge large). */
 const MAX_WINDOW_MS = 40 * 24 * 60 * 60 * 1000;
 
 const windowStart = z.iso
@@ -11,15 +11,11 @@ const windowStart = z.iso
 const tenantIds = z.array(z.string().uuid()).max(200);
 
 /**
- * Corps de POST /api/admin/command-center. Les bornes de jour viennent du
- * navigateur: les jours et les heures sont ceux du fuseau de l'operateur.
+ * Corps de POST /api/admin/command-center. Chiffres: la borne est le debut de la
+ * journee d'hier, calculee par le navigateur. Graphique: la periode seule, le
+ * serveur calcule la fenetre et regroupe par jour.
  */
 export const commandCenterQuerySchema = z.discriminatedUnion('kind', [
-  z.object({
-    kind: z.literal('overview'),
-    tenantIds,
-    todayStart: windowStart,
-    yesterdayStart: windowStart,
-  }),
-  z.object({ kind: z.literal('chart'), tenantIds, start: windowStart }),
+  z.object({ kind: z.literal('overview'), tenantIds, start: windowStart }),
+  z.object({ kind: z.literal('chart'), tenantIds, period: z.enum(['90d', '30d', '7d']) }),
 ]);
