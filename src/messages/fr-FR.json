@@ -4836,6 +4836,8 @@
     "alternative": "Alternative",
     "cancel": "Annuler",
     "sentToKitchen": "Envoyé en cuisine !",
+    "alreadyPaidWith": "Déjà enregistrée en {method}",
+    "alreadyPaidWithDesc": "Si le client a payé autrement, appelez un responsable.",
     "saleRecorded": "Payé et envoyé en cuisine",
     "orderQueued": "Commande en attente de réseau",
     "orderQueuedDesc": "Pas de connexion. La commande part dès le retour du réseau.",
