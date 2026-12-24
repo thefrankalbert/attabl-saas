@@ -194,6 +194,12 @@ jobs:
           UPSTASH_REDIS_REST_URL: https://ci-build-factice.invalid
           UPSTASH_REDIS_REST_TOKEN: ci-build-jeton-factice
 
+      # Lit un vrai PDF avec les seuls fichiers envoyes a Vercel: les tests
+      # unitaires passaient alors que l'application construite refusait tous les
+      # PDF (2026-12-23). Sortie: ^lecteur-pdf: OK|FAIL
+      - name: Lecteur PDF dans l'application construite
+        run: node scripts/verifier-lecteur-pdf.mjs
+
   # E2E smoke tests (Playwright). Scoped to the DB-free marketing/landing specs
   # (home + segments) which render without auth or a seeded database. The
   # DB-backed specs (admin-dashboard, responsive) need a seeded test database

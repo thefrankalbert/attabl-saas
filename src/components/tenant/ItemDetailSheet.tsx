@@ -37,6 +37,8 @@ interface ItemDetailSheetProps {
   category?: string;
   currency?: string;
   language?: 'fr' | 'en';
+  /** Live availability. Defaults to the dish's own value. */
+  isSoldOut?: boolean;
 }
 
 // --- Group title (variants / options / modifiers) ------------------------
@@ -80,6 +82,7 @@ export default function ItemDetailSheet({
   category = '',
   currency = 'XOF',
   language = 'fr',
+  isSoldOut = item?.is_available === false,
 }: ItemDetailSheetProps) {
   const { addToCart } = useCart();
   const { orderingPaused } = useTenant();
@@ -190,7 +193,7 @@ export default function ItemDetailSheet({
     // Choke point: never let an unavailable dish enter the cart, whatever the
     // entry path (deep link ?item=, search, list). The list/search also block it,
     // but this is the single guard that covers every opener.
-    if (item.is_available === false) return;
+    if (isSoldOut) return;
     // Meme point de passage pour la pause des commandes (fin d'essai): aucun
     // chemin d'ouverture ne remplit un panier que le serveur refusera.
     if (orderingPaused) return;
@@ -262,6 +265,7 @@ export default function ItemDetailSheet({
     }, 400);
   }, [
     item,
+    isSoldOut,
     selectedVariant,
     selectedOption,
     selectedModifiers,
@@ -732,7 +736,7 @@ export default function ItemDetailSheet({
                 </div>
                 <Button
                   onClick={handleAddToCart}
-                  disabled={showSuccess || item?.is_available === false || orderingPaused}
+                  disabled={showSuccess || isSoldOut || orderingPaused}
                   className="@container h-[54px] min-w-0 flex-1 justify-between rounded-full bg-[var(--color-ink)] px-5 text-[15px] font-semibold text-white hover:bg-black"
                 >
                   {showSuccess ? (
@@ -749,7 +753,7 @@ export default function ItemDetailSheet({
                         className="h-5 w-5"
                       />
                     </motion.div>
-                  ) : item?.is_available === false ? (
+                  ) : isSoldOut ? (
                     <span className="mx-auto min-w-0 truncate">{t('unavailable')}</span>
                   ) : orderingPaused ? (
                     <span className="mx-auto min-w-0 truncate">{t('orderingPaused')}</span>

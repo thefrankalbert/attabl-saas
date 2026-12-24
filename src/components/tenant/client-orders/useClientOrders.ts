@@ -9,6 +9,7 @@ import { useCart } from '@/contexts/CartContext';
 import { getCartItemKey } from '@/components/tenant/cart/CartItemsList';
 import { remainingItemCapacity } from '@/lib/utils/cart-display';
 import { useClientOrderNotification } from '@/hooks/useClientOrderNotification';
+import { useOnResume } from '@/hooks/useOnResume';
 import { useTranslations } from 'next-intl';
 import { useToast } from '@/components/ui/use-toast';
 import { parseLineModifiers } from '@/lib/utils/order-line-display';
@@ -25,6 +26,7 @@ import {
   fetchConfirmedStatus,
   readStatusBroadcast,
 } from './confirmed-status';
+import { createRejoinListener } from './rejoin';
 import { useStorefrontHref } from '@/lib/storefront-href';
 
 interface UseClientOrdersParams {
@@ -42,6 +44,9 @@ export function useClientOrders({
 }: UseClientOrdersParams) {
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [loadTick, setLoadTick] = useState(0);
+  const confirmerRef = useRef<ReturnType<typeof createStatusConfirmer> | null>(null);
   const supabaseRef = useRef(createClient());
   const t = useTranslations('tenant');
   const { toast } = useToast();
@@ -69,13 +74,14 @@ export function useClientOrders({
       };
     }
 
-    supabase
-      .rpc('get_orders_for_tracking', { p_tenant_id: tenantId, p_order_ids: storedIds })
-      .then(({ data, error }) => {
+    supabase.rpc('get_orders_for_tracking', { p_tenant_id: tenantId, p_order_ids: storedIds }).then(
+      ({ data, error }) => {
         if (cancelled) return;
         if (error) {
           logger.error('Failed to load orders', error);
+          setLoadError(true);
         } else {
+          setLoadError(false);
           // Order money columns are integer MINOR units; convert to major (order
           // base currency = the tenant currency prop) so formatDisplayPrice keeps
           // working. Identity for XAF.
@@ -106,12 +112,26 @@ export function useClientOrders({
           setOrders(mapped);
         }
         setLoading(false);
-      });
+      },
+      (error: unknown) => {
+        // Network reject (offline / DNS / abort): an error, not "no order".
+        if (cancelled) return;
+        logger.error('Failed to load orders', error);
+        setLoadError(true);
+        setLoading(false);
+      },
+    );
 
     return () => {
       cancelled = true;
     };
-  }, [tenantId, tenantSlug, currency]);
+  }, [tenantId, tenantSlug, currency, loadTick]);
+
+  const retry = useCallback(() => {
+    setLoading(true);
+    setLoadError(false);
+    setLoadTick((n) => n + 1);
+  }, []);
 
   // --- Realtime: listen for status changes on ACTIVE orders only --
 
@@ -151,6 +171,7 @@ export function useClientOrders({
         });
       },
     );
+    confirmerRef.current = confirmer;
     const channels = activeOrderIds.map((orderId) =>
       supabase
         .channel(`order:${orderId}`)
@@ -158,15 +179,25 @@ export function useClientOrders({
           const id = readStatusBroadcast(message.payload, orderId);
           if (id) confirmer.request(id);
         })
-        .subscribe(),
+        .subscribe(createRejoinListener(() => confirmer.request(orderId))),
     );
 
     return () => {
       confirmer.cancel();
+      confirmerRef.current = null;
       channels.forEach((c) => supabase.removeChannel(c));
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: re-subscribe only when the set of active order ids (activeKey) changes, not on every order object mutation
   }, [activeKey, tenantId]);
+
+  // --- Back online / back on screen: read what was missed -----
+
+  const loadFailed = loadError && orders.length === 0;
+
+  useOnResume(() => {
+    if (loadFailed) retry();
+    else activeOrderIds.forEach((id) => confirmerRef.current?.request(id));
+  });
 
   // --- Track initial statuses for transition detection ------
 
@@ -219,6 +250,8 @@ export function useClientOrders({
 
   return {
     loading,
+    loadFailed,
+    retry,
     displayedOrders,
     handleReorder,
     showReadyBanner,

@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import MenuItemCard from '@/components/tenant/MenuItemCard';
 import { getTranslatedContent } from '@/lib/utils/translate';
 import { MenuItem } from '@/types/admin.types';
+import { withLiveAvailability } from './useAvailabilityOverride';
 
 interface MenuItemsListProps {
   categories: { id: string; name: string; name_en?: string; items: MenuItem[] }[];
@@ -85,11 +86,7 @@ export default function MenuItemsList({
                   {category.items.map((item: MenuItem, index: number) => {
                     // Live availability wins over the server-rendered value in both
                     // directions (a load-time-unavailable item can flip back live).
-                    const liveAvailable = availabilityOverride.get(item.id);
-                    const effectiveItem =
-                      liveAvailable === undefined || liveAvailable === item.is_available
-                        ? item
-                        : { ...item, is_available: liveAvailable };
+                    const effectiveItem = withLiveAvailability(item, availabilityOverride);
                     return (
                       <MenuItemCard
                         key={item.id}

@@ -56,7 +56,8 @@ const nextConfig = {
   // apporte un require('@aws-sdk/client-s3') que Turbopack veut resoudre au build
   // alors qu'il n'est execute que pour une lecture S3, jamais utilisee ici.
   // exceljs ne sert que cote serveur (routes d'import, exports Excel).
-  serverExternalPackages: ['exceljs'],
+  // 2026-12-23: pdf-parse et son module natif: empaquetes, aucun PDF n'etait lisible.
+  serverExternalPackages: ['exceljs', 'pdf-parse', '@napi-rs/canvas'],
   images: {
     remotePatterns: [
       {

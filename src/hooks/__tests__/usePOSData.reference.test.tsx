@@ -6,10 +6,13 @@ import { usePOSData } from '../usePOSData';
 
 const mutateAsync = vi.fn();
 const toast = vi.fn();
+const invalidateQueries = vi.hoisted(() => vi.fn());
+type Abonnement = { table: string; onReconnect?: () => void };
+const abonnements = vi.hoisted(() => [] as Abonnement[]);
 
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
 vi.mock('@tanstack/react-query', () => ({
-  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
+  useQueryClient: () => ({ invalidateQueries }),
 }));
 vi.mock('@/hooks/queries', () => ({
   useMenuItems: () => ({ data: [], isLoading: false, isError: false, refetch: vi.fn() }),
@@ -61,7 +64,9 @@ vi.mock('@/hooks/usePosCartState', () => ({
   }),
 }));
 vi.mock('@/hooks/usePermissions', () => ({ usePermissions: () => ({ levels: {} }) }));
-vi.mock('@/hooks/useRealtimeSubscription', () => ({ useRealtimeSubscription: () => {} }));
+vi.mock('@/hooks/useRealtimeSubscription', () => ({
+  useRealtimeSubscription: (options: Abonnement) => abonnements.push(options),
+}));
 vi.mock('@/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
 vi.mock('@/hooks/useSessionState', () => ({
   useSessionState: <T,>(_key: string, initial: T) => useState<T>(initial),
@@ -107,5 +112,15 @@ describe('usePOSData - reference de la transaction (ordre 2026-12-05)', () => {
         variant: 'destructive',
       }),
     );
+  });
+});
+
+describe('usePOSData - retour apres une coupure', () => {
+  it('relit le menu: un plat epuise pendant la coupure ne reste pas en vente', () => {
+    abonnements.length = 0;
+    invalidateQueries.mockReset();
+    renderHook(() => usePOSData('t1'));
+    abonnements.find((a) => a.table === 'menu_items')?.onReconnect?.();
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['menu-items', 't1'] });
   });
 });

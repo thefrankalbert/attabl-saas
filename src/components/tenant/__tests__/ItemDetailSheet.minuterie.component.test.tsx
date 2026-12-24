@@ -88,3 +88,33 @@ describe('ItemDetailSheet, minuteur de fermeture apres ajout', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 });
+
+describe('ItemDetailSheet, plat epuise pendant que la fiche est ouverte', () => {
+  const sheet = (isSoldOut: boolean) => (
+    <TenantProvider slug="resto" tenantId="t1" tenant={null} orderingPaused={false}>
+      <ItemDetailSheet
+        item={item}
+        isOpen
+        onClose={vi.fn()}
+        restaurantId="t1"
+        isSoldOut={isSoldOut}
+      />
+    </TenantProvider>
+  );
+
+  it('bloque l ajout, puis garde la quantite choisie si le plat revient', () => {
+    addToCart.mockReset();
+    const { rerender } = render(sheet(false));
+    fireEvent.click(screen.getByLabelText('ariaIncrease'));
+
+    rerender(sheet(true));
+    const bouton = screen.getByText('unavailable').closest('button')!;
+    expect(bouton).toBeDisabled();
+    fireEvent.click(bouton);
+    expect(addToCart).not.toHaveBeenCalled();
+
+    rerender(sheet(false));
+    fireEvent.click(screen.getByText('addToCart').closest('button')!);
+    expect(addToCart).toHaveBeenCalledWith(expect.objectContaining({ quantity: 2 }), 't1');
+  });
+});

@@ -14,6 +14,7 @@ import MenuSearchResults from '@/components/tenant/client-menu-detail/MenuSearch
 import SubMenuTabs from '@/components/tenant/client-menu-detail/SubMenuTabs';
 import MenuItemsList from '@/components/tenant/client-menu-detail/MenuItemsList';
 import MenuSelectionSheet from '@/components/tenant/client-menu-detail/MenuSelectionSheet';
+import { withLiveAvailability } from '@/components/tenant/client-menu-detail/useAvailabilityOverride';
 import { STICKY_TITLE_ID } from '@/components/tenant/category-scroll-spy';
 import { getTranslatedContent } from '@/lib/utils/translate';
 import { useStorefrontHref } from '@/lib/storefront-href';
@@ -172,6 +173,11 @@ export default function ClientMenuDetailPage(props: ClientMenuDetailPageProps) {
 
       <ItemDetailSheet
         item={selectedItem}
+        // A flag, not a new item: a new item would reset the guest's quantity and notes.
+        isSoldOut={
+          !!selectedItem &&
+          withLiveAvailability(selectedItem, availabilityOverride).is_available === false
+        }
         isOpen={!!selectedItem}
         onClose={() => setSelectedItem(null)}
         restaurantId={tenant.id}

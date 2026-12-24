@@ -41,7 +41,7 @@ Etape 6 faite le : 2026-12-03 vers 21 h 30 UTC (sauvegarde ~/attabl-backup-20261
 
 Il n'y a PAS d'etape de nettoyage du code apres L2-B : la traduction d'un `orders.id` recu par les actions de cuisine est permanente (voir `ecarts-lot2-corrections.md`, M1).
 
-Commande des etapes 1 et 6 : `scripts/appliquer-migrations-ciblees.sh --confirmer <fichier>`. Jamais `supabase db push`, jamais `pnpm db:migrate:prod`. La sauvegarde se prend avant, par `scripts/db-migrate.sh --target production --confirm` (il sauvegarde puis refuse d'appliquer : c'est voulu).
+Commande des etapes 1 et 6 : `scripts/appliquer-migrations-ciblees.sh --confirmer <fichier>`. Jamais `supabase db push`, jamais `pnpm db:migrate:prod`. La sauvegarde se prend avant, en lancant à la main le workflow GitHub `sauvegarde` (`.github/workflows/sauvegarde.yml`) et en attendant qu'il soit vert. L'ancienne consigne (`scripts/db-migrate.sh --target production --confirm`) ne sauvegarde plus rien : ce script refuse désormais la production.
 
 ## 3. Verifier L2-A (etape 2)
 

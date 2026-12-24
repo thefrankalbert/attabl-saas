@@ -959,7 +959,7 @@
           "comptoir": {
             "name": "Attabl Comptoir",
             "title": "La caisse qui tient le rush",
-            "body": "Vous prenez la commande, vous notez le paiement (espèces, carte ou mobile money) et le ticket s'imprime. Sur l'iPad ou la tablette que vous avez déjà.",
+            "body": "Vous prenez la commande et vous notez le paiement (espèces, carte ou mobile money), sur l'iPad ou la tablette que vous avez déjà. Le ticket s'imprime en 80 mm, si votre imprimante est reconnue par cet appareil.",
             "points": {
               "p1": "Commandes sur place, à emporter, livraison et chambre dans une seule file",
               "p2": "Ticket de caisse et addition imprimés au comptoir",
@@ -5730,7 +5730,7 @@
     "pdfPreviewDesc": "Vérifiez les données extraites avant de valider",
     "pdfConfirmImport": "Confirmer l'import",
     "pdfExtracted": "{count, plural, one {Extraction du PDF : # {item}} other {Extraction du PDF : # {items}}}",
-    "pdfNoData": "Aucune donnée n'a pu être extraite de ce PDF",
+    "pdfNoData": "Aucun article trouvé dans ce PDF. Vérifiez que c'est bien votre carte, sinon utilisez \"Importer Excel\" ou \"Ajouter un article\".",
     "pdfAllRefused": "Nous avons lu les articles de ce PDF, mais aucun prix n'est utilisable. Rien ne sera importé.",
     "pdfExtractionError": "Erreur lors de l'extraction du PDF",
     "pdfTruncatedWarning": "Ce PDF est long : seule la première partie de la carte a été lue. Vérifiez la liste, puis importez le reste dans un second fichier.",
@@ -7396,7 +7396,24 @@
     "restaurantNameTaken": "Ce nom est déjà utilisé par un autre compte. Choisissez un autre nom.",
     "captchaFailed": "Vérification anti-robot échouée. Rechargez la page et réessayez.",
     "invalidDataFallback": "Certaines informations ne sont pas valides. Vérifiez et réessayez.",
-    "chevaletConfigInvalid": "La configuration du chevalet est invalide. Rechargez la page puis réessayez."
+    "chevaletConfigInvalid": "La configuration du chevalet est invalide. Rechargez la page puis réessayez.",
+    "menuPdfImport": {
+      "scan": "Ce PDF est une photo ou un scan : nous ne pouvons pas lire le texte. Importez votre carte avec \"Importer Excel\", ou ajoutez vos plats à la main avec \"Ajouter un article\".",
+      "unreadable": "Nous n'arrivons pas à lire ce PDF. Ouvrez-le, enregistrez-le à nouveau en PDF, puis réessayez. Sinon, utilisez \"Importer Excel\" ou \"Ajouter un article\".",
+      "tooLong": "Cette carte est trop longue pour être lue en une fois. Coupez le PDF en plusieurs fichiers (par exemple une partie par page) et importez-les un par un.",
+      "noFile": "Aucun fichier reçu. Choisissez votre PDF, puis réessayez.",
+      "fileTooLarge": "Ce PDF dépasse 10 Mo. Coupez-le en plusieurs fichiers, puis importez-les un par un.",
+      "format": "Ce fichier n'est pas un PDF. Choisissez un fichier .pdf, ou utilisez \"Importer Excel\" pour un classeur.",
+      "priceMissing": "Un article sans prix ne peut pas être importé : ajoutez-le à la main avec son prix.",
+      "priceTooHigh": "Prix trop élevé (99 999 999 au plus). Corrigez le prix avant d'importer.",
+      "priceRefused": "{name} : {reason}. Corrigez le prix avant d'importer.",
+      "pricesUnreadable": "Rien n'a été importé. Ces articles ont un prix que nous ne pouvons pas lire : {names}. Corrigez le PDF, ou passez par l'aperçu et ajoutez-les ensuite à la main.",
+      "invalidData": "La liste à importer est incorrecte. Revenez au choix du fichier et relancez la lecture du PDF.",
+      "invalidRequest": "L'envoi a échoué. Rechargez la page, puis réessayez.",
+      "menuNotFound": "Ce menu est introuvable. Rechargez la page, puis choisissez-le à nouveau.",
+      "restaurantNotFound": "Restaurant introuvable. Reconnectez-vous, puis réessayez.",
+      "rateLimited": "Trop d'essais à la suite. Attendez une minute, puis réessayez."
+    }
   },
   "segment": {
     "food": {
