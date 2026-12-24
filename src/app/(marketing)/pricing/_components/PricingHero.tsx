@@ -56,7 +56,7 @@ export function PricingHero({
               <span className="ml-1.5 text-xs font-bold">{t('billing.yearlyDiscount')}</span>
             </Button>
           </div>
-          <p className="mt-3 text-sm text-encre/60 dark:text-white/60">
+          <p className="mt-3 max-w-[40ch] text-balance text-sm text-encre/60 dark:text-white/60">
             {t('billing.noCommitment')}
           </p>
         </div>
