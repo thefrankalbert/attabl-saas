@@ -82,6 +82,14 @@ describe('checkAndNotifyLowStock', () => {
     expect(chain.or).not.toHaveBeenCalled();
   });
 
+  it('ne regarde que le produit touche quand il est donne', async () => {
+    const chain = ingredientsChain([]);
+    mockFrom.mockReturnValue(chain);
+    await checkAndNotifyLowStock('tenant-1', 'ing-1');
+    expect(chain.eq).toHaveBeenCalledWith('tenant_id', 'tenant-1');
+    expect(chain.eq).toHaveBeenCalledWith('id', 'ing-1');
+  });
+
   it('returns early on ingredient fetch error', async () => {
     const chain = ingredientsChain(null, { message: 'DB error' });
     mockFrom.mockReturnValue(chain);

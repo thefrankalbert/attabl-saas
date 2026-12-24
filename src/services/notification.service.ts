@@ -53,17 +53,23 @@ async function fetchAdminEmails(
  * Rate-limited: max 1 alert per ingredient per hour. In-app and push alerts go
  * out even when the email cannot (B57).
  */
-export async function checkAndNotifyLowStock(tenantId: string): Promise<void> {
+export async function checkAndNotifyLowStock(
+  tenantId: string,
+  ingredientId?: string,
+): Promise<void> {
   const supabase = createAdminClient();
 
   // 1. Fetch active ingredients for the tenant.
   // The low/out comparison is column-vs-column (current_stock <= min_stock_alert),
   // which PostgREST cannot express in a filter, so we narrow in JS below.
-  const { data: ingredients, error: ingError } = await supabase
+  const activeIngredients = supabase
     .from('ingredients')
     .select('id, name, unit, current_stock, min_stock_alert')
     .eq('tenant_id', tenantId)
     .eq('is_active', true);
+  const { data: ingredients, error: ingError } = await (ingredientId
+    ? activeIngredients.eq('id', ingredientId)
+    : activeIngredients);
 
   if (ingError) {
     logger.error('checkAndNotifyLowStock: failed to fetch ingredients', {

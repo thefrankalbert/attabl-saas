@@ -29,7 +29,7 @@ import { cn } from '@/lib/utils';
  */
 export function StorefrontOfflineIndicator() {
   const { isOnline, wasOffline } = useNetworkStatus();
-  const { pending, rejected, dismissRejected } = useOrderOutbox();
+  const { pending, rejected, dismissRejected } = useOrderOutbox('guest');
   const t = useTranslations('tenant');
 
   const showRejected = rejected.length > 0;

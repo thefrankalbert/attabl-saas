@@ -55,4 +55,20 @@ describe('PlanCards', () => {
       expect(text).not.toMatch(/Facturé|804 000|au total|ne coûte que/);
     },
   );
+
+  it('affiche chaque avantage ecrit dans les textes, ni plus ni moins', () => {
+    render(
+      <NextIntlClientProvider locale="fr-FR" messages={fr}>
+        <PlanCards effectivePeriod="monthly" />
+      </NextIntlClientProvider>,
+    );
+    for (const plan of Object.values(fr.marketing.pricing.plans)) {
+      const card = screen.getByRole('heading', { level: 3, name: plan.title })
+        .parentElement as HTMLElement;
+      const shown = within(card)
+        .getAllByRole('listitem')
+        .map((item) => item.textContent?.trim());
+      expect(shown).toEqual(Object.values(plan.features));
+    }
+  });
 });

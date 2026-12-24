@@ -37,7 +37,7 @@ Pendant l'essai, tout ce que contient l'offre Business est ouvert. Détail des l
 | Options          | Pourboires, plusieurs devises, personnalisation du QR                          | Pro et plus            |
 | Canaux           | Commandes en chambre et livraison, saisies à la caisse                         | Business et plus       |
 | Analyse          | Rapports avancés, rapports par espace, suggestions automatiques                | Business et plus       |
-| Volumes          | Établissements, administrateurs, personnel                                     | plafonds selon l'offre |
+| Volumes          | Espaces d'un même restaurant, administrateurs, personnel                       | plafonds selon l'offre |
 
 ## d. Besoins
 

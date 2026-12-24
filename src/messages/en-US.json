@@ -18,7 +18,22 @@
     "offlineMode": "Offline mode - Showing cached data",
     "connectionRestored": "Connection restored - Syncing...",
     "outboxPending": "{count, plural, one {# order waiting to send} other {# orders waiting to send}}",
-    "outboxRejected": "{count, plural, one {# order was refused on send. Review it and enter it again.} other {# orders were refused on send. Review them and enter them again.}}",
+    "outboxRejected": "{count, plural, one {# operation not sent. Enter it again.} other {# operations not sent. Enter them again.}}",
+    "rejectedOrders": {
+      "view": "See details",
+      "title": "To enter again",
+      "description": "These operations were not sent. Enter them again, then clear the list.",
+      "sale": "Sale",
+      "payment": "Payment",
+      "table": "Table {name}",
+      "room": "Room {name}",
+      "itemCount": "{count, plural, one {# item} other {# items}}",
+      "expired": "offline for too long",
+      "refused": "refused on send",
+      "done": "All entered again",
+      "unpaid": "Not paid",
+      "updates": "{count, plural, one {# change not sent (order status or table server).} other {# changes not sent (order statuses or table servers).}} Check the Orders and Floor and service screens."
+    },
     "aria": {
       "back": "Back",
       "close": "Close",
@@ -408,8 +423,9 @@
             "f2": "Dine-in and takeaway orders",
             "f3": "Register: cash, card and mobile money recorded",
             "f4": "Dashboard (revenue, orders)",
-            "f5": "1 establishment, 1 admin, 5 staff",
-            "f6": "Email and WhatsApp support"
+            "f5": "1 area (your dining room), 1 admin, 5 staff",
+            "f6": "Email and WhatsApp support",
+            "f7": "Roles and access for each person"
           }
         },
         "pro": {
@@ -423,19 +439,18 @@
             "f2": "Preparation screen (KDS)",
             "f3": "Table plan and assigned servers",
             "f4": "Stock management and alerts",
-            "f5": "Recipes (cost of ingredients)",
+            "f5": "Recipes linked to stock",
             "f6": "Supplier tracking",
             "f7": "Tips and multi-currency display",
             "f8": "Sales reports and top sellers",
-            "f9": "Team management (roles, permissions)",
-            "f10": "2 establishments, 2 admins, 15 staff",
-            "f11": "QR customization (colors, logo, templates)"
+            "f9": "2 areas (dining room, bar, terrace), 2 admins, 15 staff",
+            "f10": "QR customization (colors, logo, templates)"
           }
         },
         "business": {
-          "badge": "Multi-site",
+          "badge": "Several areas",
           "title": "BUSINESS",
-          "subtitle": "Hotel, delivery, several establishments: everything included.",
+          "subtitle": "Hotel, delivery, several areas: everything included.",
           "primaryButton": "Try it free",
           "secondaryButton": "Request a demo",
           "featuresTitle": "Included in BUSINESS",
@@ -443,7 +458,7 @@
             "f1": "Everything in PRO",
             "f2": "Room orders entered at the register",
             "f3": "Delivery orders entered at the register",
-            "f4": "Up to 10 establishments",
+            "f4": "Up to 10 areas in the same restaurant or hotel",
             "f5": "Unlimited admins and staff",
             "f6": "Advanced and per-area reports",
             "f7": "Automatic suggestions"
@@ -452,13 +467,13 @@
         "enterprise": {
           "badge": "Custom",
           "title": "ENTERPRISE",
-          "subtitle": "For groups, franchises and chains managing multiple sites.",
+          "subtitle": "For groups, franchises and chains: pricing set with you.",
           "button": "Contact us",
           "featuresTitle": "Included in ENTERPRISE",
           "features": {
             "f1": "Everything in BUSINESS",
-            "f2": "Unlimited establishments",
-            "f3": "Account manager"
+            "f2": "Unlimited areas",
+            "f3": "A dedicated contact"
           }
         }
       },
@@ -498,7 +513,7 @@
             "title": "Stock & Suppliers",
             "features": {
               "stock": "Stock management",
-              "recipes": "Recipes (cost of ingredients)",
+              "recipes": "Recipes linked to stock",
               "suppliers": "Supplier tracking",
               "restockAlerts": "Restock alerts"
             }
@@ -517,7 +532,7 @@
           "team": {
             "title": "Team & Organization",
             "features": {
-              "establishments": "Establishments",
+              "establishments": "Areas (dining room, bar, terrace)",
               "admins": "Admins",
               "staff": "Staff"
             }
@@ -527,7 +542,7 @@
             "features": {
               "email": "Email support",
               "whatsapp": "WhatsApp support",
-              "manager": "Account manager"
+              "manager": "A dedicated contact"
             }
           },
           "volumes": {
@@ -555,7 +570,7 @@
           },
           "q3": {
             "question": "Can I change plans?",
-            "answer": "Yes, at any time. The change is immediate."
+            "answer": "Yes, at any time. Write to us and we change your plan with you."
           },
           "q4": {
             "question": "Is there a commitment?",
@@ -579,7 +594,7 @@
         "f2": "Register",
         "f3": "Stock and recipes",
         "f4": "Table plan",
-        "t1": "Change plan any time",
+        "t1": "Change plan any time, just message us",
         "t2": "Your data stays yours",
         "t3": "Email and WhatsApp support on all plans"
       },
@@ -604,7 +619,7 @@
         "c1t": "No commitment",
         "c1b": "Cancel a monthly plan whenever you want.",
         "c2t": "Your data stays yours",
-        "c2b": "If you leave, your data leaves with you.",
+        "c2b": "Download your orders and menu before you leave.",
         "c3t": "Updates included",
         "c3b": "New features arrive at no extra cost.",
         "c4t": "A team close to you",
@@ -622,8 +637,8 @@
         "p2body": "Preparation screen, table plan, stock, tips, reports. Built for the bistro rush.",
         "p2cta": "Choose Pro",
         "p3tag": "Growing",
-        "p3title": "Hotel, several establishments",
-        "p3body": "Room service, delivery and up to 10 establishments.",
+        "p3title": "Hotel, several areas",
+        "p3body": "Room service, delivery and up to 10 areas. Each restaurant has its own subscription.",
         "p3cta": "Choose Business",
         "help": "Unsure which one?",
         "helpLink": "We will help you decide"
@@ -776,11 +791,11 @@
             },
             "brand": {
               "title": "Custom QR code",
-              "desc": "Your colors, your logo, your sign."
+              "desc": "Your colors, your logo, your sign (Pro plan)."
             },
             "dine": {
               "title": "Dine-in orders",
-              "desc": "The server takes the order and follows each table."
+              "desc": "The server takes the order. Table tracking comes with Pro."
             },
             "bag": {
               "title": "Takeaway orders",
@@ -807,7 +822,7 @@
             },
             "coins": {
               "title": "Multi-currency display",
-              "desc": "XAF, EUR or USD, depending on your region."
+              "desc": "FCFA, EUR or USD, depending on your region."
             },
             "tip": {
               "title": "Built-in tips",
@@ -819,7 +834,7 @@
             },
             "daily": {
               "title": "Accurate daily total",
-              "desc": "Your total adds up on its own, every night."
+              "desc": "Today's total adds up on its own on the dashboard."
             }
           }
         },
@@ -843,7 +858,7 @@
             },
             "recipes": {
               "title": "Recipe sheets",
-              "desc": "The real food cost of each item."
+              "desc": "The ingredients of each dish, linked to stock."
             }
           }
         },
@@ -863,11 +878,11 @@
             },
             "suppliers": {
               "title": "Supplier tracking",
-              "desc": "Your supplier contacts, linked to your stock items."
+              "desc": "Your supplier contacts, to pick on each stock delivery."
             },
             "cost": {
-              "title": "Food cost",
-              "desc": "The real margin on every item."
+              "title": "Margin per item",
+              "desc": "What each item earns you, with the Business plan."
             }
           }
         },
@@ -882,11 +897,11 @@
             },
             "reports": {
               "title": "Sales reports",
-              "desc": "By day, by item, by server."
+              "desc": "By day, by server, with your top 5 items."
             },
             "bestsellers": {
               "title": "Best sellers",
-              "desc": "What works, what lags."
+              "desc": "Your best-selling items."
             },
             "multivenue": {
               "title": "Reports by area",
@@ -896,16 +911,16 @@
         },
         "equipe": {
           "title": "Team & staff",
-          "desc": "Several establishments, several roles, one administration.",
-          "offer": "2 establishments from Pro - up to 10 with Business",
+          "desc": "Several roles, several areas, one team to manage.",
+          "offer": "2 areas from Pro - up to 10 with Business",
           "items": {
             "roles": {
               "title": "Managers & staff",
               "desc": "Each role, its access."
             },
             "multivenue": {
-              "title": "Multi-establishment",
-              "desc": "Restaurant, hotel, chain: one console."
+              "title": "Several restaurants",
+              "desc": "All in one list, with today's sales. Each has its own subscription."
             },
             "unlimited": {
               "title": "Unlimited menus & items",
@@ -913,7 +928,7 @@
             },
             "ownership": {
               "title": "Your data stays yours",
-              "desc": "You leave whenever you want, with your data."
+              "desc": "Download your orders and menu as PDF or CSV."
             }
           }
         }
@@ -924,7 +939,7 @@
         "title": "Your restaurant,\nunder control",
         "subtitle": "Register, orders, kitchen and stock in one app. The register keeps going even when the internet drops.",
         "ctaPrimary": "Start free trial",
-        "ctaWhatsapp": "Contact sales",
+        "ctaWhatsapp": "Contact us",
         "proof": "They run their service with ATTABL",
         "clientLogoAlt": "Radisson Blu N'Djamena",
         "posterAlt": "A server sets two dishes on the counter, a register tablet in front of him"
@@ -959,10 +974,10 @@
           "comptoir": {
             "name": "Attabl Comptoir",
             "title": "The register that keeps up with the rush",
-            "body": "You take the order and record the payment (cash, card or mobile money), on the iPad or tablet you already have. The receipt prints at 80 mm, if your printer is recognized by that device.",
+            "body": "You take the order and record the payment (cash, card or mobile money), on the iPad or tablet you already have. You print the 80 mm receipt from the order, if your printer is recognized by that device.",
             "points": {
               "p1": "Dine-in, takeaway, delivery and room orders in a single queue",
-              "p2": "Receipts and bills printed at the counter",
+              "p2": "Customer receipt and kitchen ticket, printed from the order",
               "p3": "Keeps selling when the internet drops"
             },
             "cta": "Discover Attabl Comptoir",
@@ -971,7 +986,7 @@
           "service": {
             "name": "Attabl Service",
             "title": "The order leaves from the table",
-            "body": "Each server takes the order on their small tablet. It reaches the kitchen and the register at the same moment. Nobody copies anything twice.",
+            "body": "Each server takes the order on their small tablet. With the Pro plan, it shows in the kitchen and at the register at the same moment. Nobody copies anything twice.",
             "points": {
               "p1": "Floor plan and tables assigned to each server",
               "p2": "The order goes to the kitchen as soon as it is taken",
@@ -987,7 +1002,7 @@
             "points": {
               "p1": "Tickets sorted by status: pending, preparing, ready",
               "p2": "Elapsed time visible on every order",
-              "p3": "The floor is notified when the dish is ready"
+              "p3": "The table's server is notified when the dish is ready"
             },
             "cta": "Discover Attabl Cuisine",
             "imageAlt": "A chef spoons sauce over a fish fillet, an order tablet mounted on the wall behind him"
@@ -995,10 +1010,10 @@
           "bureau": {
             "name": "Attabl Bureau",
             "title": "Your business, at a glance",
-            "body": "Today's revenue, average ticket, stock and suppliers. On the office computer, for one or several establishments.",
+            "body": "Today's revenue, average ticket, stock and suppliers. On the office computer, for one or several areas.",
             "points": {
               "p1": "Sales reports and best-selling items",
-              "p2": "Stock, recipe cards and food cost per item",
+              "p2": "Stock, recipe cards and the cost of each product",
               "p3": "Team, roles and access for everyone"
             },
             "cta": "Discover Attabl Bureau",
@@ -1008,7 +1023,7 @@
         "menu": {
           "name": "Attabl Menu",
           "title": "Your guests order from their table",
-          "body": "They scan the QR code, browse your menu in French or English, and order. The order goes straight to the kitchen.",
+          "body": "They scan the table's QR code, browse your menu in French or English, and order. With the kitchen screen (Pro), the order shows up right away, unless you choose to approve it first. For takeaway, your team always approves it.",
           "cta": "Discover Attabl Menu"
         }
       },
@@ -1018,7 +1033,7 @@
         "items": {
           "offline": {
             "title": "Offline",
-            "body": "A register that is already open keeps selling, and orders are sent when the network returns. The kitchen does not see them during the outage, so tell them out loud. After 6 hours, check pending sales before sending them."
+            "body": "A register that is already open keeps selling, and orders are sent when the network returns. The kitchen does not see them during the outage, so tell them out loud. After 6 hours, a pending sale is no longer sent: the register shows you which one and you enter it again."
           },
           "fcfa": {
             "title": "In FCFA",
@@ -1045,7 +1060,7 @@
           },
           "hotels": {
             "title": "Hotels",
-            "body": "The hotel's restaurant, bar and room service. Each outlet has its own register. One dashboard to run it all.",
+            "body": "The hotel's restaurant, bar and room service. Each area has its own tables and menu. One dashboard to follow it all.",
             "imageAlt": "Barmaid at her tablet in a large hotel bar"
           },
           "fastfoods": {
@@ -1081,17 +1096,17 @@
             "desc": "For more than 50 covers a day.",
             "points": {
               "p1": "Kitchen screen, tables and assigned servers.",
-              "p2": "Stock, recipe costing and sales reports.",
-              "p3": "2 establishments, 2 admins, 15 staff."
+              "p2": "Stock, recipe cards and sales reports.",
+              "p3": "2 areas, 2 admins, 15 staff."
             }
           },
           "business": {
             "name": "Business",
-            "desc": "Hotel, chain or multiple sites.",
+            "desc": "Hotel or restaurant with several areas.",
             "badge": "14-day trial",
             "points": {
               "p1": "Everything in Pro, plus room and delivery orders entered at the register, and advanced reports.",
-              "p2": "Up to 10 establishments.",
+              "p2": "Up to 10 areas.",
               "p3": "Unlimited admins and staff."
             }
           }
@@ -1107,7 +1122,7 @@
         "items": {
           "q1": {
             "q": "What if the internet drops mid-service?",
-            "a": "A register that is already open keeps selling, and orders are sent when the network returns. The kitchen does not see them during the outage, so tell them out loud. After 6 hours, check pending sales before sending them."
+            "a": "A register that is already open keeps selling, and orders are sent when the network returns. The kitchen does not see them during the outage, so tell them out loud. After 6 hours, a pending sale is no longer sent: the register shows you which one and you enter it again."
           },
           "q2": {
             "q": "Will my team pick it up?",
@@ -1119,7 +1134,7 @@
           },
           "q4": {
             "q": "What if I want to stop?",
-            "a": "No commitment. You leave whenever you want, and you take your data with you."
+            "a": "No commitment. You leave whenever you want. Download your orders and menu as PDF or CSV before you go."
           }
         }
       },
@@ -1137,7 +1152,7 @@
         },
         "subtitle": "Account created in 2 minutes. Your menu online today.",
         "ctaPrimary": "Start free trial",
-        "whatsapp": "Contact sales"
+        "whatsapp": "Contact us"
       },
       "screens": {
         "eyebrow": "The real product",
@@ -1302,7 +1317,7 @@
         "r13": {
           "title": "A nicer menu for your guests",
           "body": "Your categories can show an illustration you pick. The guest menu is also easier to read on phones and large screens.",
-          "i1": "25 category illustrations to choose from, switched on in your settings",
+          "i1": "51 category illustrations to choose from, on or off in your settings",
           "i2": "Your announcements scroll in a banner at the top of the menu",
           "i3": "Clearer search, order tracking and history"
         },
@@ -1318,7 +1333,7 @@
           "body": "When the network drops, the register keeps orders on the tablet and sends them as soon as the connection returns, without duplicates.",
           "i1": "Sent without duplicates when the network returns",
           "i2": "Live network status indicator",
-          "i3": "An order stuck offline for more than 6 hours is flagged to you instead of being sent on its own"
+          "i3": "An order offline for more than 6 hours is no longer sent on its own: the register shows it to you and you enter it again"
         },
         "r3": {
           "title": "Reports by area",
@@ -1340,7 +1355,7 @@
           "body": "The code on your tables carries your colors and your logo, with several print-ready templates. Pro plan and above. On Starter, you print the standard QR code.",
           "i1": "Your colors and logo",
           "i2": "Print-ready templates",
-          "i3": "One code per table, generated in a click"
+          "i3": "One code per table, ready to print"
         },
         "r7": {
           "title": "Multi-currency display",
@@ -1391,7 +1406,7 @@
       "metaDescription": "Restaurant, hotel, quick-service, bar & cafe: ATTABL adapts to your kind of establishment.",
       "eyebrow": "Who it's for",
       "title": "One app. Every kind of establishment",
-      "subtitle": "Your guests order from their phone. Your kitchen sees everything in real time. Your numbers add up on their own.",
+      "subtitle": "Your guests order from their phone. With Pro, your kitchen sees everything in real time. Your numbers add up on their own.",
       "recommended": "Recommended",
       "viewOffer": "See the {offer} plan",
       "exploreFeatures": "Explore the features",
@@ -1415,12 +1430,12 @@
           "title": "The hotel's restaurant, bar and room service",
           "lead": "The restaurant and the bar take payments, your team enters room orders at the register. One console, with your stock in view.",
           "points": {
-            "p1": "Restaurant and bar, each its own point of sale",
+            "p1": "Restaurant and bar, each with its own tables and menu",
             "p2": "Room orders entered at the register",
             "p3": "Reports compared by area: dining room, bar, terrace",
-            "p4": "Up to 10 establishments in one account"
+            "p4": "Up to 10 areas in the same hotel"
           },
-          "offerWhy": "Room service, delivery and multi-establishment come with the Business plan."
+          "offerWhy": "Room service, delivery and up to 10 areas come with the Business plan."
         },
         "qsr": {
           "tag": "Quick-service",
@@ -1479,11 +1494,11 @@
         },
         "s2": {
           "title": "Build your menu",
-          "body": "Your items, your photos, your prices in FCFA. Each table's QR code is created for you."
+          "body": "Your items, your photos, your prices in FCFA. Each table set up at sign-up gets its QR code. Adding tables later needs the Pro plan."
         },
         "s3": {
           "title": "Start the service",
-          "body": "Orders come in, the kitchen keeps up, the dashboard counts for you."
+          "body": "Orders come in, the kitchen screen shows them (Pro plan), the dashboard counts for you."
         }
       },
       "cta": {
@@ -1654,7 +1669,7 @@
             },
             "b08": {
               "type": "p",
-              "text": "ATTABL generates a QR code for each table. Print them and place them on the tables, at the counter or at the entrance. Your customers just scan to open your menu."
+              "text": "ATTABL generates a QR code for each table set up at sign-up. Print them and place them on the tables, at the counter or at the entrance. Your customers just scan to open your menu."
             },
             "b09": {
               "type": "h2",
@@ -2378,9 +2393,9 @@
           },
           "hotel": {
             "place": "The hotel",
-            "name": "Multi-point kit",
+            "name": "Hotel kit",
             "for": "For restaurant, bar and room service.",
-            "i1": "One tablet per point of sale",
+            "i1": "One tablet per area",
             "i2": "Dedicated preparation screen",
             "i3": "Room orders at the register",
             "i4": "80 mm receipt printer"
@@ -2475,7 +2490,7 @@
         },
         "blogMobileMoney": {
           "title": "POS and Mobile Money: take payments without friction in Africa",
-          "description": "Cash, card, mobile money: accept every payment method from your guests with a single tool."
+          "description": "Cash, card, mobile money: what a register should record for every payment."
         },
         "blogCost": {
           "title": "What does this dish really cost you?",
@@ -2523,7 +2538,7 @@
         },
         "team": {
           "title": "Account and team",
-          "body": "Managers, staff, roles and multi-location access."
+          "body": "Managers, staff, and each person's roles and access."
         },
         "network": {
           "title": "Outages and network",
@@ -2552,8 +2567,8 @@
             "a": "Cash, card, Wave, Orange Money, MTN MoMo: you record how the customer paid."
           },
           "q5": {
-            "q": "Can I manage several locations?",
-            "a": "Yes. One account, several locations, with roles and access per person."
+            "q": "Can I manage several restaurants?",
+            "a": "Yes. You find them all in one list, with today's sales. Each restaurant has its own team and subscription."
           },
           "q6": {
             "q": "Is there any commitment?",
@@ -2573,7 +2588,7 @@
           "g2": {
             "time": "15 min",
             "title": "Build your menu and your QR codes",
-            "body": "Your items, your photos, one QR code per table."
+            "body": "Your items, your photos, a QR code for each table set up at sign-up. Adding more later needs Pro."
           },
           "g3": {
             "time": "10 min",
@@ -3595,7 +3610,6 @@
     "todaySuffix": "today",
     "subscription": {
       "plan": "Plan",
-      "venues": "Establishments",
       "unlimited": "Unlimited",
       "changePlan": "Change plan",
       "ownerPaysOnly": "Only the owner pays for the subscription and changes the plan.",
@@ -3609,10 +3623,10 @@
       "perMonth": "F/month excl. tax",
       "perYear": "F/year excl. tax",
       "enterpriseTitle": "Need more?",
-      "enterpriseDesc": "Multiple establishments, high volume, custom needs. We build the plan with you.",
+      "enterpriseDesc": "Unlimited areas, high volume, custom needs. We build the plan with you.",
       "enterpriseCta": "Let's talk",
       "billedYearly": "Billed {total} F/year excl. tax",
-      "feature1Space": "1 establishment",
+      "feature1Space": "1 area (your dining room)",
       "featureUnlimitedMenu": "Unlimited digital menu",
       "featureEmailSupport": "Email and WhatsApp support",
       "featureHdPhotos": "HD photos",
@@ -3630,7 +3644,7 @@
       "featureTipsCurrencies": "Tips and multi-currency",
       "featureKDS": "Kitchen display (KDS)",
       "featureInventory": "Stock, recipes and suppliers",
-      "feature10Spaces": "10 establishments included",
+      "feature10Spaces": "Up to 10 areas in the same restaurant or hotel",
       "featureRoomService": "Room service",
       "featureDelivery": "Delivery",
       "featureAIAnalytics": "Automatic suggestions",
@@ -4489,8 +4503,7 @@
         "steps": {
           "s1": "At the bottom of the left menu, tap your name, then \"Subscription\".",
           "s2": "You see your plan, and when your trial ends or your next payment is due.",
-          "s3": "To change plan, pick it. Monthly or yearly: yearly costs about 15% less.",
-          "s4": "Mid-month, you only pay the difference for the days left."
+          "s3": "To change plan, write to us and we change it with you. Yearly costs about 15% less."
         }
       }
     },
@@ -6624,7 +6637,6 @@
     "featureLabel": "Feature",
     "yourPlan": "Your plan",
     "featureAdmins": "Administrators",
-    "featureSpaces": "Establishments",
     "featureMenus": "Menus",
     "featureItems": "Items",
     "featureCustomSounds": "Custom sounds",

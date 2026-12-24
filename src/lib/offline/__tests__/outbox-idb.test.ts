@@ -129,8 +129,10 @@ describe('journal des entrees rejetees', () => {
     expect(listed.map((e) => e.id)).toEqual(['perdue']);
     expect(listed[0]?.lastError).toBe('expired');
 
-    await store.clearRejected!();
-    expect(await store.listRejected!()).toEqual([]);
+    // Ajoutee par le service worker apres l'affichage : elle survit a l'effacement.
+    await store.putRejected!(entry('plus-tard'));
+    await store.clearRejected!(['perdue']);
+    expect((await store.listRejected!()).map((e) => e.id)).toEqual(['plus-tard']);
   });
 
   it('garde le journal separe de la file active', async () => {

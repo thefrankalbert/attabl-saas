@@ -1,10 +1,12 @@
 'use client';
 
+import { useState } from 'react';
 import { WifiOff, RefreshCw, UploadCloud, AlertTriangle } from '@/lib/icons';
 import { useTranslations } from 'next-intl';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import { useOrderOutbox } from '@/hooks/useOrderOutbox';
 import { Button } from '@/components/ui/button';
+import { RejectedOrdersDialog } from '@/components/admin/RejectedOrdersDialog';
 import { cn } from '@/lib/utils';
 
 export function OfflineIndicator() {
@@ -13,6 +15,7 @@ export function OfflineIndicator() {
   // outbox on reconnect / refocus while the operator is anywhere in admin.
   const { pending, rejected, dismissRejected } = useOrderOutbox();
   const tc = useTranslations('common');
+  const [showList, setShowList] = useState(false);
 
   const showRejected = rejected.length > 0;
   const showPending = pending > 0;
@@ -61,14 +64,25 @@ export function OfflineIndicator() {
         <Button
           type="button"
           variant="ghost"
-          onClick={dismissRejected}
-          aria-label={tc('aria.close')}
-          className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-none bg-red-500/15 py-2 text-sm font-medium text-red-500 ring-1 ring-red-500/30 hover:bg-red-500/25 hover:text-red-500"
+          onClick={() => setShowList(true)}
+          className="flex h-auto min-h-[44px] w-full items-center justify-center gap-2 whitespace-normal rounded-none bg-red-500/15 py-2 text-sm font-medium text-red-500 ring-1 ring-red-500/30 hover:bg-red-500/25 hover:text-red-500"
         >
           <AlertTriangle className="h-4 w-4 shrink-0" />
-          {tc('outboxRejected', { count: rejected.length })}
+          <span>
+            {tc('outboxRejected', { count: rejected.length })}{' '}
+            <span className="underline">{tc('rejectedOrders.view')}</span>
+          </span>
         </Button>
       )}
+      <RejectedOrdersDialog
+        open={showList && showRejected}
+        onOpenChange={setShowList}
+        entries={rejected}
+        onDone={() => {
+          setShowList(false);
+          dismissRejected();
+        }}
+      />
     </div>
   );
 }

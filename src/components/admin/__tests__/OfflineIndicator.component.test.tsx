@@ -1,0 +1,108 @@
+// @vitest-environment happy-dom
+import '@testing-library/jest-dom/vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import en from '@/messages/en-US.json';
+import fr from '@/messages/fr-FR.json';
+import type { OutboxEntry } from '@/lib/offline/outbox';
+
+const { outbox } = vi.hoisted(() => ({
+  outbox: { pending: 0, rejected: [] as OutboxEntry[], dismissRejected: vi.fn() },
+}));
+vi.mock('@/hooks/useOrderOutbox', () => ({ useOrderOutbox: () => outbox }));
+vi.mock('@/hooks/useNetworkStatus', () => ({
+  useNetworkStatus: () => ({ isOnline: true, wasOffline: false }),
+}));
+
+import { OfflineIndicator } from '../OfflineIndicator';
+
+const entry = (over: Partial<OutboxEntry>): OutboxEntry => ({
+  id: crypto.randomUUID(),
+  endpoint: '/api/orders/pos',
+  body: {},
+  createdAt: Date.UTC(2026, 11, 24, 12),
+  attempts: 0,
+  lastError: 'expired',
+  ...over,
+});
+
+const show = (locale: 'fr-FR' | 'en-US' = 'fr-FR') => {
+  const onError = vi.fn();
+  render(
+    <NextIntlClientProvider
+      locale={locale}
+      messages={locale === 'fr-FR' ? fr : en}
+      timeZone="UTC"
+      onError={onError}
+    >
+      <OfflineIndicator />
+    </NextIntlClientProvider>,
+  );
+  return onError;
+};
+
+describe('ventes hors ligne refusees', () => {
+  beforeEach(() => {
+    outbox.dismissRejected.mockReset();
+    outbox.rejected = [
+      entry({
+        body: {
+          table_number: 'T4',
+          items: [{ quantity: 2 }],
+          payment_method: 'orange_money',
+          payment_reference: 'OM-4512',
+        },
+        detail: { lines: ['2 x Poulet braisé (Grand)'], amount: '9 000 FCFA' },
+      }),
+      entry({ body: { items: [{ quantity: 2 }, { quantity: 1 }] } }),
+      entry({
+        endpoint: '/api/orders/mutations',
+        body: { type: 'pay', method: 'cash' },
+        detail: { lines: ['CMD-12'], amount: '5 000 FCFA' },
+        lastError: 'http_422',
+      }),
+      entry({ endpoint: '/api/orders/mutations', body: { type: 'status', status: 'ready' } }),
+    ];
+  });
+  afterEach(cleanup);
+
+  it('montre la table, les articles et le montant avant d effacer quoi que ce soit', async () => {
+    const onError = show();
+    fireEvent.click(screen.getByRole('button', { name: /Voir le détail/ }));
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.getByText('Vente - Table T4')).toBeInTheDocument();
+    expect(dialog.getByText('2 x Poulet braisé (Grand)')).toBeInTheDocument();
+    expect(dialog.getByText('9 000 FCFA')).toBeInTheDocument();
+    // Vente mise en file par la version precedente : au moins le nombre d'articles.
+    expect(dialog.getByText('3 articles')).toBeInTheDocument();
+    expect(dialog.getByText('Paiement')).toBeInTheDocument();
+    expect(dialog.getByText('CMD-12')).toBeInTheDocument();
+    // Deja encaissee ou pas, et avec quelle reference.
+    expect(dialog.getByText('Orange Money - OM-4512')).toBeInTheDocument();
+    expect(dialog.getByText('Non payée')).toBeInTheDocument();
+    expect(dialog.getByText('Espèces')).toBeInTheDocument();
+    expect(dialog.getByText(/^1 changement non envoyé/)).toBeInTheDocument();
+    expect(outbox.dismissRejected).not.toHaveBeenCalled();
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('fermer garde la liste ; seul "Tout est ressaisi" la vide', async () => {
+    show();
+    fireEvent.click(screen.getByRole('button', { name: /Voir le détail/ }));
+    fireEvent.keyDown(await screen.findByRole('dialog'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(outbox.dismissRejected).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: /Voir le détail/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Tout est ressaisi' }));
+    expect(outbox.dismissRejected).toHaveBeenCalledOnce();
+  });
+
+  it('en anglais, aucun texte manquant', async () => {
+    const onError = show('en-US');
+    fireEvent.click(screen.getByRole('button', { name: /See details/ }));
+    expect(await screen.findByText('Sale - Table T4')).toBeInTheDocument();
+    expect(onError).not.toHaveBeenCalled();
+  });
+});

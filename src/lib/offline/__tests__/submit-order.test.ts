@@ -69,6 +69,22 @@ describe('submitOrder', () => {
     expect((entries[0]?.body as { client_request_id: string }).client_request_id).toBe('key-2');
   });
 
+  it('garde le detail de la vente en file, sans jamais l envoyer au serveur', async () => {
+    const { outbox, entries } = fakeOutbox();
+    const fetchImpl = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+    const detail = { lines: ['2 x Poulet'], amount: '9 000 FCFA' };
+    await submitOrder({
+      endpoint: '/api/orders/pos',
+      body: {},
+      clientRequestId: 'key-detail',
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      outbox,
+      detail,
+    });
+    expect(entries[0]?.detail).toEqual(detail);
+    expect(fetchImpl.mock.calls[0][1].body).not.toContain('Poulet');
+  });
+
   /**
    * Audit du 2026-11-24: sous charge, la requete expirait cote client alors que
    * le serveur creait la commande, et la page disait "pas encore arrivee".

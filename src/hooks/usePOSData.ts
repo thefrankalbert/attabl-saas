@@ -326,6 +326,17 @@ export function usePOSData(
           selected_variant: item.selectedVariant?.name,
           selected_variant_id: item.selectedVariant?.id,
         })),
+        detail: {
+          lines: cart.map((item) => {
+            const options = [
+              item.selectedVariant?.name,
+              ...(item.selectedModifiers ?? []).map((m) => m.name),
+              item.notes,
+            ].filter(Boolean);
+            return `${item.quantity} x ${item.name}${options.length ? ` (${options.join(', ')})` : ''}`;
+          }),
+          amount: formatCurrency(announcedTotal + (options?.paymentData?.tipAmount ?? 0), currency),
+        },
       });
 
       // Le refus precedent ne vaut plus: la vente est passee.

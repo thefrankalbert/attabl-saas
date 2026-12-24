@@ -192,6 +192,10 @@ export default function PaymentModal({
           payRequestIdRef.current,
           sentReference,
           isCash ? toMinorUnits(receivedAmount, displayCurrency) : undefined,
+          {
+            lines: finalOrderNum ? [String(finalOrderNum)] : [],
+            amount: formatCurrency(totalWithTip, displayCurrency),
+          },
         );
         setIsProcessing(false);
         if (outcome.kind === 'error') {
