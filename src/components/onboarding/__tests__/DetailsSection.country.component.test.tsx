@@ -76,24 +76,28 @@ describe("DetailsSection : choix du pays a l'inscription", () => {
     choose(fr.onboarding.countryOther);
     expect(current()).toMatchObject({ country: '', currency: '' });
     fireEvent.change(screen.getByLabelText(fr.onboarding.countryOtherLabel), {
-      target: { value: 'Mali' },
+      target: { value: 'Mauritanie' },
     });
-    expect(current().country).toBe('Mali');
+    expect(current().country).toBe('Mauritanie');
   });
 
   it('reprise avec un pays hors liste : la saisie est montree', () => {
-    setup({ country: 'Mali', currency: 'XOF' });
+    setup({ country: 'Mauritanie', currency: 'XOF' });
     expect(country()).toHaveTextContent(fr.onboarding.countryOther);
-    expect(screen.getByLabelText(fr.onboarding.countryOtherLabel)).toHaveValue('Mali');
+    expect(screen.getByLabelText(fr.onboarding.countryOtherLabel)).toHaveValue('Mauritanie');
   });
 
   it('ancien brouillon hors liste : choisir la devise confirme le pays, on ne redemande plus', () => {
-    setup({ country: 'Mali', currency: '' });
+    setup({ country: 'Mauritanie', currency: '' });
     fireEvent.keyDown(screen.getByRole('combobox', { name: 'Devise' }), { key: 'ArrowDown' });
     fireEvent.keyDown(screen.getByRole('option', { name: fr.onboarding.currencyXofOption }), {
       key: 'Enter',
     });
-    expect(current()).toMatchObject({ country: 'Mali', currency: 'XOF', countryConfirmed: true });
+    expect(current()).toMatchObject({
+      country: 'Mauritanie',
+      currency: 'XOF',
+      countryConfirmed: true,
+    });
   });
 
   it('pays de la liste tape a la main : reconnu et affiche a la reprise', () => {
