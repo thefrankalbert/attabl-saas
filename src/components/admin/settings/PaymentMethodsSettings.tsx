@@ -58,6 +58,11 @@ export function PaymentMethodsSettings({ initialMethods, country }: PaymentMetho
   };
 
   const handleSave = () => {
+    // Only hidden methods left on (country changed since): the till would have none.
+    if (listedEnabled === 0) {
+      toast.error(t('paymentMethodsAtLeastOne'));
+      return;
+    }
     startTransition(async () => {
       const result = await actionUpdatePaymentMethods(Array.from(enabled));
       if (result.success) {

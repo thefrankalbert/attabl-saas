@@ -62,11 +62,25 @@ const VERIFIED_COUNTRIES: ReadonlySet<string> = new Set(
  */
 export function paymentMethodsForCountry(country: string | null | undefined): PaymentMethodId[] {
   const code = normalizeCountry(country ?? '');
-  if (!VERIFIED_COUNTRIES.has(code)) return ACTIVE_PAYMENT_METHOD_IDS;
+  // "Congo" seul designe l'un ou l'autre Congo : trop ambigu pour retirer un moyen.
+  const ambiguous = country?.trim().toUpperCase() === 'CONGO';
+  if (ambiguous || !VERIFIED_COUNTRIES.has(code)) return ACTIVE_PAYMENT_METHOD_IDS;
   return ACTIVE_PAYMENT_METHOD_IDS.filter((id) => {
     const { countries }: PaymentMethodMeta = PAYMENT_METHODS[id];
     return !countries || countries.includes(code);
   });
+}
+
+/**
+ * Pays a croire pour les moyens de paiement. Tant que l'inscription n'est pas
+ * finie, `tenants.country` porte la valeur par defaut de la base ('Cameroun'),
+ * pas une reponse du restaurant (meme regle que onboarding.state.ts).
+ */
+export function paymentCountryOf(tenant: {
+  country?: string | null;
+  onboarding_completed?: boolean | null;
+}): string | null {
+  return tenant.onboarding_completed ? (tenant.country ?? null) : null;
 }
 
 /** Moyens attribues par defaut a un nouveau tenant. */

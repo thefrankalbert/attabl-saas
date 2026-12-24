@@ -7,7 +7,9 @@ import { PaymentMethodsSettings } from '../PaymentMethodsSettings';
 const toastError = vi.fn();
 vi.mock('sonner', () => ({ toast: { error: (m: string) => toastError(m), success: vi.fn() } }));
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
-const save = vi.fn(async (_methods: string[]) => ({ success: true }));
+const save = vi.fn<(methods: string[]) => Promise<{ success: boolean }>>(async () => ({
+  success: true,
+}));
 vi.mock('@/app/actions/payment-methods', () => ({
   actionUpdatePaymentMethods: (methods: string[]) => save(methods),
 }));
@@ -60,5 +62,17 @@ describe('PaymentMethodsSettings', () => {
     render(<PaymentMethodsSettings initialMethods={['cash', 'free_money']} country="Tchad" />);
     fireEvent.click(screen.getByRole('switch', { name: 'paymentMethod.cash.label' }));
     expect(toastError).toHaveBeenCalledWith('paymentMethodsAtLeastOne');
+  });
+
+  it('refuses to save when only methods of another country are on', () => {
+    save.mockClear();
+    render(<PaymentMethodsSettings initialMethods={['free_money']} country="Burkina Faso" />);
+    fireEvent.click(screen.getByRole('button', { name: 'savePaymentMethods' }));
+    expect(toastError).toHaveBeenCalledWith('paymentMethodsAtLeastOne');
+    expect(save).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('switch', { name: 'paymentMethod.cash.label' }));
+    fireEvent.click(screen.getByRole('button', { name: 'savePaymentMethods' }));
+    expect(save).toHaveBeenCalledWith(['free_money', 'cash']);
   });
 });

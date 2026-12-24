@@ -3775,7 +3775,7 @@
     },
     "settings": {
       "paymentMethodsTitle": "Moyens de paiement",
-      "paymentMethodsDesc": "Activez les moyens de paiement disponibles pour vos clients. La liste suit le pays indiqué dans vos coordonnées.",
+      "paymentMethodsDesc": "Activez les moyens de paiement disponibles pour vos clients. La liste suit le pays indiqué dans l'onglet Contact.",
       "paymentMethodsSaved": "Moyens de paiement enregistrés",
       "paymentMethodsAtLeastOne": "Gardez au moins un moyen de paiement actif.",
       "paymentMethodsError": "Erreur lors de l'enregistrement des moyens de paiement",

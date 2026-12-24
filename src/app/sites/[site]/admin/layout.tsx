@@ -3,7 +3,11 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getTenant } from '@/lib/cache';
 import { PaymentMethodsProvider } from '@/contexts/PaymentMethodsContext';
-import { DEFAULT_PAYMENT_METHODS, paymentMethodsForCountry } from '@/lib/payments/methods';
+import {
+  DEFAULT_PAYMENT_METHODS,
+  paymentCountryOf,
+  paymentMethodsForCountry,
+} from '@/lib/payments/methods';
 import { redirectToLogin, redirectToUnauthorized } from '@/lib/auth/redirect-to-main';
 import { enforceMfa, enforcePasswordStepDone, enforcePlateforme } from '@/lib/auth/mfa-guard';
 import { FENETRE_SENSIBLE_SECONDES } from '@/lib/auth/session-plateforme';
@@ -262,7 +266,7 @@ export default async function AdminLayout({
 
   // Moyens actives par le restaurant ET utilises dans son pays.
   const enabledMethods = tenant.enabled_payment_methods ?? DEFAULT_PAYMENT_METHODS;
-  const tenantPaymentMethods = paymentMethodsForCountry(tenant.country).filter((id) =>
+  const tenantPaymentMethods = paymentMethodsForCountry(paymentCountryOf(tenant)).filter((id) =>
     enabledMethods.includes(id),
   );
 

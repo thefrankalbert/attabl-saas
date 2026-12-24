@@ -46,6 +46,8 @@ import { usePendingPhotoGuard } from '@/components/shared/pending-image-upload';
 interface SettingsFormProps {
   tenant: SettingsTenant;
   initialPaymentMethods: string[];
+  /** Country the payment methods follow, null while the onboarding is unfinished. */
+  paymentCountry: string | null;
   initialTab: SettingsTab;
   initialReminderSettings: ReminderSettings;
 }
@@ -66,6 +68,7 @@ const TAB_CONFIG: { key: SettingsTab; labelKey: string }[] = [
 export function SettingsForm({
   tenant,
   initialPaymentMethods,
+  paymentCountry,
   initialTab,
   initialReminderSettings,
 }: SettingsFormProps) {
@@ -207,7 +210,7 @@ export function SettingsForm({
               form={form}
               t={t}
               initialPaymentMethods={initialPaymentMethods}
-              country={tenant.country}
+              country={paymentCountry}
               currencyLocked={tenant.has_orders === true}
             />
 
