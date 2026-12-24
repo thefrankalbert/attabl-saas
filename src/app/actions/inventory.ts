@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createInventoryService } from '@/services/inventory.service';
+import { scheduleLowStockCheck } from '@/lib/inventory/schedule-low-stock-check';
 import { ServiceError } from '@/services/errors';
 import { getAuthenticatedUserForTenant, AuthError } from '@/lib/auth/get-session';
 import { assertTenantServing, TenantLockedError } from '@/lib/billing/assert-tenant-serving';
@@ -256,6 +257,7 @@ export async function actionAdjustStock(
     // d'ouverture s'additionnait en silence au stock existant.
     if (parsed.data.movement_type === 'opening') {
       await service.setOpeningStock(tenantId, parsed.data.ingredient_id, parsed.data.quantity);
+      scheduleLowStockCheck(tenantId, parsed.data.ingredient_id);
       return { success: true };
     }
     // Forward the VALIDATED fields (not the raw input) so unknown keys cannot
@@ -268,6 +270,10 @@ export async function actionAdjustStock(
       supplier_id: parsed.data.supplier_id,
       unit_cost: parsed.data.unit_cost,
     });
+    // Pas apres un ajout : prevenir d'un manque au moment ou l'on remplit est du bruit.
+    if (parsed.data.movement_type !== 'manual_add') {
+      scheduleLowStockCheck(tenantId, parsed.data.ingredient_id);
+    }
     return { success: true };
   } catch (err) {
     if (err instanceof ServiceError) return { error: err.message };
@@ -335,6 +341,7 @@ export async function actionRecordLoss(
       reason_code: parsed.data.reason_code,
       notes: parsed.data.notes,
     });
+    scheduleLowStockCheck(tenantId, parsed.data.ingredient_id);
     return { success: true };
   } catch (err) {
     if (err instanceof ServiceError) return { error: err.message };
@@ -477,6 +484,7 @@ export async function actionSetOpeningStock(
   try {
     const service = createInventoryService(supabase);
     await service.setOpeningStock(tenantId, ingredientId, quantity);
+    scheduleLowStockCheck(tenantId, ingredientId);
     return { success: true };
   } catch (err) {
     if (err instanceof ServiceError) return { error: err.message };

@@ -2,6 +2,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createInventoryService } from '@/services/inventory.service';
+import { scheduleLowStockCheck } from '@/lib/inventory/schedule-low-stock-check';
 import { ServiceError } from '@/services/errors';
 import { getAuthenticatedUserForTenant, AuthError } from '@/lib/auth/get-session';
 import { assertTenantServing, TenantLockedError } from '@/lib/billing/assert-tenant-serving';
@@ -113,6 +114,7 @@ export async function actionCommitStockCount(
   try {
     const service = createInventoryService(supabase);
     const data = await service.commitStockCount(tenantId, countId);
+    scheduleLowStockCheck(tenantId);
     return { success: true, data };
   } catch (err) {
     if (err instanceof ServiceError) return { error: err.message };

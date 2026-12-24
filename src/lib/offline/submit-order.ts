@@ -12,7 +12,7 @@
 
 import { getOrderOutbox } from './outbox-idb';
 import { getOutboxIdentity } from './outbox-identity';
-import type { Outbox } from './outbox';
+import type { Outbox, OutboxDetail } from './outbox';
 import {
   classifyStatus,
   isDefinitiveRefusal,
@@ -92,6 +92,8 @@ export interface SubmitOrderArgs {
    * comme la creation d'une commande.
    */
   scopeKey?: string;
+  /** Garde avec l'entree en file, pour l'afficher si l'envoi est refuse. */
+  detail?: OutboxDetail;
 }
 
 export async function submitOrder({
@@ -102,6 +104,7 @@ export async function submitOrder({
   outbox = getOrderOutbox(),
   now = Date.now(),
   scopeKey,
+  detail,
 }: SubmitOrderArgs): Promise<SubmitResult> {
   const fullBody = { ...body, client_request_id: clientRequestId };
 
@@ -122,6 +125,7 @@ export async function submitOrder({
       ownerUserId: identity?.userId,
       ownerTenantId: identity?.tenantId,
       scopeKey,
+      detail,
     });
     if (!entry) {
       // File pleine (MAX_ENTRIES). On refuse franchement: laisser croire que la

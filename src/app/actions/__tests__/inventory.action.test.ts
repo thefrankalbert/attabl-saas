@@ -31,6 +31,11 @@ vi.mock('@/lib/auth/get-session', () => ({
   AuthError: MockAuthError,
 }));
 
+const mockLowStockCheck = vi.fn();
+vi.mock('@/lib/inventory/schedule-low-stock-check', () => ({
+  scheduleLowStockCheck: (...args: unknown[]) => mockLowStockCheck(...args),
+}));
+
 const mockRecordLoss = vi.fn<() => Promise<void>>();
 const mockGetLossesByReason = vi.fn<() => Promise<unknown[]>>();
 const mockReceiveStock = vi.fn<() => Promise<void>>();
@@ -546,5 +551,24 @@ describe("actionAdjustStock / actionSetOpeningStock: stock d'ouverture et messag
     });
 
     expect(result).toEqual({ error: 'Le stock ne peut pas être négatif.' });
+  });
+
+  it('alerte de stock : demandee apres un retrait, une perte et une ouverture, pas apres un ajout ni un echec', async () => {
+    const { actionAdjustStock, actionRecordLoss } = await import('@/app/actions/inventory');
+    const adjust = { ingredient_id: INGREDIENT_ID, quantity: 5 };
+    await actionAdjustStock(TENANT_ID, { ...adjust, movement_type: 'manual_remove' });
+    await actionRecordLoss(TENANT_ID, validInput);
+    await actionAdjustStock(TENANT_ID, { ...adjust, movement_type: 'opening' });
+    expect(mockLowStockCheck.mock.calls).toEqual([
+      [TENANT_ID, INGREDIENT_ID],
+      [TENANT_ID, INGREDIENT_ID],
+      [TENANT_ID, INGREDIENT_ID],
+    ]);
+
+    mockLowStockCheck.mockClear();
+    await actionAdjustStock(TENANT_ID, { ...adjust, movement_type: 'manual_add' });
+    mockAdjustStock.mockRejectedValue(new Error('base'));
+    await actionAdjustStock(TENANT_ID, { ...adjust, movement_type: 'manual_remove' });
+    expect(mockLowStockCheck).not.toHaveBeenCalled();
   });
 });

@@ -144,11 +144,12 @@ export function createIdbOutboxStore(): OutboxStore {
         dbi.close();
       }
     },
-    async clearRejected(): Promise<void> {
+    async clearRejected(ids: string[]): Promise<void> {
       const dbi = await openDb();
       try {
         const tx = dbi.transaction(REJECTED_STORE, 'readwrite');
-        await promisify(tx.objectStore(REJECTED_STORE).clear());
+        const store = tx.objectStore(REJECTED_STORE);
+        await Promise.all(ids.map((id) => promisify(store.delete(id))));
         await txDone(tx);
       } finally {
         dbi.close();

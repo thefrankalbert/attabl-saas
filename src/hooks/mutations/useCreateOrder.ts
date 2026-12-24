@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { logger } from '@/lib/logger';
 import { submitOrder } from '@/lib/offline/submit-order';
+import type { OutboxDetail } from '@/lib/offline/outbox';
 import type { PaymentReferenceErrorCode } from '@/lib/validations/payment-reference.schema';
 
 interface CreateOrderInput {
@@ -34,6 +35,8 @@ interface CreateOrderInput {
     selected_variant?: string;
     selected_variant_id?: string;
   }[];
+  /** Articles et montant a montrer si la vente, partie en file, est refusee. */
+  detail?: OutboxDetail;
   // Legacy fields kept for caller compatibility but not sent to API
   total?: number;
   cashier_id?: string | null;
@@ -105,6 +108,7 @@ export function useCreateOrder(tenantId: string) {
         endpoint: '/api/orders/pos',
         body: payload,
         clientRequestId: input.clientRequestId,
+        detail: input.detail,
       });
 
       if (result.status === 'sent') {

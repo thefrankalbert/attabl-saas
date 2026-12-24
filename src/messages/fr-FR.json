@@ -18,7 +18,24 @@
     "offlineMode": "Mode hors ligne - Les données enregistrées sont affichées",
     "connectionRestored": "Connexion rétablie - Synchronisation en cours...",
     "outboxPending": "{count, plural, one {# commande en attente d'envoi} other {# commandes en attente d'envoi}}",
-    "outboxRejected": "{count, plural, one {# commande refusée à l'envoi. Vérifiez-la et ressaisissez-la.} other {# commandes refusées à l'envoi. Vérifiez-les et ressaisissez-les.}}",
+    "outboxRejected": "{count, plural, one {# opération non envoyée.} other {# opérations non envoyées.}}",
+    "rejectedOrders": {
+      "view": "Voir le détail",
+      "title": "Opérations non envoyées",
+      "description": "Ressaisissez les ventes et les paiements, vérifiez le reste, puis videz la liste.",
+      "sale": "Vente",
+      "payment": "Paiement",
+      "table": "Table {name}",
+      "room": "Chambre {name}",
+      "itemCount": "{count, plural, one {# article} other {# articles}}",
+      "expired": "trop longtemps hors ligne",
+      "refused": "refus à l'envoi",
+      "done": "Vider la liste",
+      "unpaid": "Non payée",
+      "updates": "{count, plural, one {# changement non envoyé (statut de commande ou serveur de table).} other {# changements non envoyés (statuts de commande ou serveurs de table).}} Vérifiez les écrans Commandes et Salle et service.",
+      "coupon": "Code promo {code}",
+      "tip": "Dont pourboire {amount}"
+    },
     "aria": {
       "back": "Retour",
       "close": "Fermer",
@@ -408,8 +425,9 @@
             "f2": "Commandes sur place et à emporter",
             "f3": "Caisse : espèces, carte et mobile money notés",
             "f4": "Tableau de bord (chiffre d'affaires, commandes)",
-            "f5": "1 établissement, 1 admin, 5 employés",
-            "f6": "Support e-mail et WhatsApp"
+            "f5": "1 espace (votre salle), 1 admin, 5 employés",
+            "f6": "Support e-mail et WhatsApp",
+            "f7": "Rôles et droits de chacun"
           }
         },
         "pro": {
@@ -423,19 +441,18 @@
             "f2": "Écran cuisine",
             "f3": "Plan de tables et serveurs affectés",
             "f4": "Gestion de stock et alertes",
-            "f5": "Fiches techniques (coût matière)",
+            "f5": "Fiches techniques reliées au stock",
             "f6": "Suivi fournisseurs",
             "f7": "Pourboires et affichage multi-devises",
             "f8": "Rapports de vente et meilleures ventes",
-            "f9": "Gestion équipe (rôles, permissions)",
-            "f10": "2 établissements, 2 admins, 15 employés",
-            "f11": "Personnalisation du QR (couleurs, logo, modèles)"
+            "f9": "2 espaces (salle, bar, terrasse), 2 admins, 15 employés",
+            "f10": "Personnalisation du QR (couleurs, logo, modèles)"
           }
         },
         "business": {
-          "badge": "Multi-sites",
+          "badge": "Plusieurs espaces",
           "title": "BUSINESS",
-          "subtitle": "Hôtel, livraison, plusieurs établissements : tout est inclus.",
+          "subtitle": "Hôtel, livraison, plusieurs espaces : tout est inclus.",
           "primaryButton": "Essayer gratuitement",
           "secondaryButton": "Demander une démo",
           "featuresTitle": "Inclus dans BUSINESS",
@@ -443,7 +460,7 @@
             "f1": "Tout ce qui est dans PRO",
             "f2": "Commandes en chambre saisies à la caisse",
             "f3": "Commandes en livraison saisies à la caisse",
-            "f4": "Jusqu'à 10 établissements",
+            "f4": "Jusqu'à 10 espaces dans le même restaurant ou hôtel",
             "f5": "Admins et employés illimités",
             "f6": "Rapports avancés et par espace",
             "f7": "Suggestions automatiques"
@@ -452,12 +469,12 @@
         "enterprise": {
           "badge": "Sur devis",
           "title": "ENTERPRISE",
-          "subtitle": "Pour les groupes, franchises et chaînes qui gèrent plusieurs sites.",
+          "subtitle": "Pour les groupes, franchises et chaînes : un tarif fixé avec vous.",
           "button": "Contactez-nous",
           "featuresTitle": "Inclus dans ENTERPRISE",
           "features": {
             "f1": "Tout ce qui est dans BUSINESS",
-            "f2": "Établissements illimités",
+            "f2": "Espaces illimités",
             "f3": "Un interlocuteur dédié"
           }
         }
@@ -498,7 +515,7 @@
             "title": "Stock & Fournisseurs",
             "features": {
               "stock": "Gestion de stock",
-              "recipes": "Fiches techniques (coût matière)",
+              "recipes": "Fiches techniques reliées au stock",
               "suppliers": "Suivi fournisseurs",
               "restockAlerts": "Alertes réapprovisionnement"
             }
@@ -517,7 +534,7 @@
           "team": {
             "title": "Équipe & Organisation",
             "features": {
-              "establishments": "Établissements",
+              "establishments": "Espaces (salle, bar, terrasse)",
               "admins": "Administrateurs",
               "staff": "Employés"
             }
@@ -555,7 +572,7 @@
           },
           "q3": {
             "question": "Puis-je changer d'offre ?",
-            "answer": "Oui, à tout moment. Le changement est immédiat."
+            "answer": "Oui, à tout moment. Écrivez-nous, on change votre offre avec vous."
           },
           "q4": {
             "question": "Y a-t-il un engagement ?",
@@ -579,7 +596,7 @@
         "f2": "Caisse",
         "f3": "Stock et recettes",
         "f4": "Plan de tables",
-        "t1": "Changement d'offre à tout moment",
+        "t1": "Changement d'offre à tout moment, sur simple message",
         "t2": "Vos données restent les vôtres",
         "t3": "Support e-mail et WhatsApp sur toutes les offres"
       },
@@ -604,7 +621,7 @@
         "c1t": "Sans engagement",
         "c1b": "Le mensuel s'arrête quand vous voulez.",
         "c2t": "Vos données restent à vous",
-        "c2b": "Vous partez avec, si vous partez.",
+        "c2b": "Téléchargez vos commandes et votre carte avant de partir.",
         "c3t": "Mises à jour incluses",
         "c3b": "Les nouveautés arrivent sans surcoût.",
         "c4t": "Une équipe près de vous",
@@ -622,8 +639,8 @@
         "p2body": "Écran cuisine, plan de tables, stock, pourboires, rapports. Pensé pour le rush du bistrot.",
         "p2cta": "Prenez Pro",
         "p3tag": "Vous grandissez",
-        "p3title": "Hôtel, plusieurs établissements",
-        "p3body": "Service en chambre, livraison et jusqu'à 10 établissements.",
+        "p3title": "Hôtel, plusieurs espaces",
+        "p3body": "Service en chambre, livraison et jusqu'à 10 espaces. Chaque restaurant a son abonnement.",
         "p3cta": "Passez en Business",
         "help": "Un doute sur le bon choix ?",
         "helpLink": "On vous aide à décider"
@@ -776,11 +793,11 @@
             },
             "brand": {
               "title": "QR code personnalisé",
-              "desc": "Vos couleurs, votre logo, votre enseigne."
+              "desc": "Vos couleurs, votre logo, votre enseigne (offre Pro)."
             },
             "dine": {
               "title": "Commandes sur place",
-              "desc": "Le serveur prend la commande et suit chaque table."
+              "desc": "Le serveur prend la commande. Le suivi des tables arrive avec Pro."
             },
             "bag": {
               "title": "Commandes à emporter",
@@ -819,7 +836,7 @@
             },
             "daily": {
               "title": "Chiffre du jour juste",
-              "desc": "Votre total tombe seul, chaque soir."
+              "desc": "Votre total du jour s'additionne seul sur le tableau de bord."
             }
           }
         },
@@ -843,7 +860,7 @@
             },
             "recipes": {
               "title": "Fiches techniques",
-              "desc": "Le coût matière réel de chaque article."
+              "desc": "Les ingrédients de chaque plat, reliés au stock."
             }
           }
         },
@@ -863,11 +880,11 @@
             },
             "suppliers": {
               "title": "Suivi des fournisseurs",
-              "desc": "Vos contacts fournisseurs, reliés à vos produits en stock."
+              "desc": "Vos contacts fournisseurs, à choisir sur chaque entrée de stock."
             },
             "cost": {
-              "title": "Coût matière",
-              "desc": "La marge réelle de chaque article."
+              "title": "Marge par article",
+              "desc": "Ce que chaque article vous rapporte, avec l'offre Business."
             }
           }
         },
@@ -882,11 +899,11 @@
             },
             "reports": {
               "title": "Rapports de vente",
-              "desc": "Par jour, par article, par serveur."
+              "desc": "Par jour, par serveur, avec vos 5 meilleurs articles."
             },
             "bestsellers": {
               "title": "Meilleures ventes",
-              "desc": "Ce qui marche, ce qui traîne."
+              "desc": "Vos articles les plus vendus."
             },
             "multivenue": {
               "title": "Rapports par espace",
@@ -896,16 +913,16 @@
         },
         "equipe": {
           "title": "Équipe & organisation",
-          "desc": "Plusieurs établissements, plusieurs rôles, une seule administration.",
-          "offer": "2 établissements dès Pro - jusqu'à 10 avec Business",
+          "desc": "Plusieurs rôles, plusieurs espaces, une seule équipe à gérer.",
+          "offer": "2 espaces dès Pro - jusqu'à 10 avec Business",
           "items": {
             "roles": {
               "title": "Gérants & employés",
               "desc": "Chaque rôle, son accès."
             },
             "multivenue": {
-              "title": "Multi-établissement",
-              "desc": "Restaurant, hôtel, chaîne : une seule console."
+              "title": "Plusieurs restaurants",
+              "desc": "Tous dans une seule liste, avec les ventes du jour. Chacun a son abonnement."
             },
             "unlimited": {
               "title": "Cartes & articles illimités",
@@ -913,7 +930,7 @@
             },
             "ownership": {
               "title": "Vos données restent à vous",
-              "desc": "Vous partez quand vous voulez, avec vos données."
+              "desc": "Vos commandes et votre carte se téléchargent en PDF ou CSV."
             }
           }
         }
@@ -959,10 +976,10 @@
           "comptoir": {
             "name": "Attabl Comptoir",
             "title": "La caisse qui tient le rush",
-            "body": "Vous prenez la commande et vous notez le paiement (espèces, carte ou mobile money), sur l'iPad ou la tablette que vous avez déjà. Le ticket s'imprime en 80 mm, si votre imprimante est reconnue par cet appareil.",
+            "body": "Vous prenez la commande et vous notez le paiement (espèces, carte ou mobile money), sur l'iPad ou la tablette que vous avez déjà. Vous imprimez le ticket en 80 mm depuis la commande, si votre imprimante est reconnue par cet appareil.",
             "points": {
               "p1": "Commandes sur place, à emporter, livraison et chambre dans une seule file",
-              "p2": "Ticket de caisse et addition imprimés au comptoir",
+              "p2": "Reçu client et ticket cuisine à imprimer depuis la commande",
               "p3": "Continue de vendre quand internet coupe"
             },
             "cta": "Découvrir Attabl Comptoir",
@@ -971,10 +988,10 @@
           "service": {
             "name": "Attabl Service",
             "title": "La commande part de la table",
-            "body": "Chaque serveur prend la commande sur sa petite tablette. Elle arrive en cuisine et en caisse au même instant. Personne ne recopie rien.",
+            "body": "Chaque serveur prend la commande sur sa petite tablette. Avec l'offre Pro, elle s'affiche en cuisine et en caisse au même instant. Personne ne recopie rien.",
             "points": {
               "p1": "Plan de salle et tables affectées à chaque serveur",
-              "p2": "La commande part en cuisine dès qu'elle est prise",
+              "p2": "Avec Pro, la commande part en cuisine dès qu'elle est prise",
               "p3": "Le statut de chaque commande en direct : en attente, en préparation, prête"
             },
             "cta": "Découvrir Attabl Service",
@@ -987,7 +1004,7 @@
             "points": {
               "p1": "Tickets classés par statut : en attente, en préparation, prêt",
               "p2": "Temps écoulé visible sur chaque commande",
-              "p3": "La salle est prévenue quand le plat est prêt"
+              "p3": "Le serveur de la table est prévenu quand le plat est prêt"
             },
             "cta": "Découvrir Attabl Cuisine",
             "imageAlt": "Un chef nappe de sauce un filet de poisson, une tablette de commandes fixée au mur derrière lui"
@@ -995,10 +1012,10 @@
           "bureau": {
             "name": "Attabl Bureau",
             "title": "Votre activité, d'un coup d'œil",
-            "body": "Le chiffre du jour, le ticket moyen, le stock et les fournisseurs. Sur l'ordinateur du bureau, pour un ou plusieurs établissements.",
+            "body": "Le chiffre du jour, le ticket moyen, le stock et les fournisseurs. Sur l'ordinateur du bureau, pour un ou plusieurs espaces.",
             "points": {
               "p1": "Rapports de vente et meilleurs articles",
-              "p2": "Stock, fiches techniques et coût matière par article",
+              "p2": "Stock, fiches techniques et coût de chaque produit",
               "p3": "Équipe, rôles et accès de chacun"
             },
             "cta": "Découvrir Attabl Bureau",
@@ -1008,7 +1025,7 @@
         "menu": {
           "name": "Attabl Menu",
           "title": "Vos clients commandent depuis leur table",
-          "body": "Ils scannent le QR code, consultent votre carte en français ou en anglais, et commandent. La commande arrive directement en cuisine.",
+          "body": "Ils scannent le QR code de la table, consultent votre carte en français ou en anglais, et commandent. Avec l'écran cuisine (Pro), la commande s'y affiche aussitôt, sauf si vous choisissez de la valider d'abord. À emporter, votre équipe la valide d'abord, sauf si vous choisissez l'envoi direct.",
           "cta": "Découvrir Attabl Menu"
         }
       },
@@ -1018,7 +1035,7 @@
         "items": {
           "offline": {
             "title": "Hors ligne",
-            "body": "La caisse déjà ouverte continue de vendre et les commandes partent au retour du réseau. La cuisine ne les voit pas pendant la coupure : prévenez-la de vive voix. Après 6 heures, les ventes en attente sont à vérifier avant envoi."
+            "body": "La caisse déjà ouverte continue de vendre et les commandes partent au retour du réseau. La cuisine ne les voit pas pendant la coupure : prévenez-la de vive voix. Après 6 heures, une vente en attente ne part plus : la caisse vous montre laquelle et vous la ressaisissez."
           },
           "fcfa": {
             "title": "En FCFA",
@@ -1045,7 +1062,7 @@
           },
           "hotels": {
             "title": "Hôtels",
-            "body": "Le restaurant, le bar et le service en chambre de l'hôtel. Chaque point de vente a sa caisse. Un seul tableau de bord pour tout piloter.",
+            "body": "Le restaurant, le bar et le service en chambre de l'hôtel. Chaque espace a ses tables et sa carte. Un seul tableau de bord pour tout suivre.",
             "imageAlt": "Barmaid devant sa tablette au bar d'un grand hôtel"
           },
           "fastfoods": {
@@ -1082,16 +1099,16 @@
             "points": {
               "p1": "Écran cuisine, tables et serveurs affectés.",
               "p2": "Stock, fiches techniques et rapports de vente.",
-              "p3": "2 établissements, 2 admins, 15 employés."
+              "p3": "2 espaces, 2 admins, 15 employés."
             }
           },
           "business": {
             "name": "Business",
-            "desc": "Hôtel, chaîne ou plusieurs sites.",
+            "desc": "Hôtel ou restaurant à plusieurs espaces.",
             "badge": "Essai 14 jours",
             "points": {
               "p1": "Tout Pro, plus chambre et livraison saisies à la caisse, et rapports avancés.",
-              "p2": "Jusqu'à 10 établissements.",
+              "p2": "Jusqu'à 10 espaces.",
               "p3": "Admins et employés illimités."
             }
           }
@@ -1107,7 +1124,7 @@
         "items": {
           "q1": {
             "q": "Et si internet coupe en plein service ?",
-            "a": "La caisse déjà ouverte continue de vendre et les commandes partent au retour du réseau. La cuisine ne les voit pas pendant la coupure : prévenez-la de vive voix. Après 6 heures, les ventes en attente sont à vérifier avant envoi."
+            "a": "La caisse déjà ouverte continue de vendre et les commandes partent au retour du réseau. La cuisine ne les voit pas pendant la coupure : prévenez-la de vive voix. Après 6 heures, une vente en attente ne part plus : la caisse vous montre laquelle et vous la ressaisissez."
           },
           "q2": {
             "q": "Mon équipe va-t-elle s'y faire ?",
@@ -1119,7 +1136,7 @@
           },
           "q4": {
             "q": "Et si je veux arrêter ?",
-            "a": "Aucun engagement. Vous partez quand vous voulez, et vous repartez avec vos données."
+            "a": "Aucun engagement. Vous partez quand vous voulez. Téléchargez vos commandes et votre carte en PDF ou CSV avant de partir."
           }
         }
       },
@@ -1302,7 +1319,7 @@
         "r13": {
           "title": "Une carte plus agréable pour vos clients",
           "body": "Vos catégories peuvent s'afficher avec une illustration que vous choisissez. La carte de vos clients est aussi plus lisible sur téléphone et sur grand écran.",
-          "i1": "25 illustrations de catégories au choix, activables dans vos réglages",
+          "i1": "51 illustrations de catégories au choix, à activer ou non dans vos réglages",
           "i2": "Vos annonces défilent dans un bandeau en haut de la carte",
           "i3": "Recherche, suivi de commande et historique clarifiés"
         },
@@ -1318,7 +1335,7 @@
           "body": "Quand le réseau tombe, la caisse garde les commandes sur la tablette et les envoie dès le retour de la connexion, sans doublon.",
           "i1": "Envoi sans doublon au retour du réseau",
           "i2": "État du réseau affiché en direct",
-          "i3": "Une commande restée plus de 6 heures sans réseau vous est signalée au lieu de partir seule"
+          "i3": "Une commande restée plus de 6 heures sans réseau ne part plus seule : la caisse vous la montre et vous la ressaisissez"
         },
         "r3": {
           "title": "Rapports par espace",
@@ -1340,7 +1357,7 @@
           "body": "Le code posé sur vos tables porte vos couleurs et votre logo, avec plusieurs modèles prêts à imprimer. Offre Pro et plus. En Starter, vous imprimez le QR standard.",
           "i1": "Couleurs et logo de votre enseigne",
           "i2": "Modèles prêts à imprimer",
-          "i3": "Un code par table, généré en un clic"
+          "i3": "Un code par table, prêt à imprimer"
         },
         "r7": {
           "title": "Affichage multi-devises",
@@ -1391,7 +1408,7 @@
       "metaDescription": "Restaurant, hôtel, restauration rapide, bar & café : Attabl s'adapte à votre type d'établissement.",
       "eyebrow": "Pour qui",
       "title": "Une application. Chaque type d'établissement",
-      "subtitle": "Vos clients commandent depuis leur téléphone. Votre cuisine voit tout en temps réel. Vos chiffres tombent sans effort.",
+      "subtitle": "Vos clients commandent depuis leur téléphone. Avec Pro, votre cuisine voit tout en temps réel. Vos chiffres tombent sans effort.",
       "recommended": "Recommandé",
       "viewOffer": "Voir l'offre {offer}",
       "exploreFeatures": "Explorer les fonctionnalités",
@@ -1415,12 +1432,12 @@
           "title": "Le restaurant, le bar et le service en chambre de l'hôtel",
           "lead": "Le restaurant et le bar encaissent, votre équipe saisit les commandes en chambre à la caisse. Un seul écran, avec votre stock sous les yeux.",
           "points": {
-            "p1": "Restaurant et bar, chacun son point de vente",
+            "p1": "Restaurant et bar, chacun ses tables et sa carte",
             "p2": "Commandes en chambre saisies à la caisse",
             "p3": "Rapports comparés par espace : salle, bar, terrasse",
-            "p4": "Jusqu'à 10 établissements dans un seul compte"
+            "p4": "Jusqu'à 10 espaces dans le même hôtel"
           },
-          "offerWhy": "Service en chambre, livraison et multi-établissements arrivent avec l'offre Business."
+          "offerWhy": "Service en chambre, livraison et jusqu'à 10 espaces arrivent avec l'offre Business."
         },
         "qsr": {
           "tag": "Restauration rapide",
@@ -1479,11 +1496,11 @@
         },
         "s2": {
           "title": "Montez votre carte",
-          "body": "Vos articles, vos photos, vos prix en FCFA. Le QR de chaque table se génère tout seul."
+          "body": "Vos articles, vos photos, vos prix en FCFA. Chaque table créée à l'inscription a son QR code. Pour en ajouter ensuite, il faut l'offre Pro."
         },
         "s3": {
           "title": "Lancez le service",
-          "body": "Les commandes arrivent, la cuisine suit, le tableau de bord compte pour vous."
+          "body": "Les commandes arrivent, l'écran cuisine les affiche (offre Pro), le tableau de bord compte pour vous."
         }
       },
       "cta": {
@@ -1654,7 +1671,7 @@
             },
             "b08": {
               "type": "p",
-              "text": "ATTABL génère un QR code pour chaque table. Imprimez-les et posez-les sur les tables, au comptoir ou à l'entrée. Vos clients n'ont qu'à scanner pour accéder à votre menu."
+              "text": "ATTABL génère un QR code pour chaque table créée à l'inscription. Imprimez-les et posez-les sur les tables, au comptoir ou à l'entrée. Vos clients n'ont qu'à scanner pour accéder à votre menu."
             },
             "b09": {
               "type": "h2",
@@ -2378,9 +2395,9 @@
           },
           "hotel": {
             "place": "L'hôtel",
-            "name": "Kit multi-points",
+            "name": "Kit hôtel",
             "for": "Pour restaurant, bar et service en chambre.",
-            "i1": "Une tablette par point de vente",
+            "i1": "Une tablette par espace",
             "i2": "Écran cuisine dédié",
             "i3": "Commandes en chambre à la caisse",
             "i4": "Imprimante ticket 80 mm"
@@ -2475,7 +2492,7 @@
         },
         "blogMobileMoney": {
           "title": "Caisse et mobile money : encaisser simplement en Afrique",
-          "description": "Cash, carte, mobile money : proposer tous les moyens de paiement à vos clients avec un seul outil."
+          "description": "Cash, carte, mobile money : ce qu'une caisse doit savoir noter pour chaque paiement."
         },
         "blogCost": {
           "title": "Combien vous coûte vraiment ce plat ?",
@@ -2523,7 +2540,7 @@
         },
         "team": {
           "title": "Compte et équipe",
-          "body": "Gérants, employés, rôles et accès multi-établissements."
+          "body": "Gérants, employés, rôles et accès de chacun."
         },
         "network": {
           "title": "Pannes et réseau",
@@ -2552,8 +2569,8 @@
             "a": "Espèces, carte, Wave, Orange Money, MTN MoMo : vous notez comment le client a payé."
           },
           "q5": {
-            "q": "Puis-je gérer plusieurs établissements ?",
-            "a": "Oui. Un seul compte, plusieurs établissements, avec des rôles et des accès par personne."
+            "q": "Puis-je gérer plusieurs restaurants ?",
+            "a": "Oui. Vous les retrouvez dans une seule liste, avec les ventes du jour. Chaque restaurant a son équipe et son abonnement."
           },
           "q6": {
             "q": "Y a-t-il un engagement ?",
@@ -2573,7 +2590,7 @@
           "g2": {
             "time": "15 min",
             "title": "Monter votre carte et vos QR codes",
-            "body": "Vos articles, vos photos, un QR code par table."
+            "body": "Vos articles, vos photos, un QR code pour chaque table créée à l'inscription. En ajouter ensuite demande Pro."
           },
           "g3": {
             "time": "10 min",
@@ -3595,7 +3612,6 @@
     "todaySuffix": "auj.",
     "subscription": {
       "plan": "Offre",
-      "venues": "Établissements",
       "unlimited": "Illimité",
       "changePlan": "Changer d'offre",
       "ownerPaysOnly": "Seul le propriétaire paie l'abonnement et change d'offre.",
@@ -3609,10 +3625,10 @@
       "perMonth": "F HT/mois",
       "perYear": "F HT/an",
       "enterpriseTitle": "Besoin de plus ?",
-      "enterpriseDesc": "Plusieurs établissements, gros volumes, besoins particuliers. On construit l'offre avec vous.",
+      "enterpriseDesc": "Espaces illimités, gros volumes, besoins particuliers. On construit l'offre avec vous.",
       "enterpriseCta": "Parlons-en",
       "billedYearly": "Facturé {total} F HT/an",
-      "feature1Space": "1 établissement",
+      "feature1Space": "1 espace (votre salle)",
       "featureUnlimitedMenu": "Menu digital illimité",
       "featureEmailSupport": "Support par e-mail et WhatsApp",
       "featureHdPhotos": "Photos HD",
@@ -3630,7 +3646,7 @@
       "featureTipsCurrencies": "Pourboires et multi-devises",
       "featureKDS": "Écran cuisine",
       "featureInventory": "Stock, fiches techniques et fournisseurs",
-      "feature10Spaces": "10 établissements inclus",
+      "feature10Spaces": "Jusqu'à 10 espaces dans le même restaurant ou hôtel",
       "featureRoomService": "Service en chambre",
       "featureDelivery": "Livraison",
       "featureAIAnalytics": "Suggestions automatiques",
@@ -4489,8 +4505,7 @@
         "steps": {
           "s1": "En bas du menu de gauche, touchez votre nom, puis \"Abonnement\".",
           "s2": "Vous voyez votre offre, et la date de fin d'essai ou du prochain paiement.",
-          "s3": "Pour changer d'offre, choisissez-la. Mensuel ou annuel : l'annuel coûte environ 15 % de moins.",
-          "s4": "En cours de mois, vous ne payez que la différence pour les jours restants."
+          "s3": "Pour changer d'offre, écrivez-nous : on la change avec vous. L'annuel coûte environ 15 % de moins."
         }
       }
     },
@@ -6626,7 +6641,6 @@
     "featureLabel": "Fonctionnalité",
     "yourPlan": "Votre offre",
     "featureAdmins": "Administrateurs",
-    "featureSpaces": "Établissements",
     "featureMenus": "Cartes / Menus",
     "featureItems": "Articles",
     "featureCustomSounds": "Sons personnalisés",

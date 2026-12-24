@@ -1,4 +1,5 @@
 import { submitOrder } from '@/lib/offline/submit-order';
+import type { OutboxDetail } from '@/lib/offline/outbox';
 
 export type PayExistingOutcome =
   | { kind: 'paid' }
@@ -28,10 +29,12 @@ export async function payExistingOrder(
   clientRequestId: string,
   reference?: string,
   cashTenderedMinor?: number,
+  detail?: OutboxDetail,
 ): Promise<PayExistingOutcome> {
   const result = await submitOrder({
     endpoint: '/api/orders/mutations',
     clientRequestId,
+    detail,
     body: { type: 'pay', orderId, method, tipMinor, reference, cashTenderedMinor },
   });
   if (result.status === 'rejected' || result.status === 'failed') {

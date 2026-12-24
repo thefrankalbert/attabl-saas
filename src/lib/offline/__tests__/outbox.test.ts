@@ -45,8 +45,8 @@ function journalingStore(seed: OutboxEntry[] = []): OutboxStore & { rejected: Ou
     async listRejected() {
       return [...rejected];
     },
-    async clearRejected() {
-      rejected.length = 0;
+    async clearRejected(ids) {
+      rejected.splice(0, rejected.length, ...rejected.filter((e) => !ids.includes(e.id)));
     },
   };
 }
@@ -520,7 +520,7 @@ describe('journal des pertes definitives', () => {
     await ob.drain(async () => ({ kind: 'permanent', reason: 'refus' }), { now: 1 });
     expect(await ob.listRejected()).toHaveLength(1);
 
-    await ob.clearRejected();
+    await ob.clearRejected(['refusee']);
 
     expect(await ob.listRejected()).toEqual([]);
   });

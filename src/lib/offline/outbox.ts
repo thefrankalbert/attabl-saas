@@ -47,6 +47,16 @@ export interface OutboxEntry {
    * ressource. Absente = entree independante, aucun ordre a garantir.
    */
   scopeKey?: string;
+  /** Ce que l'operateur doit relire si l'envoi est refuse. Jamais envoye au serveur. */
+  detail?: OutboxDetail;
+}
+
+/** Articles et montant tels qu'affiches au moment du geste. */
+export interface OutboxDetail {
+  lines: string[];
+  amount?: string;
+  /** Pourboire, deja compris dans `amount`. */
+  tip?: string;
 }
 
 /** Minimal persistence contract the outbox needs. Implemented by IndexedDB. */
@@ -61,7 +71,8 @@ export interface OutboxStore {
    */
   putRejected?(entry: OutboxEntry): Promise<void>;
   listRejected?(): Promise<OutboxEntry[]>;
-  clearRejected?(): Promise<void>;
+  /** Efface les seules entrees citees : le service worker peut en avoir ajoute depuis. */
+  clearRejected?(ids: string[]): Promise<void>;
   /**
    * OFF-09. Reserve une entree pour rejeu, en UNE transaction.
    *
@@ -229,6 +240,7 @@ export function createOutbox(store: OutboxStore) {
       ownerUserId?: string;
       ownerTenantId?: string;
       scopeKey?: string;
+      detail?: OutboxDetail;
     }): Promise<OutboxEntry | null> {
       const existing = await store.getAll();
       // Un rejeu de la MEME cle n'est pas un ajout: il doit pouvoir passer meme a
@@ -247,6 +259,7 @@ export function createOutbox(store: OutboxStore) {
         ownerUserId: input.ownerUserId,
         ownerTenantId: input.ownerTenantId,
         scopeKey: input.scopeKey,
+        detail: input.detail,
       };
       await store.put(entry);
       return entry;
@@ -461,8 +474,8 @@ export function createOutbox(store: OutboxStore) {
     },
 
     /** Vide le journal une fois que l'operateur a pris connaissance des pertes. */
-    async clearRejected(): Promise<void> {
-      await store.clearRejected?.();
+    async clearRejected(ids: string[]): Promise<void> {
+      await store.clearRejected?.(ids);
     },
   };
 }

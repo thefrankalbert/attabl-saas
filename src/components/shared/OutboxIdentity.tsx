@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { setOutboxIdentity } from '@/lib/offline/outbox-identity';
 import { persistOutboxIdentity } from '@/lib/offline/outbox-idb';
+import { OUTBOX_CHANGED_EVENT } from '@/lib/offline/submit-order';
 
 interface OutboxIdentityProps {
   userId?: string;
@@ -20,6 +21,8 @@ export function OutboxIdentity({ userId, tenantId }: OutboxIdentityProps) {
   useEffect(() => {
     if (!userId) return;
     setOutboxIdentity({ userId, tenantId });
+    // Le bandeau peut etre deja monte : il relit la file avec cette identite.
+    window.dispatchEvent(new Event(OUTBOX_CHANGED_EVENT));
     // Persistee aussi: le service worker draine hors contexte React et ne peut
     // pas lire le module. Sans ca son drain serait inerte (voir outbox-idb.ts).
     void persistOutboxIdentity({ userId, tenantId });

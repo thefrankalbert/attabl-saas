@@ -10,6 +10,20 @@ import { logger } from '@/lib/logger';
 /** While entries are pending, retry roughly this often (covers 5xx-while-online). */
 const PENDING_DRAIN_INTERVAL_MS = 15000;
 
+/** Route des commandes du convive : son menu et l'administration partagent le navigateur. */
+const GUEST_ORDER_ENDPOINT = '/api/orders';
+
+/**
+ * Pertes a montrer sur CET ecran. Le journal est commun a tout le navigateur : sans
+ * tri, la caisse d'un restaurant afficherait (et effacerait) les ventes d'un autre.
+ */
+function belongsHere(entry: OutboxEntry, scope: 'staff' | 'guest'): boolean {
+  const isGuestOrder = entry.endpoint === GUEST_ORDER_ENDPOINT;
+  if (scope === 'guest') return isGuestOrder;
+  if (isGuestOrder) return false;
+  return !entry.ownerTenantId || entry.ownerTenantId === getOutboxIdentity()?.tenantId;
+}
+
 export interface UseOrderOutbox {
   /** Number of orders waiting to sync. */
   pending: number;
@@ -27,16 +41,29 @@ export interface UseOrderOutbox {
  * (client_request_id), so re-draining is safe. Not a data-fetching hook - it
  * replays queued writes, hence the direct fetch via replayOrderEntry.
  */
-export function useOrderOutbox(): UseOrderOutbox {
+export function useOrderOutbox(scope: 'staff' | 'guest' = 'staff'): UseOrderOutbox {
   const [pending, setPending] = useState(0);
   const [rejected, setRejected] = useState<OutboxEntry[]>([]);
   const draining = useRef(false);
+  const again = useRef(false);
   const pendingRef = useRef(0);
 
   const setPendingBoth = useCallback((n: number) => {
     pendingRef.current = n;
     setPending(n);
   }, []);
+
+  // Relire le journal persistant plutot que la valeur de retour du drain: il contient
+  // AUSSI ce que le service worker a perdu en Background Sync, que cette page n'a
+  // jamais vu passer.
+  const readRejected = useCallback(async () => {
+    try {
+      const journal = await getOrderOutbox()?.listRejected();
+      if (journal) setRejected(journal.filter((entry) => belongsHere(entry, scope)));
+    } catch (err) {
+      logger.error('Order outbox listRejected failed', { err });
+    }
+  }, [scope]);
 
   const flush = useCallback(async () => {
     const outbox = getOrderOutbox();
@@ -52,45 +79,42 @@ export function useOrderOutbox(): UseOrderOutbox {
     if (draining.current) return; // avoid overlapping drains (interval + event)
     draining.current = true;
     try {
-      // currentUserId cloisonne le rejeu (OFF-07): les entrees mises en file par
-      // une autre session restent en file au lieu de partir sous celle-ci.
-      const identity = getOutboxIdentity();
-      const result = await outbox.drain(replayOrderEntry, {
-        currentUserId: identity?.userId,
-        currentTenantId: identity?.tenantId,
-      });
-      // stillQueued compte TOUT, y compris les entrees d'une autre session que
-      // cette session ne peut pas drainer (OFF-07). Les afficher donnerait un
-      // compteur qui ne descend jamais quoi que fasse l'operateur - et un badge
-      // rouge permanent est un badge qu'on cesse de regarder, donc le vrai signal
-      // d'alerte se noie.
-      setPendingBoth(Math.max(0, result.stillQueued - result.skippedForeign));
-      // Relire le journal persistant plutot que d'empiler la valeur de retour:
-      // il contient AUSSI ce que le service worker a perdu en Background Sync,
-      // que cette page n'a jamais vu passer. La cle `id` dedoublonne pour nous.
-      const journal = await outbox.listRejected();
-      if (journal.length > 0 || result.permanentlyFailed.length > 0) {
-        setRejected(journal);
-      }
+      do {
+        again.current = false;
+        // currentUserId cloisonne le rejeu (OFF-07): les entrees mises en file par
+        // une autre session restent en file au lieu de partir sous celle-ci.
+        const identity = getOutboxIdentity();
+        const result = await outbox.drain(replayOrderEntry, {
+          currentUserId: identity?.userId,
+          currentTenantId: identity?.tenantId,
+        });
+        // stillQueued compte TOUT, y compris les entrees d'une autre session que
+        // cette session ne peut pas drainer (OFF-07). Les afficher donnerait un
+        // compteur qui ne descend jamais quoi que fasse l'operateur - et un badge
+        // rouge permanent est un badge qu'on cesse de regarder, donc le vrai signal
+        // d'alerte se noie.
+        setPendingBoth(Math.max(0, result.stillQueued - result.skippedForeign));
+        await readRejected();
+      } while (again.current && navigator.onLine !== false);
     } catch (err) {
       logger.error('Order outbox drain failed', { err });
     } finally {
       draining.current = false;
     }
-  }, [setPendingBoth]);
+  }, [readRejected, setPendingBoth]);
 
   const dismissRejected = useCallback(() => {
     setRejected([]);
-    // Vider aussi le journal persistant: sinon le bandeau reviendrait au
-    // prochain drain, et un bandeau qu'on ne peut pas faire taire est un
+    // Vider aussi le journal persistant, des seules pertes affichees: sinon le
+    // bandeau reviendrait au prochain drain, et un bandeau qu'on ne peut pas faire taire est un
     // bandeau que l'operateur apprend a ignorer.
     const outbox = getOrderOutbox();
     if (outbox) {
-      void outbox.clearRejected().catch((err) => {
+      void outbox.clearRejected(rejected.map((entry) => entry.id)).catch((err) => {
         logger.error('Order outbox clearRejected failed', { err });
       });
     }
-  }, []);
+  }, [rejected]);
 
   useEffect(() => {
     const outbox = getOrderOutbox();
@@ -103,16 +127,20 @@ export function useOrderOutbox(): UseOrderOutbox {
     // Au montage, relire les pertes deja consignees AVANT tout drain: c'est le
     // cas "le caissier recharge la page apres une coupure" - sans cette lecture
     // il ne saurait jamais qu'il a perdu des tickets.
-    void outbox.listRejected().then((entries) => {
-      if (!cancelled && entries.length > 0) setRejected(entries);
-    });
+    void readRejected();
     void flush();
 
     const onOnline = () => void flush();
     const onVisible = () => {
       if (document.visibilityState === 'visible') void flush();
     };
-    const onChanged = () => void flush();
+    // L'identite du poste arrive apres le montage, pendant le premier drain : celui-ci a
+    // saute les ventes faute d'identite, il faut donc en refaire un juste apres.
+    const onChanged = () => {
+      again.current = draining.current;
+      void readRejected();
+      void flush();
+    };
     window.addEventListener('online', onOnline);
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener(OUTBOX_CHANGED_EVENT, onChanged);
@@ -129,7 +157,7 @@ export function useOrderOutbox(): UseOrderOutbox {
       window.removeEventListener(OUTBOX_CHANGED_EVENT, onChanged);
       window.clearInterval(interval);
     };
-  }, [flush, setPendingBoth]);
+  }, [flush, readRejected, setPendingBoth]);
 
   return { pending, rejected, flush, dismissRejected };
 }
