@@ -65,7 +65,7 @@ function applyChanges(positions: PlanPositions, changes: PlanChanges): PlanPosit
   );
 }
 
-/** Le serveur refuse un envoi de plus de 200 tables ; les tables deplacees passent d'abord. */
+/** Le serveur refuse un envoi de plus de 200 tables : au-dela, plusieurs envois. */
 const MAX_CHANGES = 200;
 
 /**
@@ -145,20 +145,22 @@ export function usePlanPositions({
       queue.current = queue.current.then(async () => {
         try {
           // Lue au moment de l'envoi : elle repart tant qu'aucun envoi ne l'a portee.
-          const sent: PlanChanges = Object.fromEntries(
-            Object.entries({ ...changes, ...readLegacy(tenantId, zoneId), ...changes }).slice(
-              0,
-              MAX_CHANGES,
-            ),
-          );
-          const result = await actionSavePlanPositions(
-            tenantId,
-            zoneId,
-            Object.entries(sent).map(([tableId, position]) => ({ tableId, position })),
-          );
-          if (result.error) throw new Error(result.error);
+          const toSend = Object.entries({
+            ...changes,
+            ...readLegacy(tenantId, zoneId),
+            ...changes,
+          });
+          for (let i = 0; i < toSend.length; i += MAX_CHANGES) {
+            const batch = toSend.slice(i, i + MAX_CHANGES);
+            const result = await actionSavePlanPositions(
+              tenantId,
+              zoneId,
+              batch.map(([tableId, position]) => ({ tableId, position })),
+            );
+            if (result.error) throw new Error(result.error);
+            state.confirmed = applyChanges(state.confirmed, Object.fromEntries(batch));
+          }
           forgetLegacy(tenantId, zoneId);
-          state.confirmed = applyChanges(state.confirmed, sent);
         } catch (error) {
           state.failed = true;
           logger.error('Failed to save floor plan positions', error);

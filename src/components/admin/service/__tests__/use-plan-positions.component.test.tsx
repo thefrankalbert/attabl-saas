@@ -226,4 +226,27 @@ describe('disposition du plan de salle', () => {
     expect(result.current.isPending).toBe(true);
     expect(result.current.positions).toEqual({ a: { x: 700, y: 7 } });
   });
+
+  it('remet a zero plus de 200 tables en plusieurs envois', async () => {
+    rows.current = Array.from({ length: 450 }, (_, i) => ({ id: `t${i}`, plan_x: i, plan_y: 1 }));
+    serve();
+    const { result } = mount();
+    await waitFor(() => expect(Object.keys(result.current.positions)).toHaveLength(450));
+
+    act(() => result.current.reset());
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(rows.current.every((r) => r.plan_x === null)).toBe(true));
+    expect(action.mock.calls.map((call) => call[2].length)).toEqual([200, 200, 50]);
+  });
+
+  it('un envoi refuse au milieu ne remet que les tables non enregistrees', async () => {
+    rows.current = Array.from({ length: 250 }, (_, i) => ({ id: `t${i}`, plan_x: i, plan_y: 1 }));
+    serve(true, false);
+    const { result } = mount();
+    await waitFor(() => expect(Object.keys(result.current.positions)).toHaveLength(250));
+
+    act(() => result.current.reset());
+    await waitFor(() => expect(action).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(Object.keys(result.current.positions)).toHaveLength(50));
+  });
 });

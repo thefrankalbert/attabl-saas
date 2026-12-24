@@ -1,6 +1,17 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -41,7 +52,7 @@ interface Props {
 
 /**
  * Ventes et paiements jamais envoyes. Seul endroit ou ils existent encore : la liste
- * ne s'efface que sur le bouton "Vider la liste", jamais en fermant la fenetre.
+ * ne s'efface que sur "Vider la liste", apres confirmation, jamais en fermant la fenetre.
  */
 export function RejectedOrdersDialog({ open, onOpenChange, entries, onDone }: Props) {
   const t = useTranslations('common.rejectedOrders');
@@ -121,9 +132,23 @@ export function RejectedOrdersDialog({ open, onOpenChange, entries, onDone }: Pr
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             {tc('aria.close')}
           </Button>
-          <Button type="button" onClick={onDone}>
-            {t('done')}
-          </Button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button type="button">{t('done')}</Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>{t('confirmTitle')}</AlertDialogTitle>
+                <AlertDialogDescription>
+                  {t('confirmDescription', { count: entries.length })}
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>{tc('cancel')}</AlertDialogCancel>
+                <AlertDialogAction onClick={onDone}>{t('done')}</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </DialogFooter>
       </DialogContent>
     </Dialog>

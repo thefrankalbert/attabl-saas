@@ -99,6 +99,11 @@ describe('ventes hors ligne refusees', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Voir le détail/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Vider la liste' }));
+    const confirm = within(await screen.findByRole('alertdialog'));
+    expect(confirm.getByText(/^Ces 4 opérations n'existent nulle part ailleurs/)).toBeVisible();
+    // Un seul appui ne suffit pas : c'est le dernier endroit ou ces ventes existent.
+    expect(outbox.dismissRejected).not.toHaveBeenCalled();
+    fireEvent.click(confirm.getByRole('button', { name: 'Vider la liste' }));
     expect(outbox.dismissRejected).toHaveBeenCalledOnce();
   });
 
