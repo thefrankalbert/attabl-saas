@@ -1,6 +1,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { ServiceError } from '../errors';
 import type { TenantValidationResult } from './order-types';
+import {
+  buildTableBill,
+  type TableBill,
+  type TableOrderRow,
+  type TableTenderRow,
+} from './table-bill';
 import { TENANT_LOCK_COLUMNS, tenantLockReason } from '@/lib/billing/tenant-lock';
 
 export function createQueryMethods(supabase: SupabaseClient) {
@@ -81,58 +87,60 @@ export function createQueryMethods(supabase: SupabaseClient) {
     },
 
     /**
-     * Return the current (not delivered, not cancelled) order for a
-     * specific table, if any. Used by ServiceManager table detail panel.
-     * Resolves table_number from tables.id (orders.table_id may be absent on older DBs).
+     * Open bill of a table: every order of its open visit that is still to be
+     * paid (served or not) or still to be served. Used by the Service floor
+     * panel. Amounts come from the recorded totals and the payments ledger.
      */
-    async getCurrentOrderForTable(tenantId: string, tableId: string): Promise<unknown | null> {
-      const { data: tableRow, error: tableError } = await supabase
-        .from('tables')
-        .select('table_number, display_name')
-        .eq('id', tableId)
-        .eq('tenant_id', tenantId)
-        .maybeSingle();
+    async getTableBill(
+      tenantId: string,
+      table: { table_number: string; display_name?: string | null },
+      signal?: AbortSignal,
+    ): Promise<TableBill> {
+      const fail = (error: unknown) =>
+        new ServiceError("Erreur chargement de l'addition de la table", 'INTERNAL', error);
+      const bounded = <T extends { abortSignal(s: AbortSignal): T }>(query: T): T =>
+        signal ? query.abortSignal(signal) : query;
 
-      if (tableError) {
-        throw new ServiceError(
-          'Erreur chargement table pour commande courante',
-          'INTERNAL',
-          tableError,
-        );
-      }
-      if (!tableRow) return null;
-
-      const tableNumbers = Array.from(
-        new Set(
-          [tableRow.table_number, tableRow.display_name].filter(
-            (value): value is string => typeof value === 'string' && value.length > 0,
-          ),
-        ),
+      // Older sessions carry the display name (same lookup as releaseTableSession).
+      const keys = [
+        ...new Set([table.table_number, table.display_name].filter((k): k is string => !!k)),
+      ];
+      const { data: sessions, error: sessionsError } = await bounded(
+        supabase
+          .from('table_sessions')
+          .select('id')
+          .eq('tenant_id', tenantId)
+          .in('table_number', keys)
+          .eq('status', 'open'),
       );
-      if (tableNumbers.length === 0) return null;
+      if (sessionsError) throw fail(sessionsError);
+      const sessionIds = ((sessions ?? []) as { id: string }[]).map((s) => s.id);
+      if (sessionIds.length === 0) return buildTableBill([], []);
 
-      let query = supabase
-        .from('orders')
-        .select('*, order_items(*)')
-        .eq('tenant_id', tenantId)
-        .not('status', 'in', '(delivered,cancelled)')
-        .order('created_at', { ascending: false })
-        .limit(1);
+      const { data, error } = await bounded(
+        supabase
+          .from('orders')
+          .select(
+            'id, order_number, created_at, service_type, status, payment_status, total, tip_amount, order_items(id, item_name, quantity, modifiers, customer_notes)',
+          )
+          .eq('tenant_id', tenantId)
+          .in('session_id', sessionIds)
+          .neq('status', 'cancelled'),
+      );
+      if (error) throw fail(error);
+      const rows = (data ?? []) as TableOrderRow[];
 
-      query =
-        tableNumbers.length === 1
-          ? query.eq('table_number', tableNumbers[0])
-          : query.in('table_number', tableNumbers);
-
-      const { data, error } = await query.maybeSingle();
-      if (error) {
-        throw new ServiceError(
-          'Erreur chargement commande courante pour cette table',
-          'INTERNAL',
-          error,
-        );
-      }
-      return data || null;
+      const partialIds = rows.filter((r) => r.payment_status === 'partial').map((r) => r.id);
+      if (partialIds.length === 0) return buildTableBill(rows, []);
+      const { data: tenders, error: tendersError } = await bounded(
+        supabase
+          .from('payments')
+          .select('order_id, amount, status')
+          .eq('tenant_id', tenantId)
+          .in('order_id', partialIds),
+      );
+      if (tendersError) throw fail(tendersError);
+      return buildTableBill(rows, (tenders ?? []) as TableTenderRow[]);
     },
   };
 }

@@ -4,7 +4,6 @@ import { releaseStaleTablesThrottled } from '@/lib/pos/release-stale-tables';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { createClient } from '@/lib/supabase/client';
-import { createOrderService } from '@/services/order.service';
 import {
   createServiceManagerService,
   type OpenTableSession,
@@ -13,6 +12,7 @@ import { actionUpdateOrderStatus } from '@/app/actions/orders';
 import { useAssignments } from '@/hooks/queries/useAssignments';
 import { useAssignServer, useReleaseAssignment } from '@/hooks/mutations/useAssignment';
 import { useRealtimeSubscription } from '@/hooks/useRealtimeSubscription';
+import { useTableBill } from '@/hooks/useTableBill';
 import { useContextualShortcuts } from '@/hooks/useContextualShortcuts';
 import type { ShortcutDefinition } from '@/hooks/useKeyboardShortcuts';
 import { useCanManageFloor } from '@/hooks/usePermissions';
@@ -47,6 +47,8 @@ export default function ServiceManager({ tenantId, venueId, currency }: Props) {
   const [servers, setServers] = useState<FloorServer[]>([]);
   const [readyOrders, setReadyOrders] = useState<Order[]>([]);
   const [openSessions, setOpenSessions] = useState<OpenTableSession[]>([]);
+  // Bumped on every order change received live, even if the reload below fails.
+  const [billTick, setBillTick] = useState(0);
   const [loading, setLoading] = useState(true);
 
   const [activeZoneId, setActiveZoneId] = useState<string | null>(null);
@@ -57,7 +59,6 @@ export default function ServiceManager({ tenantId, venueId, currency }: Props) {
   const [dragOverId, setDragOverId] = useState<string | null>(null);
   const [highlightServerId, setHighlightServerId] = useState<string | null>(null);
   const [planEditMode, setPlanEditMode] = useState(false);
-  const [currentOrder, setCurrentOrder] = useState<Order | null>(null);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 60_000);
@@ -93,6 +94,7 @@ export default function ServiceManager({ tenantId, venueId, currency }: Props) {
   }, [tenantId, venueId]);
 
   const loadOpenSessions = useCallback(async () => {
+    setBillTick((n) => n + 1);
     try {
       // Paid tables never marked served free themselves after a delay.
       await releaseStaleTablesThrottled();
@@ -210,48 +212,8 @@ export default function ServiceManager({ tenantId, venueId, currency }: Props) {
     [tableVMs, selectedId],
   );
 
-  // Load current open order for the selected table.
-  // The "set to null when selectedId becomes null" branch intentionally uses
-  // setState in an effect (ESLint's `react-hooks/set-state-in-effect` is
-  // overly strict for this reset-on-key pattern; deriving the order purely
-  // via useMemo would require a non-blocking fetch primitive not available).
-  useEffect(() => {
-    let cancelled = false;
-    if (!selectedId) {
-      setCurrentOrder(null);
-      return;
-    }
-    void (async () => {
-      try {
-        const orderService = createOrderService(createClient());
-        const data = await orderService.getCurrentOrderForTable(tenantId, selectedId);
-        if (cancelled) return;
-        if (!data) {
-          setCurrentOrder(null);
-          return;
-        }
-        const raw = data as Record<string, unknown>;
-        const orderItems = (raw.order_items ?? []) as Array<Record<string, unknown>>;
-        const transformed: Order = {
-          ...(raw as unknown as Order),
-          items: orderItems.map((oi) => ({
-            id: (oi.id as string) ?? '',
-            name: (oi.item_name as string) || 'Item',
-            quantity: (oi.quantity as number) || 0,
-            price: (oi.price_at_order as number) || 0,
-          })),
-        };
-        setCurrentOrder(transformed);
-      } catch (error) {
-        if (cancelled) return;
-        logger.error('Failed to load current order for table', error);
-        setCurrentOrder(null);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [selectedId, tenantId]);
+  // The panel follows a payment or a new order without being closed.
+  const billState = useTableBill(tenantId, selectedVM?.table ?? null, billTick);
 
   const handleToggleStatusFilter = useCallback((s: ServiceTableStatus) => {
     setStatusFilters((prev) => {
@@ -434,7 +396,7 @@ export default function ServiceManager({ tenantId, venueId, currency }: Props) {
       <ServiceTableDetail
         vm={selectedVM}
         servers={serverVMs}
-        currentOrder={currentOrder}
+        billState={billState}
         currency={currency}
         freeTables={freeTables}
         onClose={() => setSelectedId(null)}
