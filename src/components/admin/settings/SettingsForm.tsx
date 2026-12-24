@@ -207,6 +207,7 @@ export function SettingsForm({
               form={form}
               t={t}
               initialPaymentMethods={initialPaymentMethods}
+              country={tenant.country}
               currencyLocked={tenant.has_orders === true}
             />
 

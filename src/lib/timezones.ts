@@ -99,7 +99,7 @@ const NAME_TO_CODE: Record<string, string> = {
 };
 
 /** Accents, apostrophes typographiques, tirets et espaces multiples ignores. */
-function normalizeCountry(raw: string): string {
+export function normalizeCountry(raw: string): string {
   const up = raw
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
