@@ -6279,7 +6279,10 @@
     "verifying": "Verifying...",
     "unlock": "Unlock",
     "showPassword": "Show password",
-    "hidePassword": "Hide password"
+    "hidePassword": "Hide password",
+    "signOut": "Sign out",
+    "signOutFailed": "Could not sign out. Try again.",
+    "signOutBlocked": "Some orders are still waiting to be sent. Restore the internet connection, then try again."
   },
   "tenant": {
     "changeMenu": "Change menu",
