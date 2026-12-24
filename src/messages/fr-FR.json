@@ -34,7 +34,9 @@
       "unpaid": "Non payée",
       "updates": "{count, plural, one {# changement non envoyé (statut de commande ou serveur de table).} other {# changements non envoyés (statuts de commande ou serveurs de table).}} Vérifiez les écrans Commandes et Salle et service.",
       "coupon": "Code promo {code}",
-      "tip": "Dont pourboire {amount}"
+      "tip": "Dont pourboire {amount}",
+      "confirmTitle": "Tout est ressaisi ?",
+      "confirmDescription": "{count, plural, one {Cette opération n'existe nulle part ailleurs. Elle sera effacée de cet appareil.} other {Ces # opérations n'existent nulle part ailleurs. Elles seront effacées de cet appareil.}}"
     },
     "aria": {
       "back": "Retour",

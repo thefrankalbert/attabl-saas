@@ -168,6 +168,19 @@
 -- (--quote-all-identifiers, lignes \restrict retirees), insere a la place de
 -- l'ancien corps; annexes conservees.
 --
+-- 2026-12-24 : migrations 20261214200000 a 20261224090000 (11 fichiers : code recent
+-- du super administrateur, retrait du schema archive, stock lots A et B, role de
+-- sauvegarde en lecture, illustrations de categories, verificateur de nuit, stock
+-- d'ouverture, consommation par ligne, positions du plan de salle). Methode: base
+-- locale jetable PostgreSQL 17 chargee avec bootstrap.sql puis l'instantane
+-- precedent (marqueur 20261214190000), puis ces migrations en
+-- --single-transaction, pg_dump 17 -s des schemas public et private
+-- (--quote-all-identifiers, lignes \restrict retirees), insere a la place de
+-- l'ancien corps; annexes conservees. Ce fichier recharge seul redonne un pg_dump
+-- identique. Compare a la sauvegarde de production du 2026-12-24.
+-- Le role sauvegarde_lecture (20261219120000) appartient a l'instance, pas a un
+-- schema : pg_dump ne l'emporte pas, comme les autres roles.
+--
 -- MARQUEUR LU PAR scripts/run-pgtap.sh. Derniere migration DEJA comprise dans
 -- cet instantane. L'executant charge ce fichier puis applique uniquement les
 -- migrations POSTERIEURES - beaucoup des anciennes ne sont pas idempotentes et
@@ -178,8 +191,8 @@
 -- ajoutee (ou renumerotee) SOUS le marqueur ne serait jamais rejouee par les
 -- tests ni par le staging (constat A-H1), une migration retiree ou renumerotee
 -- au-dessus serait rejouee alors qu'elle est deja comprise. A mettre a jour avec le marqueur.
--- SCHEMA_SNAPSHOT_MIGRATION=20261214190000
--- SCHEMA_SNAPSHOT_FICHIERS=321
+-- SCHEMA_SNAPSHOT_MIGRATION=20261224090000
+-- SCHEMA_SNAPSHOT_FICHIERS=332
 --
 -- A NE PAS CONFONDRE avec tests/journeys/fixtures/schema.sql, qui porte son
 -- propre marqueur (FIXTURE_MARKER, ecrit dans son en-tete) et sert de base aux
@@ -190,8 +203,8 @@
 --
 
 
--- Dumped from database version 17.12 (Debian 17.12-1.pgdg13+1)
--- Dumped by pg_dump version 17.12 (Debian 17.12-1.pgdg13+1)
+-- Dumped from database version 17.10 (Debian 17.10-1.pgdg13+1)
+-- Dumped by pg_dump version 17.10 (Debian 17.10-1.pgdg13+1)
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -1535,6 +1548,40 @@ $$;
 ALTER FUNCTION "private"."storefront_tenant_visible"("p_tenant_id" "uuid") OWNER TO "postgres";
 
 --
+-- Name: super_admin_code_recent(); Type: FUNCTION; Schema: private; Owner: postgres
+--
+
+CREATE FUNCTION "private"."super_admin_code_recent"() RETURNS boolean
+    LANGUAGE "plpgsql" STABLE
+    SET "search_path" TO 'public', 'pg_temp'
+    AS $$
+BEGIN
+  RETURN public.is_super_admin()
+     AND coalesce(
+           extract(epoch FROM now()) - (
+             SELECT max((e ->> 'timestamp')::numeric)
+               FROM jsonb_array_elements(
+                      CASE WHEN jsonb_typeof((SELECT auth.jwt()) -> 'amr') = 'array'
+                           THEN (SELECT auth.jwt()) -> 'amr'
+                           ELSE '[]'::jsonb END) AS e
+              WHERE e ->> 'method' = 'totp'
+                AND jsonb_typeof(e -> 'timestamp') = 'number'
+           ) <= 900,
+           false);
+END;
+$$;
+
+
+ALTER FUNCTION "private"."super_admin_code_recent"() OWNER TO "postgres";
+
+--
+-- Name: FUNCTION "super_admin_code_recent"(); Type: COMMENT; Schema: private; Owner: postgres
+--
+
+COMMENT ON FUNCTION "private"."super_admin_code_recent"() IS 'Super administrateur (aal2) dont le dernier code TOTP date de 15 minutes au plus. Garde des ecritures de plateforme.';
+
+
+--
 -- Name: tenants_caisse(); Type: FUNCTION; Schema: private; Owner: postgres
 --
 
@@ -1984,7 +2031,7 @@ BEGIN
   IF auth.role() = 'service_role' THEN
     RETURN;
   END IF;
-  IF public.is_super_admin() THEN
+  IF private.super_admin_code_recent() THEN
     RETURN;
   END IF;
   IF public.has_tenant_write_permission(p_tenant_id, 'inventory.edit') THEN
@@ -2413,11 +2460,11 @@ BEGIN
     RAISE EXCEPTION 'Annulation de l''offert reservee a un membre connecte' USING ERRCODE = '42501';
   END IF;
 
-  -- Super administrateur : is_super_admin() exige deja un jeton aal2.
+  -- Super administrateur : jeton aal2 ET code TOTP de moins de 15 minutes.
   -- Membre : poste proprietaire ou gerant ET l'autorite argent resolue par la
   -- meme fonction que la RLS (double authentification et retraits personnels
   -- compris).
-  IF public.is_super_admin() THEN
+  IF private.super_admin_code_recent() THEN
     v_email := nullif((SELECT auth.jwt()) ->> 'email', '');
     v_postes := 'super_admin';
   ELSE
@@ -2573,7 +2620,7 @@ DECLARE
 BEGIN
   IF NOT (
     auth.role() = 'service_role'
-    OR public.is_super_admin()
+    OR private.super_admin_code_recent()
     OR EXISTS (
       SELECT 1 FROM coupons c
       WHERE c.id = p_coupon_id
@@ -3585,7 +3632,8 @@ BEGIN
   -- creait un nouvel interblocage avec set_recipe_tx et open_stock_count.
   FOR v_recipe IN
     -- Lot A: lignes communes + taille de la ligne + supplements choisis.
-    SELECT b.ingredient_id, b.quantite AS required
+    -- F5: la ligne de commande est gardee sur chaque mouvement de vente.
+    SELECT b.ingredient_id, b.order_item_id, b.quantite AS required
     FROM private.besoins_lignes(p_tenant_id, ARRAY(
            SELECT oi.id FROM public.order_items oi
             WHERE oi.order_id = p_order_id AND oi.tenant_id = p_tenant_id)) b
@@ -3609,10 +3657,10 @@ BEGIN
         CONTINUE;
       END IF;
 
-      INSERT INTO public.stock_movements (tenant_id, ingredient_id, movement_type, quantity, reference_id, created_by)
+      INSERT INTO public.stock_movements (tenant_id, ingredient_id, movement_type, quantity, reference_id, created_by, order_item_id)
       VALUES (
         p_tenant_id, v_recipe.ingredient_id, 'order_destock',
-        -v_required, v_ref, p_created_by
+        -v_required, v_ref, p_created_by, v_recipe.order_item_id
       );
 
       v_count := v_count + 1;
@@ -4676,7 +4724,7 @@ BEGIN
   IF current_user = 'authenticated'
      AND (NEW.timezone, NEW.service_day_start_hour)
          IS DISTINCT FROM (OLD.timezone, OLD.service_day_start_hour)
-     AND NOT (public.is_super_admin()
+     AND NOT (private.super_admin_code_recent()
               OR public.has_tenant_write_permission(NEW.id, 'reports.money')) THEN
     RAISE EXCEPTION 'Changing the service day (timezone or start hour) requires the reports.money permission'
       USING ERRCODE = '42501';
@@ -4750,7 +4798,7 @@ CREATE FUNCTION "public"."garder_serveur_de_commande"() RETURNS "trigger"
 BEGIN
   IF current_user = 'authenticated'
      AND NEW.server_id IS DISTINCT FROM OLD.server_id
-     AND NOT (public.is_super_admin()
+     AND NOT (private.super_admin_code_recent()
               OR public.has_tenant_write_permission(NEW.tenant_id, 'reports.money'))
      AND NOT (OLD.server_id IS NULL
               AND OLD.status <> 'cancelled'
@@ -6296,7 +6344,7 @@ CREATE FUNCTION "public"."increment_login_count"("admin_user_id" "uuid") RETURNS
 BEGIN
   IF NOT (
     auth.role() = 'service_role'
-    OR public.is_super_admin()
+    OR private.super_admin_code_recent()
     OR EXISTS (
       SELECT 1 FROM admin_users
       WHERE id = admin_user_id AND user_id = auth.uid()
@@ -6729,7 +6777,7 @@ BEGIN
   IF (SELECT auth.uid()) IS NULL THEN
     RAISE EXCEPTION 'Connexion requise' USING ERRCODE = '42501';
   END IF;
-  IF NOT public.is_super_admin() THEN
+  IF NOT private.super_admin_code_recent() THEN
     IF NOT EXISTS (
       SELECT 1 FROM public.admin_users a
        WHERE a.user_id = (SELECT auth.uid())
@@ -8036,7 +8084,7 @@ BEGIN
   -- commande est un geste de salle). Sans ce controle, un membre sans ce droit
   -- deplacait une commande par l'API directe.
   IF coalesce(auth.role(), '') <> 'service_role'
-     AND NOT public.is_super_admin()
+     AND NOT private.super_admin_code_recent()
      AND NOT public.has_tenant_write_permission(p_tenant_id, 'orders.take') THEN
     RAISE EXCEPTION 'access denied: reassigning an order requires orders.take'
       USING ERRCODE = '42501';
@@ -8288,7 +8336,7 @@ BEGIN
       USING ERRCODE = 'check_violation';
   END IF;
 
-  IF auth.role() = 'service_role' OR public.is_super_admin() THEN
+  IF auth.role() = 'service_role' OR private.super_admin_code_recent() THEN
     v_actor := p_created_by;
     v_entier := true;
   ELSE
@@ -8390,7 +8438,7 @@ DECLARE
 BEGIN
   PERFORM public.assert_tenant_member(p_tenant_id);
 
-  IF v_service OR public.is_super_admin() THEN
+  IF v_service OR private.super_admin_code_recent() THEN
     IF p_created_by IS NOT NULL AND NOT EXISTS (
       SELECT 1 FROM public.admin_users a
        WHERE a.id = p_created_by AND a.tenant_id = p_tenant_id
@@ -8529,7 +8577,7 @@ BEGIN
   v_montant := coalesce(p_amount, v_reste);
 
   IF p_amount IS NULL AND v_montant = 0 AND v_net = 0 AND v_o.payment_status = 'pending' THEN
-    IF NOT (v_service OR public.is_super_admin() OR public.has_tenant_money_permission(p_tenant_id)) THEN
+    IF NOT (v_service OR private.super_admin_code_recent() OR public.has_tenant_money_permission(p_tenant_id)) THEN
       RAISE EXCEPTION 'Solder une commande a 0 exige l''autorite sur l''argent' USING ERRCODE = '42501';
     END IF;
   ELSIF p_amount IS NULL AND v_montant <= 0 THEN
@@ -9719,14 +9767,42 @@ BEGIN
         AND sm.movement_type = 'order_destock'
       GROUP BY sm.ingredient_id
       HAVING SUM(sm.quantity) < 0
+    ), servies AS (
+      SELECT oi.id FROM public.order_items oi
+       WHERE oi.order_id = p_order_id
+         AND oi.tenant_id = p_tenant_id
+         AND oi.item_status = 'served'
+    ), ancienne AS (
+      -- F5: une commande vendue avant 20261223170000 a des mouvements de vente
+      -- sans ligne. Le registre est immuable: elle garde l'ancien calcul.
+      SELECT EXISTS (
+        SELECT 1 FROM public.stock_movements sm
+         WHERE sm.reference_id = v_ref
+           AND sm.tenant_id = p_tenant_id
+           AND sm.movement_type = 'order_destock'
+           AND sm.order_item_id IS NULL) AS oui
     ), s AS (
+      -- F5: part servie lue dans le REGISTRE, ce que les lignes servies ont
+      -- reellement consomme a la vente. Une fiche modifiee depuis ne change
+      -- plus rien.
+      SELECT sm.ingredient_id, -SUM(sm.quantity) AS served_qty
+      FROM public.stock_movements sm
+      WHERE NOT (SELECT oui FROM ancienne)
+        AND sm.reference_id = v_ref
+        AND sm.tenant_id = p_tenant_id
+        AND sm.movement_type = 'order_destock'
+        AND sm.order_item_id IN (SELECT id FROM servies)
+      GROUP BY sm.ingredient_id
+      UNION ALL
       -- Lot A: meme calcul que la deduction (taille et supplements compris).
+      -- Seulement pour une commande vendue avant 20261223170000.
       SELECT b.ingredient_id, SUM(b.quantite) AS served_qty
       FROM private.besoins_lignes(p_tenant_id, ARRAY(
              SELECT oi.id FROM public.order_items oi
               WHERE oi.order_id = p_order_id
                 AND oi.tenant_id = p_tenant_id
                 AND oi.item_status = 'served')) b
+      WHERE (SELECT oui FROM ancienne)
       GROUP BY b.ingredient_id
     )
     SELECT d.ingredient_id, d.net_destocked, COALESCE(s.served_qty, 0) AS served_qty,
@@ -9754,14 +9830,9 @@ BEGIN
     -- "prep_waste" (-servi). Le stock ne remonte que du non servi, la somme du
     -- registre reste juste, et la ligne order_restock garde l'idempotence
     -- ci-dessus (un second appel ne refait rien).
-    -- Limite assumee: pour des lignes servies une a une, la part servie se
-    -- calcule avec la fiche technique ACTUELLE (la fiche n'est pas figee a la
-    -- vente). Entre la vente et l'annulation: un ingredient retire de la fiche,
-    -- une quantite de fiche baissee ou une ligne servie supprimee font revenir
-    -- en stock une part mangee (stock trop haut); une quantite relevee compte
-    -- du non servi en perte (stock trop bas, plafonne au deduit). Ferme par le
-    -- lot "annulation d'une seule ligne" (consommation enregistree par ligne).
-    -- Aucun cas en production au 20/12.
+    -- F5 (23/12): la part servie vient du registre (consommation enregistree
+    -- par ligne a la vente). L'ancienne limite (fiche ACTUELLE) ne vaut plus
+    -- que pour une commande vendue avant 20261223170000.
     v_loss := CASE
       WHEN v_mov.served THEN ABS(v_mov.net_destocked)
       ELSE LEAST(ABS(v_mov.net_destocked), v_mov.served_qty)
@@ -9937,7 +10008,9 @@ BEGIN
   SELECT current_stock INTO v_before
   FROM public.ingredients
   WHERE id = p_ingredient_id AND tenant_id = p_tenant_id
-  FOR UPDATE;
+  -- Regle F1 du lot B (revue Opus 23/12): FOR NO KEY UPDATE, comme l'UPDATE
+  -- qui suit; il ne bloque pas les verrous KEY SHARE des cles etrangeres.
+  FOR NO KEY UPDATE;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'INGREDIENT_NOT_FOUND' USING ERRCODE = 'P0002';
   END IF;
@@ -9948,6 +10021,8 @@ BEGIN
 
   INSERT INTO public.stock_movements (tenant_id, ingredient_id, movement_type, quantity, notes, created_by)
   VALUES (p_tenant_id, p_ingredient_id, 'opening', p_quantity - v_before, 'Stock d''ouverture', v_author);
+
+  PERFORM public.sync_menu_availability(p_tenant_id, p_ingredient_id, v_before, p_quantity);
 END;
 $$;
 
@@ -10358,7 +10433,7 @@ CREATE FUNCTION "public"."unclaim_coupon_usage"("p_coupon_id" "uuid") RETURNS "v
 BEGIN
   IF NOT (
     auth.role() = 'service_role'
-    OR public.is_super_admin()
+    OR private.super_admin_code_recent()
     OR EXISTS (
       SELECT 1 FROM coupons c
       WHERE c.id = p_coupon_id
@@ -10505,7 +10580,7 @@ CREATE FUNCTION "public"."validate_qr_order"("p_order_id" "uuid", "p_tenant_id" 
     SET "search_path" TO ''
     AS $$
 BEGIN
-  IF NOT (public.is_super_admin()
+  IF NOT (private.super_admin_code_recent()
           OR public.has_tenant_write_permission(p_tenant_id, 'orders.take'))
      OR NOT EXISTS (SELECT 1 FROM public.orders o
                      WHERE o.id = p_order_id AND o.tenant_id = p_tenant_id) THEN
@@ -10553,6 +10628,80 @@ $$;
 
 
 ALTER FUNCTION "public"."venues_tenant_move_keeps_menus"() OWNER TO "postgres";
+
+--
+-- Name: verifier_registre_stock(timestamp with time zone, interval); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION "public"."verifier_registre_stock"("p_depuis" timestamp with time zone, "p_marge" interval DEFAULT '00:15:00'::interval) RETURNS TABLE("tenant_id" "uuid", "anomalie" "text", "objet" "uuid", "valeur" numeric)
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  -- 1. Ecart entre le stock et le registre.
+  SELECT i.tenant_id, 'ecart'::text, i.id,
+         (i.current_stock - COALESCE(SUM(sm.quantity), 0))::numeric
+    FROM public.ingredients i
+    LEFT JOIN public.stock_movements sm
+      ON sm.ingredient_id = i.id AND sm.tenant_id = i.tenant_id
+   WHERE i.is_active = true
+   GROUP BY i.tenant_id, i.id, i.current_stock
+  HAVING i.current_stock - COALESCE(SUM(sm.quantity), 0) <> 0
+
+  UNION ALL
+
+  -- 2. Vente jamais deduite. Meme correspondance que private.besoins_lignes,
+  -- limitee aux fiches qui existaient deja au moment de la commande : une
+  -- fiche ajoutee apres coup ne rend pas une ancienne vente fautive.
+  SELECT o.tenant_id, 'vente_non_deduite'::text, o.id, 1::numeric
+    FROM public.orders o
+   WHERE o.status <> 'cancelled'
+     AND o.awaiting_validation = false
+     AND o.created_at >= p_depuis
+     AND o.created_at < now() - p_marge
+     AND EXISTS (
+       SELECT 1
+         FROM public.order_items oi
+         JOIN public.recipes r
+           ON r.menu_item_id = oi.menu_item_id AND r.tenant_id = o.tenant_id
+        WHERE oi.order_id = o.id
+          AND oi.tenant_id = o.tenant_id
+          AND r.created_at <= o.created_at
+          AND (r.variant_id IS NULL OR r.variant_id = oi.variant_id)
+          AND (r.modifier_id IS NULL OR EXISTS (
+                SELECT 1
+                  FROM jsonb_array_elements(CASE WHEN jsonb_typeof(oi.modifiers) = 'array'
+                                                 THEN oi.modifiers ELSE '[]'::jsonb END) e
+                 WHERE e->>'id' = r.modifier_id::text)))
+     AND NOT EXISTS (
+       SELECT 1 FROM public.stock_movements sm
+        WHERE sm.tenant_id = o.tenant_id
+          AND sm.reference_id = o.kitchen_id
+          AND sm.movement_type = 'order_destock')
+
+  UNION ALL
+
+  -- 3. Annulation sans contre-ecriture : valeur = nombre d'ingredients oublies.
+  SELECT o.tenant_id, 'annulation_sans_retour'::text, o.id,
+         count(DISTINCT d.ingredient_id)::numeric
+    FROM public.orders o
+    JOIN public.stock_movements d
+      ON d.tenant_id = o.tenant_id
+     AND d.reference_id = o.kitchen_id
+     AND d.movement_type = 'order_destock'
+   WHERE o.status = 'cancelled'
+     AND o.created_at >= p_depuis
+     AND o.updated_at < now() - p_marge
+     AND NOT EXISTS (
+       SELECT 1 FROM public.stock_movements r
+        WHERE r.tenant_id = o.tenant_id
+          AND r.reference_id = o.kitchen_id
+          AND r.movement_type = 'order_restock'
+          AND r.ingredient_id = d.ingredient_id)
+   GROUP BY o.tenant_id, o.id
+$$;
+
+
+ALTER FUNCTION "public"."verifier_registre_stock"("p_depuis" timestamp with time zone, "p_marge" interval) OWNER TO "postgres";
 
 --
 -- Name: verify_stock_ledger("uuid"); Type: FUNCTION; Schema: public; Owner: postgres
@@ -12057,6 +12206,7 @@ CREATE TABLE "public"."stock_movements" (
     "supplier_id" "uuid",
     "reason_code" "text",
     "unit_cost" numeric(12,4),
+    "order_item_id" "uuid",
     CONSTRAINT "stock_movements_movement_type_check" CHECK (("movement_type" = ANY (ARRAY['order_destock'::"text", 'order_restock'::"text", 'manual_add'::"text", 'manual_remove'::"text", 'adjustment'::"text", 'opening'::"text", 'physical_count'::"text", 'loss'::"text", 'transfer_in'::"text", 'transfer_out'::"text"]))),
     CONSTRAINT "stock_movements_reason_code_check" CHECK ((("reason_code" IS NULL) OR ("reason_code" = ANY (ARRAY['expired'::"text", 'breakage'::"text", 'theft'::"text", 'spillage'::"text", 'prep_waste'::"text", 'recount'::"text", 'reconcile'::"text", 'other'::"text"])))),
     CONSTRAINT "stock_movements_unit_cost_positive" CHECK ((("unit_cost" IS NULL) OR ("unit_cost" > (0)::numeric)))
@@ -12070,6 +12220,13 @@ ALTER TABLE "public"."stock_movements" OWNER TO "postgres";
 --
 
 COMMENT ON COLUMN "public"."stock_movements"."unit_cost" IS 'Prix d achat par unite de stock saisi a la reception (manual_add). NULL sinon. Sert au cout moyen pondere.';
+
+
+--
+-- Name: COLUMN "stock_movements"."order_item_id"; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON COLUMN "public"."stock_movements"."order_item_id" IS 'Ligne de commande consommee (mouvements order_destock depuis 20261223170000). Sans cle etrangere: registre immuable.';
 
 
 --
@@ -12308,12 +12465,29 @@ CREATE TABLE "public"."tables" (
     "created_at" timestamp with time zone DEFAULT "now"(),
     "qr_design_id" "uuid",
     "qr_version" integer DEFAULT 1 NOT NULL,
+    "plan_x" integer,
+    "plan_y" integer,
     CONSTRAINT "tables_capacity_check" CHECK (("capacity" > 0)),
+    CONSTRAINT "tables_plan_position_check" CHECK (((("plan_x" IS NULL) AND ("plan_y" IS NULL)) OR (("plan_x" IS NOT NULL) AND ("plan_y" IS NOT NULL) AND (("plan_x" >= 0) AND ("plan_x" <= 4000)) AND (("plan_y" >= 0) AND ("plan_y" <= 4000))))),
     CONSTRAINT "tables_qr_version_check" CHECK (("qr_version" >= 1))
 );
 
 
 ALTER TABLE "public"."tables" OWNER TO "postgres";
+
+--
+-- Name: COLUMN "tables"."plan_x"; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON COLUMN "public"."tables"."plan_x" IS 'Position horizontale (px) sur le plan de salle ; NULL = placement automatique.';
+
+
+--
+-- Name: COLUMN "tables"."plan_y"; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON COLUMN "public"."tables"."plan_y" IS 'Position verticale (px) sur le plan de salle ; NULL = placement automatique.';
+
 
 --
 -- Name: tenant_supports; Type: TABLE; Schema: public; Owner: postgres
@@ -12421,6 +12595,7 @@ CREATE TABLE "public"."tenants" (
     "qr_reimpression_requise" boolean DEFAULT false NOT NULL,
     "takeaway_orders_direct_to_kitchen" boolean DEFAULT false NOT NULL,
     "taille_equipe" "text",
+    "category_illustrations" boolean DEFAULT true NOT NULL,
     CONSTRAINT "tenants_abonnement_inutilisable_implique_inactif" CHECK ((("subscription_status" = ANY (ARRAY['trial'::"text", 'active'::"text", 'past_due'::"text"])) OR ("is_active" = false))),
     CONSTRAINT "tenants_billing_interval_check" CHECK (("billing_interval" = ANY (ARRAY['monthly'::"text", 'yearly'::"text"]))),
     CONSTRAINT "tenants_currency_check" CHECK ((("currency")::"text" = ANY (ARRAY[('XAF'::character varying)::"text", ('XOF'::character varying)::"text", ('EUR'::character varying)::"text", ('USD'::character varying)::"text"]))),
@@ -12497,6 +12672,13 @@ COMMENT ON COLUMN "public"."tenants"."takeaway_orders_direct_to_kitchen" IS 'Aud
 --
 
 COMMENT ON COLUMN "public"."tenants"."taille_equipe" IS 'Taille de l equipe, proprietaire compris, en tranche (1-2, 3-7, 8+). NULL = non renseignee. Sert seulement a proposer des postes de depart dans l ecran Equipe (lot 4 des roles, PR B). Ne donne aucun droit.';
+
+
+--
+-- Name: COLUMN "tenants"."category_illustrations"; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON COLUMN "public"."tenants"."category_illustrations" IS 'false = le menu client n''affiche aucune illustration de categorie, seulement photos et icones.';
 
 
 --
@@ -16813,7 +16995,7 @@ CREATE POLICY "Authenticated users can read tenants they belong to" ON "public".
 -- Name: admin_users Block super_admin escalation by non-super-admins; Type: POLICY; Schema: public; Owner: postgres
 --
 
-CREATE POLICY "Block super_admin escalation by non-super-admins" ON "public"."admin_users" AS RESTRICTIVE USING (((COALESCE("is_super_admin", false) = false) OR "public"."is_super_admin"() OR ("user_id" = ( SELECT "auth"."uid"() AS "uid")))) WITH CHECK (((COALESCE("is_super_admin", false) = false) OR "public"."is_super_admin"()));
+CREATE POLICY "Block super_admin escalation by non-super-admins" ON "public"."admin_users" AS RESTRICTIVE USING (((COALESCE("is_super_admin", false) = false) OR ( SELECT "private"."super_admin_code_recent"() AS "super_admin_code_recent") OR ("user_id" = ( SELECT "auth"."uid"() AS "uid")))) WITH CHECK (((COALESCE("is_super_admin", false) = false) OR ( SELECT "private"."super_admin_code_recent"() AS "super_admin_code_recent")));
 
 
 --
@@ -17539,7 +17721,7 @@ CREATE POLICY "Plateforme lit la trace des suppressions" ON "public"."account_de
 -- Name: admin_users Platform-removed admin rows are frozen for tenants; Type: POLICY; Schema: public; Owner: postgres
 --
 
-CREATE POLICY "Platform-removed admin rows are frozen for tenants" ON "public"."admin_users" AS RESTRICTIVE FOR UPDATE USING ((("deleted_at" IS NULL) OR "public"."is_super_admin"())) WITH CHECK ((("deleted_at" IS NULL) OR "public"."is_super_admin"()));
+CREATE POLICY "Platform-removed admin rows are frozen for tenants" ON "public"."admin_users" AS RESTRICTIVE FOR UPDATE USING ((("deleted_at" IS NULL) OR ( SELECT "private"."super_admin_code_recent"() AS "super_admin_code_recent"))) WITH CHECK ((("deleted_at" IS NULL) OR ( SELECT "private"."super_admin_code_recent"() AS "super_admin_code_recent")));
 
 
 --
@@ -17695,7 +17877,7 @@ CREATE POLICY "Settings managers can view onboarding_progress" ON "public"."onbo
 -- Name: platform_settings Super admin: ajout des reglages plateforme; Type: POLICY; Schema: public; Owner: postgres
 --
 
-CREATE POLICY "Super admin: ajout des reglages plateforme" ON "public"."platform_settings" FOR INSERT TO "authenticated" WITH CHECK (( SELECT "public"."is_super_admin"() AS "is_super_admin"));
+CREATE POLICY "Super admin: ajout des reglages plateforme" ON "public"."platform_settings" FOR INSERT TO "authenticated" WITH CHECK (( SELECT "private"."super_admin_code_recent"() AS "super_admin_code_recent"));
 
 
 --
@@ -17709,28 +17891,28 @@ CREATE POLICY "Super admin: lecture des retours beta" ON "public"."beta_feedback
 -- Name: platform_settings Super admin: modification des reglages plateforme; Type: POLICY; Schema: public; Owner: postgres
 --
 
-CREATE POLICY "Super admin: modification des reglages plateforme" ON "public"."platform_settings" FOR UPDATE TO "authenticated" USING (( SELECT "public"."is_super_admin"() AS "is_super_admin")) WITH CHECK (( SELECT "public"."is_super_admin"() AS "is_super_admin"));
+CREATE POLICY "Super admin: modification des reglages plateforme" ON "public"."platform_settings" FOR UPDATE TO "authenticated" USING (( SELECT "private"."super_admin_code_recent"() AS "super_admin_code_recent")) WITH CHECK (( SELECT "private"."super_admin_code_recent"() AS "super_admin_code_recent"));
 
 
 --
 -- Name: platform_settings Super admin: suppression des reglages plateforme; Type: POLICY; Schema: public; Owner: postgres
 --
 
-CREATE POLICY "Super admin: suppression des reglages plateforme" ON "public"."platform_settings" FOR DELETE TO "authenticated" USING (( SELECT "public"."is_super_admin"() AS "is_super_admin"));
+CREATE POLICY "Super admin: suppression des reglages plateforme" ON "public"."platform_settings" FOR DELETE TO "authenticated" USING (( SELECT "private"."super_admin_code_recent"() AS "super_admin_code_recent"));
 
 
 --
 -- Name: beta_feedback Super admin: suppression des retours beta; Type: POLICY; Schema: public; Owner: postgres
 --
 
-CREATE POLICY "Super admin: suppression des retours beta" ON "public"."beta_feedback" FOR DELETE TO "authenticated" USING (( SELECT "public"."is_super_admin"() AS "is_super_admin"));
+CREATE POLICY "Super admin: suppression des retours beta" ON "public"."beta_feedback" FOR DELETE TO "authenticated" USING (( SELECT "private"."super_admin_code_recent"() AS "super_admin_code_recent"));
 
 
 --
 -- Name: beta_feedback Super admin: traitement des retours beta; Type: POLICY; Schema: public; Owner: postgres
 --
 
-CREATE POLICY "Super admin: traitement des retours beta" ON "public"."beta_feedback" FOR UPDATE TO "authenticated" USING (( SELECT "public"."is_super_admin"() AS "is_super_admin")) WITH CHECK (( SELECT "public"."is_super_admin"() AS "is_super_admin"));
+CREATE POLICY "Super admin: traitement des retours beta" ON "public"."beta_feedback" FOR UPDATE TO "authenticated" USING (( SELECT "private"."super_admin_code_recent"() AS "super_admin_code_recent")) WITH CHECK (( SELECT "private"."super_admin_code_recent"() AS "super_admin_code_recent"));
 
 
 --
@@ -18936,6 +19118,15 @@ REVOKE ALL ON FUNCTION "private"."storefront_tenant_visible"("p_tenant_id" "uuid
 GRANT ALL ON FUNCTION "private"."storefront_tenant_visible"("p_tenant_id" "uuid") TO "anon";
 GRANT ALL ON FUNCTION "private"."storefront_tenant_visible"("p_tenant_id" "uuid") TO "authenticated";
 GRANT ALL ON FUNCTION "private"."storefront_tenant_visible"("p_tenant_id" "uuid") TO "service_role";
+
+
+--
+-- Name: FUNCTION "super_admin_code_recent"(); Type: ACL; Schema: private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "private"."super_admin_code_recent"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "private"."super_admin_code_recent"() TO "authenticated";
+GRANT ALL ON FUNCTION "private"."super_admin_code_recent"() TO "service_role";
 
 
 --
@@ -20681,6 +20872,14 @@ GRANT ALL ON FUNCTION "public"."validate_qr_order"("p_order_id" "uuid", "p_tenan
 
 REVOKE ALL ON FUNCTION "public"."venues_tenant_move_keeps_menus"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "public"."venues_tenant_move_keeps_menus"() TO "service_role";
+
+
+--
+-- Name: FUNCTION "verifier_registre_stock"("p_depuis" timestamp with time zone, "p_marge" interval); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "public"."verifier_registre_stock"("p_depuis" timestamp with time zone, "p_marge" interval) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."verifier_registre_stock"("p_depuis" timestamp with time zone, "p_marge" interval) TO "service_role";
 
 
 --
@@ -22448,6 +22647,13 @@ GRANT SELECT("takeaway_orders_direct_to_kitchen"),UPDATE("takeaway_orders_direct
 --
 
 GRANT SELECT("taille_equipe"),UPDATE("taille_equipe") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."category_illustrations"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("category_illustrations"),UPDATE("category_illustrations") ON TABLE "public"."tenants" TO "authenticated";
 
 
 --
