@@ -45,6 +45,7 @@ export function useOrderOutbox(scope: 'staff' | 'guest' = 'staff'): UseOrderOutb
   const [pending, setPending] = useState(0);
   const [rejected, setRejected] = useState<OutboxEntry[]>([]);
   const draining = useRef(false);
+  const again = useRef(false);
   const pendingRef = useRef(0);
 
   const setPendingBoth = useCallback((n: number) => {
@@ -78,20 +79,23 @@ export function useOrderOutbox(scope: 'staff' | 'guest' = 'staff'): UseOrderOutb
     if (draining.current) return; // avoid overlapping drains (interval + event)
     draining.current = true;
     try {
-      // currentUserId cloisonne le rejeu (OFF-07): les entrees mises en file par
-      // une autre session restent en file au lieu de partir sous celle-ci.
-      const identity = getOutboxIdentity();
-      const result = await outbox.drain(replayOrderEntry, {
-        currentUserId: identity?.userId,
-        currentTenantId: identity?.tenantId,
-      });
-      // stillQueued compte TOUT, y compris les entrees d'une autre session que
-      // cette session ne peut pas drainer (OFF-07). Les afficher donnerait un
-      // compteur qui ne descend jamais quoi que fasse l'operateur - et un badge
-      // rouge permanent est un badge qu'on cesse de regarder, donc le vrai signal
-      // d'alerte se noie.
-      setPendingBoth(Math.max(0, result.stillQueued - result.skippedForeign));
-      await readRejected();
+      do {
+        again.current = false;
+        // currentUserId cloisonne le rejeu (OFF-07): les entrees mises en file par
+        // une autre session restent en file au lieu de partir sous celle-ci.
+        const identity = getOutboxIdentity();
+        const result = await outbox.drain(replayOrderEntry, {
+          currentUserId: identity?.userId,
+          currentTenantId: identity?.tenantId,
+        });
+        // stillQueued compte TOUT, y compris les entrees d'une autre session que
+        // cette session ne peut pas drainer (OFF-07). Les afficher donnerait un
+        // compteur qui ne descend jamais quoi que fasse l'operateur - et un badge
+        // rouge permanent est un badge qu'on cesse de regarder, donc le vrai signal
+        // d'alerte se noie.
+        setPendingBoth(Math.max(0, result.stillQueued - result.skippedForeign));
+        await readRejected();
+      } while (again.current && navigator.onLine !== false);
     } catch (err) {
       logger.error('Order outbox drain failed', { err });
     } finally {
@@ -101,8 +105,8 @@ export function useOrderOutbox(scope: 'staff' | 'guest' = 'staff'): UseOrderOutb
 
   const dismissRejected = useCallback(() => {
     setRejected([]);
-    // Vider aussi le journal persistant, des seules pertes affichees: sinon le bandeau reviendrait au
-    // prochain drain, et un bandeau qu'on ne peut pas faire taire est un
+    // Vider aussi le journal persistant, des seules pertes affichees: sinon le
+    // bandeau reviendrait au prochain drain, et un bandeau qu'on ne peut pas faire taire est un
     // bandeau que l'operateur apprend a ignorer.
     const outbox = getOrderOutbox();
     if (outbox) {
@@ -130,9 +134,10 @@ export function useOrderOutbox(scope: 'staff' | 'guest' = 'staff'): UseOrderOutb
     const onVisible = () => {
       if (document.visibilityState === 'visible') void flush();
     };
-    // L'identite du poste arrive apres le montage : relire le journal avec elle, meme
-    // si un drain est deja en cours.
+    // L'identite du poste arrive apres le montage, pendant le premier drain : celui-ci a
+    // saute les ventes faute d'identite, il faut donc en refaire un juste apres.
     const onChanged = () => {
+      again.current = draining.current;
       void readRejected();
       void flush();
     };

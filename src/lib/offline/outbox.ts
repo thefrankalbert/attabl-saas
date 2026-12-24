@@ -55,6 +55,8 @@ export interface OutboxEntry {
 export interface OutboxDetail {
   lines: string[];
   amount?: string;
+  /** Pourboire, deja compris dans `amount`. */
+  tip?: string;
 }
 
 /** Minimal persistence contract the outbox needs. Implemented by IndexedDB. */

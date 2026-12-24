@@ -18,11 +18,11 @@
     "offlineMode": "Offline mode - Showing cached data",
     "connectionRestored": "Connection restored - Syncing...",
     "outboxPending": "{count, plural, one {# order waiting to send} other {# orders waiting to send}}",
-    "outboxRejected": "{count, plural, one {# operation not sent. Enter it again.} other {# operations not sent. Enter them again.}}",
+    "outboxRejected": "{count, plural, one {# operation not sent.} other {# operations not sent.}}",
     "rejectedOrders": {
       "view": "See details",
-      "title": "To enter again",
-      "description": "These operations were not sent. Enter them again, then clear the list.",
+      "title": "Operations not sent",
+      "description": "Enter the sales and payments again, check the rest, then clear the list.",
       "sale": "Sale",
       "payment": "Payment",
       "table": "Table {name}",
@@ -30,9 +30,11 @@
       "itemCount": "{count, plural, one {# item} other {# items}}",
       "expired": "offline for too long",
       "refused": "refused on send",
-      "done": "All entered again",
+      "done": "Clear the list",
       "unpaid": "Not paid",
-      "updates": "{count, plural, one {# change not sent (order status or table server).} other {# changes not sent (order statuses or table servers).}} Check the Orders and Floor and service screens."
+      "updates": "{count, plural, one {# change not sent (order status or table server).} other {# changes not sent (order statuses or table servers).}} Check the Orders and Floor and service screens.",
+      "coupon": "Promo code {code}",
+      "tip": "Including tip {amount}"
     },
     "aria": {
       "back": "Back",
@@ -989,7 +991,7 @@
             "body": "Each server takes the order on their small tablet. With the Pro plan, it shows in the kitchen and at the register at the same moment. Nobody copies anything twice.",
             "points": {
               "p1": "Floor plan and tables assigned to each server",
-              "p2": "The order goes to the kitchen as soon as it is taken",
+              "p2": "With Pro, the order goes to the kitchen as soon as it is taken",
               "p3": "Live status for every order: pending, preparing, ready"
             },
             "cta": "Discover Attabl Service",
@@ -1023,7 +1025,7 @@
         "menu": {
           "name": "Attabl Menu",
           "title": "Your guests order from their table",
-          "body": "They scan the table's QR code, browse your menu in French or English, and order. With the kitchen screen (Pro), the order shows up right away, unless you choose to approve it first. For takeaway, your team always approves it.",
+          "body": "They scan the table's QR code, browse your menu in French or English, and order. With the kitchen screen (Pro), the order shows up right away, unless you choose to approve it first. For takeaway, your team approves it first, unless you choose to send it straight through.",
           "cta": "Discover Attabl Menu"
         }
       },

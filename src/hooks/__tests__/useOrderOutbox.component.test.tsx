@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import 'fake-indexeddb/auto';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import { useEffect } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { OutboxEntry } from '@/lib/offline/outbox';
 import { createIdbOutboxStore } from '@/lib/offline/outbox-idb';
@@ -48,7 +49,7 @@ describe('ventes refusees : chacun les siennes', () => {
     await waitFor(async () => expect(await journal()).toEqual(['a', 'ancienne', 'b']));
   });
 
-  it('une vente perdue apres l affichage survit a "Tout est ressaisi"', async () => {
+  it('une vente perdue apres l affichage survit a "Vider la liste"', async () => {
     await lose('a');
     setOutboxIdentity({ userId: 'u1', tenantId: 'A' });
     const { result } = renderHook(() => useOrderOutbox());
@@ -70,5 +71,31 @@ describe('ventes refusees : chacun les siennes', () => {
     setOutboxIdentity({ userId: 'u1', tenantId: 'A' });
     act(() => void window.dispatchEvent(new Event(OUTBOX_CHANGED_EVENT)));
     await waitFor(() => expect(ids(result.current.rejected)).toEqual(['a']));
+  });
+
+  it('page rechargee : la vente en file part, meme si l identite arrive apres le bandeau', async () => {
+    const post = vi.fn(async () => new Response('{}', { status: 200 }));
+    vi.stubGlobal('fetch', post);
+    await store.put({
+      id: 'en-file',
+      endpoint: '/api/orders/pos',
+      body: {},
+      createdAt: Date.now(),
+      attempts: 0,
+      ownerUserId: 'u1',
+      ownerTenantId: 'A',
+    });
+
+    // Ordre reel du layout : le bandeau d'abord, puis OutboxIdentity.
+    renderHook(() => {
+      useOrderOutbox();
+      useEffect(() => {
+        setOutboxIdentity({ userId: 'u1', tenantId: 'A' });
+        window.dispatchEvent(new Event(OUTBOX_CHANGED_EVENT));
+      }, []);
+    });
+    await waitFor(async () => expect(await store.getAll()).toEqual([]));
+    expect(post).toHaveBeenCalledOnce();
+    vi.unstubAllGlobals();
   });
 });

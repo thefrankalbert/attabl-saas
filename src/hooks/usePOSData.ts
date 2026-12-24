@@ -336,6 +336,9 @@ export function usePOSData(
             return `${item.quantity} x ${item.name}${options.length ? ` (${options.join(', ')})` : ''}`;
           }),
           amount: formatCurrency(announcedTotal + (options?.paymentData?.tipAmount ?? 0), currency),
+          tip: options?.paymentData?.tipAmount
+            ? formatCurrency(options.paymentData.tipAmount, currency)
+            : undefined,
         },
       });
 

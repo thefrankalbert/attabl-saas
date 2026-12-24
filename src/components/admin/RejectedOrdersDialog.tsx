@@ -20,6 +20,7 @@ interface QueuedBody {
   room_number?: string;
   delivery_address?: string;
   notes?: string;
+  coupon_code?: string;
   items?: Array<{ quantity?: number }>;
   payment_method?: string;
   payment_reference?: string;
@@ -40,7 +41,7 @@ interface Props {
 
 /**
  * Ventes et paiements jamais envoyes. Seul endroit ou ils existent encore : la liste
- * ne s'efface que sur le bouton "Tout est ressaisi", jamais en fermant la fenetre.
+ * ne s'efface que sur le bouton "Vider la liste", jamais en fermant la fenetre.
  */
 export function RejectedOrdersDialog({ open, onOpenChange, entries, onDone }: Props) {
   const t = useTranslations('common.rejectedOrders');
@@ -73,6 +74,8 @@ export function RejectedOrdersDialog({ open, onOpenChange, entries, onDone }: Pr
         ...(entry.detail?.lines ?? (count > 0 ? [t('itemCount', { count })] : [])),
         body.delivery_address,
         body.notes,
+        body.coupon_code && t('coupon', { code: body.coupon_code }),
+        entry.detail?.tip && t('tip', { amount: entry.detail.tip }),
       ].filter(Boolean),
       // Deja encaissee ou pas : sinon le client pourrait payer deux fois.
       paid: method

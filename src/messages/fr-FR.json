@@ -18,11 +18,11 @@
     "offlineMode": "Mode hors ligne - Les données enregistrées sont affichées",
     "connectionRestored": "Connexion rétablie - Synchronisation en cours...",
     "outboxPending": "{count, plural, one {# commande en attente d'envoi} other {# commandes en attente d'envoi}}",
-    "outboxRejected": "{count, plural, one {# opération non envoyée. À ressaisir.} other {# opérations non envoyées. À ressaisir.}}",
+    "outboxRejected": "{count, plural, one {# opération non envoyée.} other {# opérations non envoyées.}}",
     "rejectedOrders": {
       "view": "Voir le détail",
-      "title": "À ressaisir",
-      "description": "Ces opérations n'ont pas été envoyées. Ressaisissez-les, puis videz la liste.",
+      "title": "Opérations non envoyées",
+      "description": "Ressaisissez les ventes et les paiements, vérifiez le reste, puis videz la liste.",
       "sale": "Vente",
       "payment": "Paiement",
       "table": "Table {name}",
@@ -30,9 +30,11 @@
       "itemCount": "{count, plural, one {# article} other {# articles}}",
       "expired": "trop longtemps hors ligne",
       "refused": "refus à l'envoi",
-      "done": "Tout est ressaisi",
+      "done": "Vider la liste",
       "unpaid": "Non payée",
-      "updates": "{count, plural, one {# changement non envoyé (statut de commande ou serveur de table).} other {# changements non envoyés (statuts de commande ou serveurs de table).}} Vérifiez les écrans Commandes et Salle et service."
+      "updates": "{count, plural, one {# changement non envoyé (statut de commande ou serveur de table).} other {# changements non envoyés (statuts de commande ou serveurs de table).}} Vérifiez les écrans Commandes et Salle et service.",
+      "coupon": "Code promo {code}",
+      "tip": "Dont pourboire {amount}"
     },
     "aria": {
       "back": "Retour",
@@ -989,7 +991,7 @@
             "body": "Chaque serveur prend la commande sur sa petite tablette. Avec l'offre Pro, elle s'affiche en cuisine et en caisse au même instant. Personne ne recopie rien.",
             "points": {
               "p1": "Plan de salle et tables affectées à chaque serveur",
-              "p2": "La commande part en cuisine dès qu'elle est prise",
+              "p2": "Avec Pro, la commande part en cuisine dès qu'elle est prise",
               "p3": "Le statut de chaque commande en direct : en attente, en préparation, prête"
             },
             "cta": "Découvrir Attabl Service",
@@ -1023,7 +1025,7 @@
         "menu": {
           "name": "Attabl Menu",
           "title": "Vos clients commandent depuis leur table",
-          "body": "Ils scannent le QR code de la table, consultent votre carte en français ou en anglais, et commandent. Avec l'écran cuisine (Pro), la commande s'y affiche aussitôt, sauf si vous choisissez de la valider d'abord. À emporter, votre équipe la valide toujours.",
+          "body": "Ils scannent le QR code de la table, consultent votre carte en français ou en anglais, et commandent. Avec l'écran cuisine (Pro), la commande s'y affiche aussitôt, sauf si vous choisissez de la valider d'abord. À emporter, votre équipe la valide d'abord, sauf si vous choisissez l'envoi direct.",
           "cta": "Découvrir Attabl Menu"
         }
       },

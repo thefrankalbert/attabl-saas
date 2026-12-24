@@ -195,6 +195,7 @@ export default function PaymentModal({
           {
             lines: finalOrderNum ? [String(finalOrderNum)] : [],
             amount: formatCurrency(totalWithTip, displayCurrency),
+            tip: extraTip > 0 ? formatCurrency(extraTip, displayCurrency) : undefined,
           },
         );
         setIsProcessing(false);

@@ -8,6 +8,7 @@ import { useOrderOutbox } from '@/hooks/useOrderOutbox';
 import { Button } from '@/components/ui/button';
 import { RejectedOrdersDialog } from '@/components/admin/RejectedOrdersDialog';
 import { cn } from '@/lib/utils';
+import type { OutboxEntry } from '@/lib/offline/outbox';
 
 export function OfflineIndicator() {
   const { isOnline, wasOffline } = useNetworkStatus();
@@ -15,7 +16,6 @@ export function OfflineIndicator() {
   // outbox on reconnect / refocus while the operator is anywhere in admin.
   const { pending, rejected, dismissRejected } = useOrderOutbox();
   const tc = useTranslations('common');
-  const [showList, setShowList] = useState(false);
 
   const showRejected = rejected.length > 0;
   const showPending = pending > 0;
@@ -60,29 +60,31 @@ export function OfflineIndicator() {
         </div>
       )}
 
-      {showRejected && (
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={() => setShowList(true)}
-          className="flex h-auto min-h-[44px] w-full items-center justify-center gap-2 whitespace-normal rounded-none bg-red-500/15 py-2 text-sm font-medium text-red-500 ring-1 ring-red-500/30 hover:bg-red-500/25 hover:text-red-500"
-        >
-          <AlertTriangle className="h-4 w-4 shrink-0" />
-          <span>
-            {tc('outboxRejected', { count: rejected.length })}{' '}
-            <span className="underline">{tc('rejectedOrders.view')}</span>
-          </span>
-        </Button>
-      )}
-      <RejectedOrdersDialog
-        open={showList && showRejected}
-        onOpenChange={setShowList}
-        entries={rejected}
-        onDone={() => {
-          setShowList(false);
-          dismissRejected();
-        }}
-      />
+      {showRejected && <RejectedOrders entries={rejected} onDone={dismissRejected} />}
     </div>
+  );
+}
+
+/** Demonte quand la liste se vide : la perte suivante n'ouvre pas la fenetre toute seule. */
+function RejectedOrders({ entries, onDone }: { entries: OutboxEntry[]; onDone: () => void }) {
+  const tc = useTranslations('common');
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <Button
+        type="button"
+        variant="ghost"
+        onClick={() => setOpen(true)}
+        className="flex h-auto min-h-[44px] w-full items-center justify-center gap-2 whitespace-normal rounded-none bg-red-500/15 py-2 text-sm font-medium text-red-500 ring-1 ring-red-500/30 hover:bg-red-500/25 hover:text-red-500"
+      >
+        <AlertTriangle className="h-4 w-4 shrink-0" />
+        <span>
+          {tc('outboxRejected', { count: entries.length })}{' '}
+          <span className="underline">{tc('rejectedOrders.view')}</span>
+        </span>
+      </Button>
+      <RejectedOrdersDialog open={open} onOpenChange={setOpen} entries={entries} onDone={onDone} />
+    </>
   );
 }

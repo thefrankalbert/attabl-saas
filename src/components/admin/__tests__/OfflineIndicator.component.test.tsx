@@ -52,8 +52,9 @@ describe('ventes hors ligne refusees', () => {
           items: [{ quantity: 2 }],
           payment_method: 'orange_money',
           payment_reference: 'OM-4512',
+          coupon_code: 'NOEL10',
         },
-        detail: { lines: ['2 x Poulet braisé (Grand)'], amount: '9 000 FCFA' },
+        detail: { lines: ['2 x Poulet braisé (Grand)'], amount: '9 000 FCFA', tip: '500 FCFA' },
       }),
       entry({ body: { items: [{ quantity: 2 }, { quantity: 1 }] } }),
       entry({
@@ -74,6 +75,8 @@ describe('ventes hors ligne refusees', () => {
     expect(dialog.getByText('Vente - Table T4')).toBeInTheDocument();
     expect(dialog.getByText('2 x Poulet braisé (Grand)')).toBeInTheDocument();
     expect(dialog.getByText('9 000 FCFA')).toBeInTheDocument();
+    expect(dialog.getByText('Code promo NOEL10')).toBeInTheDocument();
+    expect(dialog.getByText('Dont pourboire 500 FCFA')).toBeInTheDocument();
     // Vente mise en file par la version precedente : au moins le nombre d'articles.
     expect(dialog.getByText('3 articles')).toBeInTheDocument();
     expect(dialog.getByText('Paiement')).toBeInTheDocument();
@@ -87,7 +90,7 @@ describe('ventes hors ligne refusees', () => {
     expect(onError).not.toHaveBeenCalled();
   });
 
-  it('fermer garde la liste ; seul "Tout est ressaisi" la vide', async () => {
+  it('fermer garde la liste ; seul "Vider la liste" la vide', async () => {
     show();
     fireEvent.click(screen.getByRole('button', { name: /Voir le détail/ }));
     fireEvent.keyDown(await screen.findByRole('dialog'), { key: 'Escape' });
@@ -95,7 +98,7 @@ describe('ventes hors ligne refusees', () => {
     expect(outbox.dismissRejected).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: /Voir le détail/ }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Tout est ressaisi' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Vider la liste' }));
     expect(outbox.dismissRejected).toHaveBeenCalledOnce();
   });
 
