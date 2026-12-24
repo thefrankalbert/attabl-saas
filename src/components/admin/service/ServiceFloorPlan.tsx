@@ -13,6 +13,7 @@ import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import { Input } from '@/components/ui/input';
 import { Kbd } from '@/components/ui/kbd';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { ServiceRoomSection } from './ServiceRoomSection';
 import { ServicePlan2D } from './ServicePlan2D';
@@ -51,6 +52,10 @@ interface Props {
   highlightServerId: string | null;
   onClearHighlight: () => void;
   planEditMode: boolean;
+  /** Disposition en cours de lecture. */
+  planLoading: boolean;
+  /** Droit de placer les tables, et disposition lue. */
+  canEditPlan: boolean;
   planPositions: PlanPositions;
   onTogglePlanEdit: () => void;
   onPlanPositionChange: (tableId: string, position: PlanPosition) => void;
@@ -107,6 +112,8 @@ export function ServiceFloorPlan({
   highlightServerId,
   onClearHighlight,
   planEditMode,
+  planLoading,
+  canEditPlan,
   planPositions,
   onTogglePlanEdit,
   onPlanPositionChange,
@@ -208,7 +215,7 @@ export function ServiceFloorPlan({
           />
         </div>
 
-        <div className="ml-auto flex shrink-0 flex-wrap items-center gap-1.5">
+        <div className="ml-auto flex max-w-full shrink-0 flex-wrap items-center gap-1.5">
           <div className="flex overflow-hidden rounded border border-app-border">
             <Button
               type="button"
@@ -240,7 +247,7 @@ export function ServiceFloorPlan({
             </Button>
           </div>
 
-          {viewMode === 'plan' && activeZoneId && (
+          {viewMode === 'plan' && activeZoneId && canEditPlan && (
             <>
               <Button
                 type="button"
@@ -306,23 +313,30 @@ export function ServiceFloorPlan({
               if (!zone || zoneTables.length === 0) {
                 return <AdminEmptyState compact icon={Search01Icon} title={labels.noTablesMatch} />;
               }
+              if (planLoading) return <Skeleton className="h-[420px] w-full rounded" />;
               return (
-                <ServicePlan2D
-                  zoneName={zone.name}
-                  tables={zoneTables}
-                  selectedId={selectedId}
-                  dragOverId={dragOverId}
-                  serverById={serverById}
-                  editMode={planEditMode}
-                  positions={planPositions}
-                  onPositionChange={onPlanPositionChange}
-                  labels={labels}
-                  onSelect={onSelect}
-                  onRelease={onRelease}
-                  onDragOver={onDragOver}
-                  onDragLeave={onDragLeave}
-                  onDrop={onDrop}
-                />
+                // Le plan garde sa taille : sur un petit ecran il defile de cote.
+                <div className="overflow-x-auto">
+                  <ServicePlan2D
+                    zoneName={zone.name}
+                    tables={zoneTables}
+                    roomTableIds={tables
+                      .filter((t) => t.table.zone_id === activeZoneId)
+                      .map((t) => t.table.id)}
+                    selectedId={selectedId}
+                    dragOverId={dragOverId}
+                    serverById={serverById}
+                    editMode={planEditMode}
+                    positions={planPositions}
+                    onPositionChange={onPlanPositionChange}
+                    labels={labels}
+                    onSelect={onSelect}
+                    onRelease={onRelease}
+                    onDragOver={onDragOver}
+                    onDragLeave={onDragLeave}
+                    onDrop={onDrop}
+                  />
+                </div>
               );
             })()
           )

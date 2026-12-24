@@ -2972,6 +2972,8 @@ export type Database = {
           display_name: string;
           id: string;
           is_active: boolean | null;
+          plan_x: number | null;
+          plan_y: number | null;
           qr_code_url: string | null;
           qr_design_id: string | null;
           qr_version: number;
@@ -2985,6 +2987,8 @@ export type Database = {
           display_name: string;
           id?: string;
           is_active?: boolean | null;
+          plan_x?: number | null;
+          plan_y?: number | null;
           qr_code_url?: string | null;
           qr_design_id?: string | null;
           qr_version?: number;
@@ -2998,6 +3002,8 @@ export type Database = {
           display_name?: string;
           id?: string;
           is_active?: boolean | null;
+          plan_x?: number | null;
+          plan_y?: number | null;
           qr_code_url?: string | null;
           qr_design_id?: string | null;
           qr_version?: number;

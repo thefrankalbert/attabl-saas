@@ -31,6 +31,12 @@ function session(tableNumber: string, openedAt: string): OpenTableSession {
 }
 
 describe('buildTableVMs', () => {
+  it('lists tables by number whatever order the database returns', () => {
+    const tables = ['T-10', 'T-2', 'T-1'].map((n) => table({ id: n, table_number: n }));
+    const vms = buildTableVMs([zoneWith(tables)], [], []);
+    expect(vms.map((vm) => vm.table.table_number)).toEqual(['T-1', 'T-2', 'T-10']);
+  });
+
   it('marks a table occupied when it has an open session (the POS-order case)', () => {
     const t = table({ id: 't1', table_number: 'BAR-1' });
     const vms = buildTableVMs([zoneWith([t])], [], [session('BAR-1', '2026-07-03T19:12:00.000Z')]);

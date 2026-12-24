@@ -3,13 +3,17 @@
 import { useCallback, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { cn } from '@/lib/utils';
+import { PLAN_POSITION_MAX } from '@/lib/validations/table-plan.schema';
 import { ServiceTableCard } from './ServiceTableCard';
 import type { PlanPosition, PlanPositions } from './use-plan-positions';
 import type { ServiceServerVM, ServiceTableVM } from './service.types';
 
 interface Props {
   zoneName: string;
+  /** Tables a afficher (apres recherche et filtres). */
   tables: ServiceTableVM[];
+  /** Toutes les tables de la salle, dans l'ordre : fixe le placement automatique. */
+  roomTableIds: string[];
   selectedId: string | null;
   dragOverId: string | null;
   serverById: Map<string, ServiceServerVM>;
@@ -45,6 +49,10 @@ const PAD_Y = 40;
 const CARD_W = 148;
 const CARD_H = 96;
 const DRAG_THRESHOLD = 4;
+/** Les tables s'alignent sur le quadrillage. */
+const GRID = 20;
+
+const snap = (value: number): number => Math.round(value / GRID) * GRID;
 
 function defaultPosition(index: number): PlanPosition {
   const col = index % COLS;
@@ -55,6 +63,7 @@ function defaultPosition(index: number): PlanPosition {
 export function ServicePlan2D({
   zoneName,
   tables,
+  roomTableIds,
   selectedId,
   dragOverId,
   serverById,
@@ -84,8 +93,18 @@ export function ServicePlan2D({
     y: number;
   } | null>(null);
 
-  const rows = Math.max(1, Math.ceil(tables.length / COLS));
-  const planHeight = PAD_Y * 2 + rows * CELL_H + 20;
+  // Meme plan sur tous les ecrans : sa taille suit les tables, pas la fenetre
+  // (un petit ecran fait defiler le plan) ni la recherche en cours.
+  const placed = roomTableIds.flatMap((id) => (positions[id] ? [positions[id]] : []));
+  const rows = Math.max(1, Math.ceil(roomTableIds.length / COLS));
+  const planHeight = Math.max(
+    PAD_Y * 2 + rows * CELL_H + 20,
+    ...placed.map((p) => p.y + CARD_H + PAD_Y),
+  );
+  const planMinWidth = Math.max(
+    PAD_X * 2 + COLS * CELL_W,
+    ...placed.map((p) => p.x + CARD_W + PAD_X),
+  );
 
   const handlePointerDown = useCallback(
     (e: ReactPointerEvent<HTMLDivElement>, tableId: string, origin: PlanPosition) => {
@@ -113,14 +132,14 @@ export function ServicePlan2D({
       if (!state.moved && Math.abs(dx) + Math.abs(dy) < DRAG_THRESHOLD) return;
       state.moved = true;
       const planEl = planRef.current;
-      const planWidth = planEl?.clientWidth ?? PAD_X * 2 + COLS * CELL_W;
-      const maxX = Math.max(0, planWidth - CARD_W - 4);
-      const maxY = Math.max(0, planHeight - CARD_H - 4);
+      const planWidth = planEl?.clientWidth ?? planMinWidth;
+      const maxX = Math.min(PLAN_POSITION_MAX, Math.max(0, planWidth - CARD_W - 4));
+      const maxY = Math.min(PLAN_POSITION_MAX, Math.max(0, planHeight - CARD_H - 4));
       const nextX = Math.min(maxX, Math.max(4, state.originX + dx));
       const nextY = Math.min(maxY, Math.max(4, state.originY + dy));
       setLivePosition({ tableId: state.tableId, x: nextX, y: nextY });
     },
-    [planHeight],
+    [planHeight, planMinWidth],
   );
 
   const handlePointerUp = useCallback(
@@ -129,7 +148,7 @@ export function ServicePlan2D({
       if (!state || e.pointerId !== state.pointerId) return;
       (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
       if (state.moved && livePosition) {
-        onPositionChange(state.tableId, { x: livePosition.x, y: livePosition.y });
+        onPositionChange(state.tableId, { x: snap(livePosition.x), y: snap(livePosition.y) });
       }
       dragStateRef.current = null;
       setLivePosition(null);
@@ -146,6 +165,7 @@ export function ServicePlan2D({
       )}
       style={{
         minHeight: planHeight,
+        minWidth: planMinWidth,
         backgroundImage:
           'repeating-linear-gradient(0deg, transparent 0 39px, var(--color-app-border, rgba(255,255,255,0.04)) 39px 40px), repeating-linear-gradient(90deg, transparent 0 39px, var(--color-app-border, rgba(255,255,255,0.04)) 39px 40px)',
       }}
@@ -182,9 +202,9 @@ export function ServicePlan2D({
         style={{ right: 20, top: 36, bottom: 16, width: 1 }}
       />
 
-      {tables.map((vm, idx) => {
+      {tables.map((vm) => {
         const saved = positions[vm.table.id];
-        const base = saved ?? defaultPosition(idx);
+        const base = saved ?? defaultPosition(roomTableIds.indexOf(vm.table.id));
         const live = livePosition && livePosition.tableId === vm.table.id ? livePosition : null;
         const x = live?.x ?? base.x;
         const y = live?.y ?? base.y;

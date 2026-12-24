@@ -1354,7 +1354,7 @@
           "body": "Your tables appear room by room with their live status, and each server has their tables. Pro plan and above.",
           "i1": "Live status of every table",
           "i2": "Server assignment per table",
-          "i3": "Drag tables into place (layout saved on the device)"
+          "i3": "Drag tables into place, with the same layout on all your devices"
         },
         "r9": {
           "title": "Room service and delivery",
@@ -6130,6 +6130,8 @@
     "exitEditLayout": "Done",
     "resetLayout": "Reset positions",
     "editModeHint": "Edit mode",
+    "resetLayoutConfirm": "The tables in this room go back to their automatic place, on all your devices.",
+    "layoutSaveError": "The layout was not saved. Check your connection, then try again.",
     "tabServers": "Servers",
     "tabOrders": "Orders",
     "tabWaiting": "Waiting",
