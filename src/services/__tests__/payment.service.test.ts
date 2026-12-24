@@ -679,6 +679,7 @@ describe('recordTender - une seule transaction en base (record_tender)', () => {
     [{ code: '22023', hint: 'commande_offerte' }, 'CONFLICT', 'offerte'],
     [{ code: '22023', hint: 'payments_moyen_inconnu' }, 'VALIDATION', 'Moyen de paiement'],
     [{ code: '23505', hint: 'cle_autre_commande' }, 'CONFLICT', 'autre commande'],
+    [{ code: '22023', hint: 'cle_autre_geste' }, 'VALIDATION', 'autre montant'],
     [{ code: '22023', hint: 'reference_manquante' }, 'VALIDATION', 'numéro de référence'],
     [{ code: '22023', hint: 'reference_invalide' }, 'VALIDATION', '4 à 64 caractères'],
     [{ code: '23505', hint: 'reference_deja_utilisee' }, 'CONFLICT', 'déjà servi'],

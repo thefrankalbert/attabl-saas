@@ -73,6 +73,24 @@ export async function applyPosPayment(
     // Not booked: partly paid or otherwise settled by another gesture.
     return { outcome: result.inserted ? 'failed' : 'not_payable' };
   } catch (err) {
+    // Sale already booked under this key with another method (lost answer, then
+    // the cashier picked another one): the money is in, never ask for it again.
+    if (
+      err instanceof ServiceError &&
+      (err.details as { hint?: string } | undefined)?.hint === 'cle_autre_geste'
+    ) {
+      const { data, error } = await supabase
+        .from('orders')
+        .select('payment_status')
+        .eq('id', orderId)
+        .eq('tenant_id', tenantId)
+        .maybeSingle();
+      if (error) {
+        logger.error('POS order: replayed payment state unreadable', error, { orderId });
+        return { outcome: 'failed' };
+      }
+      if (data?.payment_status === 'paid') return { outcome: 'paid' };
+    }
     if (err instanceof ServiceError && err.code !== 'INTERNAL') {
       // Cancelled, offered, unknown method, reference refused, out of reach:
       // a definitive answer, with its reason for the cashier.
