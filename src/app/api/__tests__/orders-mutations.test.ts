@@ -17,8 +17,14 @@ vi.mock('@/lib/rate-limit', () => ({
 
 vi.mock('@/lib/csrf', () => ({ verifyOrigin: () => null }));
 
+/** Restaurant porte par la requete; vide = rejeu sans page d'origine. */
+let entetes = new Map([['x-tenant-slug', 'demo']]);
+let appartenances: { data: { tenant_id: string }[] | null; error: unknown } = {
+  data: [{ tenant_id: 't1' }],
+  error: null,
+};
 vi.mock('next/headers', () => ({
-  headers: () => Promise.resolve(new Map([['x-tenant-slug', 'demo']])),
+  headers: () => Promise.resolve(entetes),
 }));
 
 const mockActionStatus = vi.fn();
@@ -121,6 +127,7 @@ vi.mock('@/lib/supabase/server', () => ({
           qb.select = () => qb;
           qb.eq = (col: string, val: unknown) => (filtres.push([col, val]), qb);
           qb.is = (col: string, val: unknown) => (filtres.push([col, val]), qb);
+          qb.limit = () => Promise.resolve(appartenances);
           qb.maybeSingle = () =>
             Promise.resolve({
               data: filtres.every(([col, val]) => memberRow[col] === val)
@@ -221,6 +228,42 @@ describe('POST /api/orders/mutations (idempotency)', () => {
     );
     expect(res.status).toBe(403);
     expect(mockActionStatus).not.toHaveBeenCalled();
+  });
+
+  describe('rejeu sans page d origine (service worker)', () => {
+    const status = { type: 'status', client_request_id: rid, orderId: oid, status: 'delivered' };
+    const send = async () => {
+      const { POST } = await import('@/app/api/orders/mutations/route');
+      return POST(post(status));
+    };
+    beforeEach(() => {
+      entetes = new Map();
+      appartenances = { data: [{ tenant_id: 't1' }], error: null };
+      mockActionStatus.mockResolvedValue({ success: true });
+    });
+    afterEach(() => {
+      entetes = new Map([['x-tenant-slug', 'demo']]);
+    });
+
+    it('plusieurs restaurants : 409 avec un code, la cle n est pas consommee', async () => {
+      appartenances = { data: [{ tenant_id: 't1' }, { tenant_id: 't2' }], error: null };
+      const res = await send();
+      expect(res.status).toBe(409);
+      expect((await res.json()).code).toBe('restaurant_inconnu');
+      expect(mockInsert).not.toHaveBeenCalled();
+      expect(mockActionStatus).not.toHaveBeenCalled();
+    });
+
+    it('un seul restaurant : le geste part', async () => {
+      expect((await send()).status).toBe(200);
+      expect(mockActionStatus).toHaveBeenCalledWith('t1', oid, 'delivered');
+    });
+
+    it('appartenances illisibles : 503, le geste reste en file', async () => {
+      appartenances = { data: null, error: { code: '08006' } };
+      expect((await send()).status).toBe(503);
+      expect(mockActionStatus).not.toHaveBeenCalled();
+    });
   });
 
   it('runs the action once on a fresh request', async () => {

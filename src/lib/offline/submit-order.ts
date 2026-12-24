@@ -18,6 +18,7 @@ import {
   isDefinitiveRefusal,
   readJson,
   replayOrderEntry,
+  RESTAURANT_UNKNOWN_CODE,
   OUTBOX_SYNC_TAG,
 } from './outbox-replay';
 
@@ -77,6 +78,12 @@ export type SubmitResult =
   | { status: 'rejected'; error: string; details?: string[]; code?: string } // server refused
   | { status: 'failed'; error: string }; // could not send AND could not queue
 
+/** Restaurant de la page courante sur le domaine principal, sinon undefined. */
+function currentSiteSlug(): string | undefined {
+  if (typeof window === 'undefined') return undefined;
+  return window.location.pathname.match(/^\/sites\/([^/]+)/)?.[1];
+}
+
 export interface SubmitOrderArgs {
   endpoint: string;
   /** Body WITHOUT the key; client_request_id is injected here. */
@@ -124,6 +131,7 @@ export async function submitOrder({
       now,
       ownerUserId: identity?.userId,
       ownerTenantId: identity?.tenantId,
+      siteSlug: currentSiteSlug(),
       scopeKey,
       detail,
     });
@@ -176,6 +184,17 @@ export async function submitOrder({
     }
   }
 
+  // Geste fait en ligne sans restaurant identifiable: le dire tout de suite.
+  // Mis en file, il attendrait pour rien avec un message de coupure.
+  if (response.status === 409) {
+    const conflict = await readJson(response);
+    if (conflict.code !== RESTAURANT_UNKNOWN_CODE) return queue('http_409');
+    return {
+      status: 'rejected',
+      error: conflict.error ?? 'Erreur 409',
+      code: RESTAURANT_UNKNOWN_CODE,
+    };
+  }
   const verdict = classifyStatus(response.status, endpoint);
   if (verdict === 'success') {
     return { status: 'sent', data: await readJson(response) };

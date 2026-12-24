@@ -50,7 +50,16 @@ export interface OrderResponseBody {
   details?: string[];
   /** Refus metier marque par /api/orders/pos (voir isDefinitiveRefusal). */
   definitif?: boolean;
+  code?: string;
 }
+
+/**
+ * Le serveur n'a pas pu dire de quel restaurant vient le geste. Il a REFUSE au
+ * lieu de deviner: rien n'est ecrit, et une page du restaurant peut encore
+ * l'envoyer. L'entree reste en file sans user ses tentatives (elle expire
+ * comme les autres, et remonte alors a l'operateur).
+ */
+export const RESTAURANT_UNKNOWN_CODE = 'restaurant_inconnu';
 
 /**
  * M2 (audit fonctionnel 2026-12-18): sur /api/orders/pos, un 401/403 reste "a
@@ -80,7 +89,7 @@ const REPLAY_TIMEOUT_MS = 15_000;
 
 /** Drain-side replay of one queued order entry. */
 export async function replayOrderEntry(
-  entry: { endpoint: string; body: unknown },
+  entry: { endpoint: string; body: unknown; siteSlug?: string },
   fetchImpl: typeof fetch = fetch,
 ): Promise<ReplayOutcome> {
   let response: Response;
@@ -89,6 +98,9 @@ export async function replayOrderEntry(
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(entry.body),
+      // Le service worker n'a pas de page: sans ceci, le serveur ne sait plus
+      // quel restaurant est vise. Meme indice que celui d'une page ouverte.
+      ...(entry.siteSlug ? { referrer: `/sites/${entry.siteSlug}/` } : {}),
       // Same bound as the first send: a hung request must not block the drain.
       signal: AbortSignal.timeout(REPLAY_TIMEOUT_MS),
     });
@@ -111,6 +123,9 @@ export async function replayOrderEntry(
     if (isDefinitiveRefusal(response.status, refusal)) {
       return { kind: 'permanent', reason: refusal.error ?? `http_${response.status}` };
     }
+  }
+  if (response.status === 409 && (await readJson(response)).code === RESTAURANT_UNKNOWN_CODE) {
+    return { kind: 'retry', reason: RESTAURANT_UNKNOWN_CODE, countsAsAttempt: false };
   }
   if (verdict === 'retry') {
     // All server-answered transient statuses (401/403/408/413/429/5xx) count

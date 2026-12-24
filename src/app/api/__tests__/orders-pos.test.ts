@@ -302,7 +302,12 @@ function validPosBody() {
 function createMockRequest(body: unknown): Request {
   return new Request('http://localhost/api/orders/pos', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', origin: 'http://localhost' },
+    headers: {
+      'Content-Type': 'application/json',
+      origin: 'http://localhost',
+      // Pose par le proxy: la page de caisse dit toujours son restaurant.
+      'x-tenant-slug-hint': 'demo',
+    },
     body: JSON.stringify(body),
   });
 }
