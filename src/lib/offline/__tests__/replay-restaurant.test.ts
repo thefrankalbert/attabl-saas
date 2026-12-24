@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createOutbox, MAX_ATTEMPTS, type OutboxEntry } from '../outbox';
 import { replayOrderEntry } from '../outbox-replay';
 import { submitOrder } from '../submit-order';
+import { setOutboxIdentity } from '../outbox-identity';
 
 const answer = (status: number, body: unknown) =>
   vi.fn(async () => new Response(JSON.stringify(body), { status }));
@@ -86,5 +87,35 @@ describe('le restaurant suit le geste hors ligne', () => {
     expect(await sell(outbox, answer(409, { error: 'en vol' }))).toMatchObject({
       status: 'queued',
     });
+  });
+
+  it('restaurant change pendant l envoi : la vente reste celle du restaurant du geste', async () => {
+    window.history.replaceState({}, '', '/sites/a/admin/pos');
+    setOutboxIdentity({ userId: 'u', tenantId: 'A' });
+    const { rows, outbox } = memoryOutbox();
+    const f = vi.fn(async () => {
+      // Le selecteur passe a B sans recharger, puis le reseau tombe.
+      window.history.replaceState({}, '', '/sites/b/admin/pos');
+      setOutboxIdentity({ userId: 'u', tenantId: 'B' });
+      throw new DOMException('trop long', 'TimeoutError');
+    });
+    await sell(outbox, f);
+    setOutboxIdentity(null);
+    expect(rows.get('k1')).toMatchObject({ siteSlug: 'a', ownerTenantId: 'A' });
+    // Le second essai apres expiration vise aussi le restaurant du geste.
+    expect(f).toHaveBeenCalledTimes(2);
+    expect((f.mock.calls[1] as unknown[])[1]).toMatchObject({ referrer: '/sites/a/' });
+  });
+
+  it.each([
+    [503, 0],
+    [429, 0],
+    [500, 1],
+    [403, 1],
+  ])('reponse %i : %i tentative usee', async (status, attempts) => {
+    const { rows, outbox } = memoryOutbox();
+    await sell(outbox, vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    await outbox.drain((e) => replayOrderEntry(e, asFetch(answer(status, {}))));
+    expect(rows.get('k1')?.attempts).toBe(attempts);
   });
 });

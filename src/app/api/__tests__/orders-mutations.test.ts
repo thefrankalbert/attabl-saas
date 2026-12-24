@@ -91,6 +91,9 @@ const MEMBRE_VIVANT = {
   is_active: true,
   deleted_at: null,
 };
+/** Tables dont la lecture tombe en panne passagere. */
+const PANNE = { code: '08006' };
+const pannes = new Set<string>();
 let memberRow: Record<string, unknown> = { ...MEMBRE_VIVANT };
 
 vi.mock('@/lib/supabase/server', () => ({
@@ -112,9 +115,11 @@ vi.mock('@/lib/supabase/server', () => ({
                 is: () => ({
                   single: () =>
                     Promise.resolve(
-                      colonnes.includes('stripe_subscription_id')
-                        ? { data: null, error: { code: '42501' } }
-                        : { data: tenantRow, error: null },
+                      pannes.has('tenants')
+                        ? { data: null, error: PANNE }
+                        : colonnes.includes('stripe_subscription_id')
+                          ? { data: null, error: { code: '42501' } }
+                          : { data: tenantRow, error: null },
                     ),
                 }),
               }),
@@ -129,11 +134,16 @@ vi.mock('@/lib/supabase/server', () => ({
           qb.is = (col: string, val: unknown) => (filtres.push([col, val]), qb);
           qb.limit = () => Promise.resolve(appartenances);
           qb.maybeSingle = () =>
-            Promise.resolve({
-              data: filtres.every(([col, val]) => memberRow[col] === val)
-                ? { id: memberRow.id }
-                : null,
-            });
+            Promise.resolve(
+              pannes.has('admin_users')
+                ? { data: null, error: PANNE }
+                : {
+                    data: filtres.every(([col, val]) => memberRow[col] === val)
+                      ? { id: memberRow.id }
+                      : null,
+                    error: null,
+                  },
+            );
           return qb;
         }
         // order_mutation_requests
@@ -158,7 +168,12 @@ vi.mock('@/lib/supabase/admin', () => ({
       select: () => ({
         eq: () => ({
           is: () => ({
-            single: () => Promise.resolve({ data: tenantRow, error: null }),
+            single: () =>
+              Promise.resolve(
+                pannes.has('verrou')
+                  ? { data: null, error: PANNE }
+                  : { data: tenantRow, error: null },
+              ),
           }),
         }),
       }),
@@ -229,6 +244,21 @@ describe('POST /api/orders/mutations (idempotency)', () => {
     expect(res.status).toBe(403);
     expect(mockActionStatus).not.toHaveBeenCalled();
   });
+
+  it.each(['tenants', 'admin_users', 'verrou'])(
+    'lecture en panne (%s) : 503, le geste reste en file au lieu d en sortir',
+    async (table) => {
+      pannes.add(table);
+      const { POST } = await import('@/app/api/orders/mutations/route');
+      const res = await POST(
+        post({ type: 'status', client_request_id: rid, orderId: oid, status: 'delivered' }),
+      );
+      pannes.clear();
+      expect(res.status).toBe(503);
+      expect(mockInsert).not.toHaveBeenCalled();
+      expect(mockActionStatus).not.toHaveBeenCalled();
+    },
+  );
 
   describe('rejeu sans page d origine (service worker)', () => {
     const status = { type: 'status', client_request_id: rid, orderId: oid, status: 'delivered' };

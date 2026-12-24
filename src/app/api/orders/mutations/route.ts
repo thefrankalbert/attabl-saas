@@ -183,7 +183,7 @@ export async function POST(request: Request) {
       if (!tenant) return NextResponse.json({ error: 'Tenant non trouvé' }, { status: 404 });
       // Verify the caller belongs to this tenant before touching the idempotency
       // table (RLS also enforces this, but fail fast with a clear 403).
-      const { data: adminUser } = await supabase
+      const { data: adminUser, error: memberError } = await supabase
         .from('admin_users')
         .select('id')
         .eq('user_id', user.id)
@@ -192,6 +192,7 @@ export async function POST(request: Request) {
         // S11 (audit securite 2026-12-04): un membre retire n'est plus membre.
         .is('deleted_at', null)
         .maybeSingle();
+      if (memberError) return unavailable();
       if (!adminUser) return NextResponse.json({ error: 'Accès refusé' }, { status: 403 });
       tenantId = tenant.id;
     } else {

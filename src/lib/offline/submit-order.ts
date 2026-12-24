@@ -18,6 +18,7 @@ import {
   isDefinitiveRefusal,
   readJson,
   replayOrderEntry,
+  siteReferrer,
   RESTAURANT_UNKNOWN_CODE,
   OUTBOX_SYNC_TAG,
 } from './outbox-replay';
@@ -114,6 +115,11 @@ export async function submitOrder({
   detail,
 }: SubmitOrderArgs): Promise<SubmitResult> {
   const fullBody = { ...body, client_request_id: clientRequestId };
+  // Lus au moment du GESTE: l'echec arrive jusqu'a 30 s plus tard, et le
+  // selecteur change de restaurant sans recharger la page. Lus apres, la vente
+  // de A partait marquee B.
+  const siteSlug = currentSiteSlug();
+  const identity = getOutboxIdentity();
 
   const queue = async (reason: string, unconfirmed = false): Promise<SubmitResult> => {
     if (!outbox) {
@@ -123,7 +129,6 @@ export async function submitOrder({
     }
     // Marque l'entree avec la session qui l'a produite (OFF-07): au rejeu, le
     // drain refuse de la faire partir sous l'identite de quelqu'un d'autre.
-    const identity = getOutboxIdentity();
     const entry = await outbox.enqueue({
       id: clientRequestId,
       endpoint,
@@ -131,7 +136,7 @@ export async function submitOrder({
       now,
       ownerUserId: identity?.userId,
       ownerTenantId: identity?.tenantId,
-      siteSlug: currentSiteSlug(),
+      siteSlug,
       scopeKey,
       detail,
     });
@@ -159,6 +164,7 @@ export async function submitOrder({
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(fullBody),
+      ...siteReferrer(siteSlug),
       // A half-dead connection (captive portal, weak 2G) can leave fetch pending
       // forever: the till's submit lock never released and every next order was
       // swallowed in silence. After the timeout the order is queued; the

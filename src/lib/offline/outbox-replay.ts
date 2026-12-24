@@ -84,6 +84,15 @@ export async function readJson(
   }
 }
 
+/**
+ * Dit au serveur quel restaurant est vise. Le service worker n'a pas de page
+ * d'origine, et la page a pu changer de restaurant depuis le geste. Meme
+ * indice que celui d'une page ouverte, verifie de la meme facon.
+ */
+export function siteReferrer(siteSlug: string | undefined): { referrer?: string } {
+  return siteSlug ? { referrer: `/sites/${siteSlug}/` } : {};
+}
+
 /** Longest wait for one replayed POST (kept local: this module runs in the SW too). */
 const REPLAY_TIMEOUT_MS = 15_000;
 
@@ -98,9 +107,7 @@ export async function replayOrderEntry(
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(entry.body),
-      // Le service worker n'a pas de page: sans ceci, le serveur ne sait plus
-      // quel restaurant est vise. Meme indice que celui d'une page ouverte.
-      ...(entry.siteSlug ? { referrer: `/sites/${entry.siteSlug}/` } : {}),
+      ...siteReferrer(entry.siteSlug),
       // Same bound as the first send: a hung request must not block the drain.
       signal: AbortSignal.timeout(REPLAY_TIMEOUT_MS),
     });
@@ -128,7 +135,9 @@ export async function replayOrderEntry(
     return { kind: 'retry', reason: RESTAURANT_UNKNOWN_CODE, countsAsAttempt: false };
   }
   if (verdict === 'retry') {
-    // All server-answered transient statuses (401/403/408/413/429/5xx) count
+    // 429 and 503 are the server saying "later": a 3-minute outage used to take
+    // paid sales out of the queue. They wait, bounded by the entry's max age.
+    // The other server-answered transient statuses (401/403/408/413/5xx) count
     // toward the bounded attempt budget. This is deliberate for 401/403 too:
     // on reconnect Supabase refreshes the session BEFORE the outbox drains, so a
     // replay almost never sees 401; when it does, it means the refresh failed or
@@ -136,7 +145,8 @@ export async function replayOrderEntry(
     // surface (permanentlyFailed) instead of becoming an immortal entry that is
     // re-POSTed forever. MAX_ATTEMPTS is generous enough (drains spread over
     // mount/online/refocus/15s-interval) that a recoverable session survives.
-    return { kind: 'retry', reason: `http_${response.status}`, countsAsAttempt: true };
+    const later = response.status === 429 || response.status === 503;
+    return { kind: 'retry', reason: `http_${response.status}`, countsAsAttempt: !later };
   }
   const errBody = await readJson(response);
   return { kind: 'permanent', reason: errBody.error ?? `http_${response.status}` };
