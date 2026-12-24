@@ -173,7 +173,7 @@ export function useCommandCenterData(
           created_at: o.created_at,
           tenant_name: o.tenants?.name || byId.get(o.tenant_id)?.name || '',
           tenant_slug: o.tenants?.slug || byId.get(o.tenant_id)?.slug || '',
-          currency: o.display_currency ?? null,
+          currency: o.display_currency ?? byId.get(o.tenant_id)?.currency ?? null,
         })),
         truncated: raw.truncated,
         at: now,
