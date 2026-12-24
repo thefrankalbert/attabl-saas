@@ -635,7 +635,7 @@
       "metaTitle": "Politique de confidentialité",
       "metaDescription": "Quelles données ATTABL collecte, qui les héberge, combien de temps on les garde et comment exercer vos droits.",
       "heading": "Politique de confidentialité",
-      "lastUpdate": "Dernière mise à jour : 12 décembre 2026",
+      "lastUpdate": "Dernière mise à jour : 24 décembre 2026",
       "section1Title": "1. Qui est responsable de vos données",
       "section1Body": "JEUX DE MAIN (JDM), qui exploite ATTABL, est responsable du traitement des données de son site et des comptes des restaurateurs et hôteliers (compte, abonnement, connexion). Pour les clients d'un restaurant (nom, téléphone, adresse de livraison d'une commande) et pour l'équipe d'un restaurant, c'est le restaurant qui décide de l'usage des données. ATTABL agit alors pour son compte, comme sous-traitant.",
       "companyHeading": "Identité de l'entreprise",
@@ -749,7 +749,7 @@
       "retentionBeta": "Retours envoyés par le formulaire de la bêta (prénom, activité, appareil, note, fonctions testées, titre de l'idée, message) : conservés pendant la durée de la bêta, uniquement pour corriger l'application. Le numéro WhatsApp, si vous l'avez donné, sert à vous écrire au sujet de votre retour et de la bêta. Vous pouvez demander la suppression de votre retour à tout moment.",
       "section9Title": "9. Application mobile Atfood",
       "section9Body": "Atfood est l'application iPhone d'ATTABL pour le personnel du restaurant. Elle utilise l'appareil photo uniquement pour photographier les articles, avec votre autorisation, que vous retirez à tout moment dans Réglages iOS > Atfood. Les photos sont envoyées dans l'espace de stockage du menu du restaurant (Supabase) et s'affichent publiquement sur le menu du restaurant. Le détourage, facultatif, et les contrôles de qualité des photos se font sur le téléphone (Apple Vision) : rien n'est envoyé à un tiers. L'application utilise les données de votre compte : adresse e-mail, identifiant utilisateur, restaurant auquel vous êtes rattaché, et elle lit et affiche le nom enregistré sur votre compte. Dans la version publiée de l'application, Sentry (projet réservé à Atfood, serveurs de l'Union européenne en Allemagne) reçoit un rapport en cas de plantage, des mesures de performance sur environ 10 % des opérations, le modèle et la version d'iOS de l'appareil, l'état de stabilité des sessions, le fil des dernières actions et requêtes réseau, et un identifiant d'installation aléatoire propre à l'appareil. Nous n'ajoutons ni votre e-mail, ni votre adresse IP, ni capture d'écran à ces rapports, mais ils restent liés à l'installation : ce ne sont pas des données anonymes. Vous pouvez demander la suppression de votre compte depuis l'application : Profil > Supprimer mon compte.",
-      "cookieCc": "attabl-cc-theme : retient le thème de la console d'administration d'ATTABL, un an. Réservé à l'équipe ATTABL."
+      "cookieCc": "attabl-admin-theme : retient le thème clair ou sombre du tableau de bord et de la page de vos établissements, un an. attabl-sidebar-collapsed : retient si le menu latéral est replié, un an. L'ancien cookie attabl-cc-theme n'est plus utilisé et il est effacé à votre prochaine visite de la page de vos établissements."
     },
     "features": {
       "metaTitle": "Fonctionnalités",
@@ -3268,89 +3268,116 @@
     },
     "tenants": {
       "commandCenter": {
-        "tenantsDialog": {
-          "title": "Tous les établissements",
-          "subtitleSingle": "{count} établissement enregistré",
-          "subtitlePlural": "{count} établissements enregistrés",
-          "searchPlaceholder": "Rechercher par nom ou sous-domaine...",
-          "noResults": "Aucun résultat pour \"{query}\"",
-          "menu": "Menu"
+        "header": {
+          "titleMine": "Vos établissements",
+          "titleSingle": "Votre établissement",
+          "titlePlatform": "Établissements",
+          "firstOnly": "Chiffres des {count} premiers sur {total}",
+          "search": "Rechercher",
+          "searchAmong": "Rechercher parmi {count} établissements",
+          "refresh": "Rafraîchir les données",
+          "add": "Ajouter un établissement",
+          "toggleTheme": "Basculer le thème",
+          "logout": "Se déconnecter",
+          "user": "Utilisateur"
+        },
+        "kpi": {
+          "revenue": "Chiffre d'affaires",
+          "orders": "Commandes",
+          "basket": "Panier moyen",
+          "online": "Menus en ligne",
+          "onlineLine": "Établissements visibles",
+          "onlineSub": "Par vos clients en ce moment",
+          "compare": "Comparé à hier, même heure",
+          "up": "En hausse aujourd'hui",
+          "down": "En baisse aujourd'hui",
+          "flat": "Stable aujourd'hui",
+          "new": "Nouveau",
+          "noSales": "Pas encore de ventes",
+          "noPaidSale": "Pas encore de vente payée",
+          "mixed": "Plusieurs devises : voir chaque établissement",
+          "unavailable": "Indisponible"
+        },
+        "card": {
+          "online": "Menu en ligne",
+          "offline": "Menu hors ligne",
+          "frozen": "Gelé",
+          "viewMenu": "Voir le menu",
+          "qr": "QR code",
+          "open": "Ouvrir",
+          "subscription": "Voir l'abonnement",
+          "noSales": "Pas encore de ventes",
+          "unavailable": "Indisponible",
+          "new": "Nouveau",
+          "orders": "{count} cmd.",
+          "pending": "{count} en attente",
+          "seeAll": "Voir les {count} établissements"
         },
         "alerts": {
-          "orderCancelled": "Commande #{number} annulée",
-          "siteOffline": "Site désactivé",
           "title": "À surveiller",
-          "empty": "Tout roule, aucune alerte"
+          "empty": "Tout roule, aucune alerte",
+          "unavailable": "Alertes indisponibles",
+          "frozen": "Restaurant gelé",
+          "expired": "Abonnement expiré",
+          "offline": "Menu désactivé",
+          "late": "{count, plural, one {# commande en retard} other {# commandes en retard}}",
+          "cancelled": "Commande #{number} annulée",
+          "seeAll": "Tout voir"
+        },
+        "activity": {
+          "title": "Activité récente",
+          "empty": "Aucune commande encore",
+          "unavailable": "Indisponible",
+          "order": "Commande #{number}",
+          "live": "En direct, à jour à {time}",
+          "lastJustNow": "Dernière commande à l'instant",
+          "lastMinutes": "Dernière commande il y a {minutes} min",
+          "lastHours": "Dernière commande il y a {hours} h",
+          "status": {
+            "pending": "En attente",
+            "confirmed": "Confirmée",
+            "preparing": "En préparation",
+            "ready": "Prête",
+            "delivered": "Livrée",
+            "cancelled": "Annulée"
+          },
+          "stale": "Chiffres de {time}"
         },
         "chart": {
-          "hourly": "Heure par heure",
-          "last7days": "Sept derniers jours",
-          "thisMonth": "Ce mois-ci",
-          "revenue": "CA",
-          "orders": "Commandes",
-          "periodDay": "Jour",
-          "periodWeek": "7j",
-          "periodMonth": "Mois",
-          "notEnoughData": "Pas encore assez de données",
-          "loading": "Chargement du graphique"
+          "title": "Chiffre d'affaires",
+          "dineIn": "Sur place",
+          "takeaway": "À emporter",
+          "periodLabel": "Période",
+          "period": {
+            "90d": "3 mois",
+            "30d": "30 jours",
+            "7d": "7 jours"
+          },
+          "description": {
+            "90d": "Ventes des 3 derniers mois, par canal",
+            "30d": "Ventes des 30 derniers jours, par canal",
+            "7d": "Ventes des 7 derniers jours, par canal"
+          },
+          "empty": "Aucune vente sur cette période.",
+          "unavailable": "Indisponible",
+          "mixedCurrencies": "Plusieurs devises : pas de total commun.",
+          "truncated": "Chiffres incomplets",
+          "loading": "Chargement du graphique",
+          "retry": "Réessayer",
+          "notRefreshed": "Courbe non actualisée"
         },
         "errors": {
           "fetchFailed": "Impossible de charger les données. Réessayez.",
-          "retry": "Réessayer"
+          "retry": "Réessayer",
+          "stale": "Chiffres de {time}.",
+          "truncated": "Chiffres incomplets : trop de lignes à lire."
         },
-        "hero": {
-          "todayRevenue": "Chiffre d'affaires - aujourd'hui",
-          "live": "en direct",
-          "vsYesterday": "par rapport à hier",
-          "lastOrderJustNow": "Dernière commande à l'instant",
-          "lastOrderMinutesAgo": "Dernière commande il y a {minutes} min",
-          "mixedCurrencies": "Plusieurs devises : voir chaque établissement",
-          "lastOrderHoursAgo": "Dernière commande il y a {hours} h"
-        },
-        "flux": {
-          "title": "Activité récente",
-          "live": "en direct",
-          "empty": "Aucune commande encore",
-          "statusDelivered": "Livrée",
-          "statusPreparing": "En préparation",
-          "statusPending": "En attente",
-          "statusConfirmed": "Confirmée",
-          "statusReady": "Prête",
-          "statusCancelled": "Annulée"
-        },
-        "establishments": {
-          "title": "Établissements",
-          "seeAll": "Tout voir",
-          "empty": "Aucun établissement",
-          "add": "Ajouter un établissement",
-          "openMenu": "Ouvrir le menu client de {name}",
-          "ordersShort": "cmd.",
-          "trendLabel": "par rapport à hier",
-          "trendNew": "Nouveau",
-          "sparklineLabel": "Activité du jour de {name}",
-          "mineTitle": "Vos établissements",
-          "card": {
-            "manage": "Gérer mon restaurant",
-            "viewMenu": "Voir le menu",
-            "qr": "QR code",
-            "online": "En ligne",
-            "offline": "Hors ligne",
-            "revenueToday": "CA aujourd'hui",
-            "ordersToday": "commandes",
-            "noSales": "Pas encore de ventes"
-          }
-        },
-        "topbar": {
-          "toggleTheme": "Basculer le thème",
-          "logout": "Se déconnecter",
-          "refresh": "Rafraîchir les données",
-          "account": "Compte"
-        },
-        "micro": {
-          "orders": "Commandes",
-          "sites": "Sites",
-          "alerts": "Alertes",
-          "sitesOnline": "{online} / {total} en ligne"
+        "tenantsDialog": {
+          "title": "Tous les établissements",
+          "subtitle": "{count, plural, one {# établissement enregistré} other {# établissements enregistrés}}",
+          "searchPlaceholder": "Rechercher par nom ou sous-domaine...",
+          "noResults": "Aucun résultat pour \"{query}\"",
+          "openMenu": "Ouvrir le menu client de {name}"
         },
         "firstSteps": {
           "title": "Premiers pas",
@@ -3360,7 +3387,8 @@
           "qrHint": "À poser sur les tables",
           "dishesTitle": "Ajouter des articles",
           "dishesHint": "Compléter votre carte"
-        }
+        },
+        "empty": "Aucun établissement"
       }
     },
     "dashboard": "Tableau de bord",

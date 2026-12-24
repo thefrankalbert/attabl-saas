@@ -2,17 +2,34 @@ export interface Tenant {
   id: string;
   slug: string;
   name: string;
-  subscription_status: string;
-  subscription_plan: string;
+  /** Statut MONTRE (essai expire = `frozen`, calcule cote serveur). */
+  subscription_status: string | null;
+  subscription_plan: string | null;
   is_active: boolean;
+  suspended_at?: string | null;
   /** Devise du restaurant (XAF, XOF, EUR...). Absente = inconnue. */
   currency?: string | null;
+  logo_url?: string | null;
+  banner_url?: string | null;
+  primary_color?: string | null;
+  city?: string | null;
+  establishment_type?: string | null;
+  timezone?: string | null;
+  service_day_start_hour?: number | null;
+  /** Carte publique consultable (grace de fin d'essai comprise). */
+  menu_open?: boolean;
 }
 
+export type ChartPeriod = '90d' | '30d' | '7d';
+
+/** Ce qu'il faut d'un restaurant pour ranger ses encaissements par jour. */
+export type ChartClock = Pick<Tenant, 'id' | 'timezone' | 'service_day_start_hour'>;
+
 export interface ChartDataPoint {
-  label: string;
-  revenue: number;
-  orders: number;
+  /** Jour de service, AAAA-MM-JJ. */
+  date: string;
+  surplace: number;
+  emporter: number;
 }
 
 export interface RecentOrder {
@@ -27,43 +44,37 @@ export interface RecentOrder {
   currency: string | null;
 }
 
-export type ChartPeriod = 'day' | 'week' | 'month';
-export type ChartMode = 'revenue' | 'orders';
-
 export interface LocationStat {
-  tenant_id: string;
-  tenant_slug: string;
-  tenant_name: string;
-  tenant_plan: string | null;
-  tenant_logo_url: string | null;
-  is_active: boolean;
-  revenue_today: number;
+  tenant: Tenant;
+  revenue: number;
   revenue_yesterday: number;
-  orders_today: number;
+  orders: number;
   orders_yesterday: number;
-  sparkline: number[];
-  /** Devise du restaurant: les montants ci-dessus sont dans CETTE devise. */
-  currency: string | null;
-  /** Chiffres non charges (panne): a afficher comme un tiret, jamais comme zero. */
+  pending: number;
+  /** Chiffres non charges: a afficher comme un tiret, jamais comme zero. */
   figures_unavailable?: boolean;
 }
 
-export interface CommandCenterAlert {
-  id: string;
-  kind: 'stock' | 'offline' | 'payment' | 'pending';
-  label: string;
-  tenant_name: string;
-  tenant_slug: string;
-  severity: 'warn' | 'error' | 'info';
-  created_at: string;
+export interface CommandCenterTotals {
+  revenue: number;
+  revenue_yesterday: number;
+  orders: number;
+  orders_yesterday: number;
+  /** Panier moyen; `null` sans vente payee. */
+  basket: number | null;
+  basket_yesterday: number | null;
+  /** Au moins une vente depuis le debut de la journee d'hier. */
+  had_activity: boolean;
 }
 
-export interface CommandCenterGlobals {
-  total_locations: number;
-  active_locations: number;
-  revenue_today: number;
-  revenue_yesterday: number;
-  orders_today: number;
-  orders_yesterday: number;
-  alerts_count: number;
+export interface TenantAlert {
+  id: string;
+  kind: 'frozen' | 'expired' | 'offline' | 'late' | 'cancelled';
+  tenantId: string;
+  tenantName: string;
+  href: string;
+  /** Nombre de commandes en retard. */
+  count?: number;
+  orderNumber?: string;
+  createdAt?: string;
 }

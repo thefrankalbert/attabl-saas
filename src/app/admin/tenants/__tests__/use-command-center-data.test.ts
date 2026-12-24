@@ -29,18 +29,11 @@ const TENANT: Tenant = {
   is_active: true,
 };
 
-// Stables d'un rendu a l'autre, comme dans la page (useMemo): un tableau neuf a
-// chaque rendu relancerait les effets en boucle.
+// Stable d'un rendu a l'autre, comme dans la page: un tableau neuf a chaque
+// rendu relancerait les effets en boucle.
 const BASE_TENANTS = [TENANT];
-const LOGOS = new Map<string, string | null>();
 
-const EMPTY_OVERVIEW = {
-  todayOrders: [],
-  yesterdayOrders: [],
-  todayPayments: [],
-  yesterdayPayments: [],
-  recentOrders: [],
-};
+const EMPTY_OVERVIEW = { orders: [], payments: [], recentOrders: [], truncated: false };
 
 /** Reponse minimale de fetch (sans le Response de happy-dom, qui bloque act). */
 function jsonResponse(data: unknown) {
@@ -48,18 +41,18 @@ function jsonResponse(data: unknown) {
 }
 
 /** Reponses du graphique retenues, liberees dans l'ordre choisi par le test. */
-let pendingCharts: Array<{ start: string; release: () => void }> = [];
+let pendingCharts: Array<{ release: (points?: number) => void }> = [];
 
 function installFetch(): ReturnType<typeof vi.fn> {
   const fetchMock = vi.fn(async (_url: string, init: { body: string }) => {
-    const body = JSON.parse(init.body) as { kind: string; start?: string };
+    const body = JSON.parse(init.body) as { kind: string };
     if (body.kind === 'overview') {
       return jsonResponse(EMPTY_OVERVIEW);
     }
     return new Promise<ReturnType<typeof jsonResponse>>((resolve) => {
       pendingCharts.push({
-        start: body.start as string,
-        release: () => resolve(jsonResponse({ payments: [], orders: [] })),
+        release: (points = 0) =>
+          resolve(jsonResponse({ data: Array(points).fill({}), truncated: false })),
       });
     });
   });
@@ -70,7 +63,7 @@ function installFetch(): ReturnType<typeof vi.fn> {
 function render(period: ChartPeriod) {
   return renderHook(
     ({ p }: { p: ChartPeriod }) =>
-      useCommandCenterData({ baseTenants: BASE_TENANTS, logoBySlug: LOGOS, superAdmin: true }, p),
+      useCommandCenterData({ tenants: BASE_TENANTS, superAdmin: true }, p),
     { initialProps: { p: period } },
   );
 }
@@ -83,32 +76,43 @@ describe('useCommandCenterData', () => {
 
   it('A19: super administrateur, les chiffres viennent de la route serveur', async () => {
     const fetchMock = installFetch();
-    render('day');
+    render('30d');
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     expect(fetchMock.mock.calls[0][0]).toBe('/api/admin/command-center');
     expect(browserFrom).not.toHaveBeenCalled();
   });
 
-  it('A20: la reponse tardive du "mois" n ecrase pas le graphique du "jour"', async () => {
+  it('M3: une lecture de la meme periode en cours n est pas relancee', async () => {
     installFetch();
-    const { result, rerender, unmount } = render('month');
+    const { result, unmount } = render('90d');
     await waitFor(() => expect(pendingCharts).toHaveLength(1));
-    rerender({ p: 'day' });
+    await act(async () => {
+      void result.current.refresh();
+      for (let i = 0; i < 10; i++) await Promise.resolve();
+    });
+    expect(pendingCharts).toHaveLength(1);
+    unmount();
+    vi.unstubAllGlobals();
+  });
+
+  it('A20: la reponse tardive des "3 mois" n ecrase pas le graphique des "7 jours"', async () => {
+    installFetch();
+    const { result, rerender, unmount } = render('90d');
+    await waitFor(() => expect(pendingCharts).toHaveLength(1));
+    rerender({ p: '7d' });
     await waitFor(() => expect(pendingCharts).toHaveLength(2));
 
     const [month, day] = pendingCharts;
-    day.release();
+    day.release(7);
     await waitFor(() => expect(result.current.isChartLoading).toBe(false));
     // Laisser la reponse tardive arriver et etre traitee (quelques tours de
     // microtaches: fetch, json, puis l'ecriture eventuelle de l'etat).
     await act(async () => {
-      month.release();
+      month.release(90);
       for (let i = 0; i < 10; i++) await Promise.resolve();
     });
 
-    // "jour" = un point par heure ecoulee (00h..heure courante).
-    expect(result.current.chartData).toHaveLength(new Date().getHours() + 1);
-    expect(result.current.chartData[0].label).toBe('00h');
+    expect(result.current.chartData).toHaveLength(7);
     unmount();
     vi.unstubAllGlobals();
   });
@@ -121,14 +125,11 @@ describe('panne de chargement: les restaurants restent affiches', () => {
       vi.fn(async () => ({ ok: false, status: 500, json: async () => null })),
     );
     const { result } = renderHook(() =>
-      useCommandCenterData(
-        { baseTenants: BASE_TENANTS, logoBySlug: LOGOS, superAdmin: true },
-        'day',
-      ),
+      useCommandCenterData({ tenants: BASE_TENANTS, superAdmin: true }, '30d'),
     );
     await waitFor(() => expect(result.current.error).toBe(true));
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(result.current.locations.map((l) => l.tenant_slug)).toEqual(['resto']);
+    expect(result.current.locations.map((l) => l.tenant.slug)).toEqual(['resto']);
     expect(result.current.locations[0].figures_unavailable).toBe(true);
     expect(result.current.figuresUnavailable).toBe(true);
   });
@@ -136,10 +137,7 @@ describe('panne de chargement: les restaurants restent affiches', () => {
   it('temoin: chiffres charges, aucun marquage', async () => {
     installFetch();
     const { result } = renderHook(() =>
-      useCommandCenterData(
-        { baseTenants: BASE_TENANTS, logoBySlug: LOGOS, superAdmin: true },
-        'day',
-      ),
+      useCommandCenterData({ tenants: BASE_TENANTS, superAdmin: true }, '30d'),
     );
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.locations[0].figures_unavailable).toBeUndefined();

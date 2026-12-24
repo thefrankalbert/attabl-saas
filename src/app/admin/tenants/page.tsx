@@ -7,15 +7,55 @@ import { APP_VERSION } from '@/lib/app-version';
 import { mapMembershipRows, pickHomeTenantSlug } from '@/lib/auth/post-login-destination';
 import { toPostes } from '@/lib/permissions';
 import { enforceMfa, enforcePasswordStepDone, enforcePlateforme } from '@/lib/auth/mfa-guard';
+import {
+  resolveDisplayedSubscriptionStatus,
+  storefrontAccessForTenant,
+} from '@/lib/billing/lapsed-trial';
+import { isLocked } from './command-center.derive';
+import { THEME_COOKIE, parseDarkTheme, themeFollowsSystem } from '@/lib/admin-shell-prefs';
+import type { Tenant } from '@/types/command-center.types';
 
 export const dynamic = 'force-dynamic';
 
+const TENANT_COLUMNS =
+  'id, slug, name, subscription_status, subscription_plan, is_active, suspended_at, trial_ends_at, currency, logo_url, banner_url, primary_color, city, establishment_type, timezone, service_day_start_hour';
+
+type TenantRow = Tenant & { trial_ends_at?: string | null; freeze_reason?: string | null };
+
+/**
+ * Statut montre par l'admin (un essai expire non encore gele est `frozen`) et
+ * carte publique consultable, par la regle de la vitrine (`storefrontAccess`).
+ * `tenantId` vient toujours de la base, jamais du client.
+ */
+function withAccess(rows: TenantRow[]): Promise<Tenant[]> {
+  return Promise.all(
+    rows.map(async ({ freeze_reason, ...t }) => ({
+      ...t,
+      subscription_status: await resolveDisplayedSubscriptionStatus(t.id, t),
+      menu_open: (await storefrontAccessForTenant(t.id, { ...t, freeze_reason })) !== 'closed',
+    })),
+  );
+}
+
+/** Cause du gel, lisible en service_role seulement: elle donne droit a la grace. */
+async function withFreezeReasons(rows: TenantRow[]): Promise<TenantRow[]> {
+  const frozen = rows.filter((t) => t.subscription_status === 'frozen').map((t) => t.id);
+  if (frozen.length === 0) return rows;
+  const { data } = await createAdminClient()
+    .from('tenants')
+    .select('id, freeze_reason')
+    .in('id', frozen);
+  const reasons = new Map((data ?? []).map((r) => [r.id, r.freeze_reason as string | null]));
+  return rows.map((t) => ({ ...t, freeze_reason: reasons.get(t.id) ?? null }));
+}
+
 export default async function TenantsPage() {
-  // Read the Command Center theme cookie server-side so the shell renders
-  // with the correct data-cc-theme on first paint (no FOUC).
+  // Meme reglage de theme que le tableau de bord, lu par le serveur: pas
+  // d'eclair clair avant le sombre.
   const cookieStore = await cookies();
-  const themeCookie = cookieStore.get('attabl-cc-theme')?.value;
-  const initialTheme: 'light' | 'dark' = themeCookie === 'dark' ? 'dark' : 'light';
+  const themeCookie = cookieStore.get(THEME_COOKIE)?.value;
+  const initialDark = parseDarkTheme(themeCookie);
+  const followsSystemTheme = themeFollowsSystem(themeCookie);
 
   const supabase = await createClient();
 
@@ -99,14 +139,16 @@ export default async function TenantsPage() {
     const [tenantsRes, directoryRes, activeCountRes, totalCountRes] = await Promise.all([
       adminSupabase
         .from('tenants')
-        .select('id, slug, name, subscription_status, subscription_plan, is_active, currency')
+        .select(`${TENANT_COLUMNS}, freeze_reason`)
         .neq('slug', '__platform')
         .is('deleted_at', null)
         .order('name')
         .limit(SUPERADMIN_TENANT_LIMIT),
       adminSupabase
         .from('tenants')
-        .select('id, slug, name, subscription_plan, is_active')
+        .select(
+          'id, slug, name, subscription_status, subscription_plan, is_active, logo_url, primary_color',
+        )
         .neq('slug', '__platform')
         .is('deleted_at', null)
         .order('name')
@@ -124,18 +166,24 @@ export default async function TenantsPage() {
         .is('deleted_at', null),
     ]);
 
+    const tenants = await withAccess((tenantsRes.data || []) as unknown as TenantRow[]);
+
     return (
       <TenantsPageClient
         serverMode="superadmin"
-        isSuperAdmin
         serverUserName={userName}
-        serverTenants={tenantsRes.data || []}
-        serverDirectory={directoryRes.data || []}
-        serverTotalLocations={totalCountRes.count ?? (tenantsRes.data || []).length}
+        serverTenants={tenants}
+        serverDirectory={(directoryRes.data || []) as unknown as Tenant[]}
+        serverTotalLocations={totalCountRes.count ?? tenants.length}
+        // Tous charges: meme regle que les cartes. Au-dela de la limite: le
+        // compte de la base (un essai expire non encore gele y reste en ligne).
         serverActiveLocations={
-          activeCountRes.count ?? (tenantsRes.data || []).filter((t) => t.is_active).length
+          (totalCountRes.count ?? 0) > tenants.length
+            ? (activeCountRes.count ?? 0)
+            : tenants.filter((t) => !isLocked(t)).length
         }
-        initialTheme={initialTheme}
+        initialDark={initialDark}
+        followsSystemTheme={followsSystemTheme}
         appVersion={APP_VERSION}
       />
     );
@@ -154,7 +202,7 @@ export default async function TenantsPage() {
     .filter(Boolean);
   const { data: ownerTenants } = await supabase
     .from('tenants')
-    .select('id, name, slug, subscription_plan, subscription_status, logo_url, is_active, currency')
+    .select(TENANT_COLUMNS)
     .in('id', tenantIds.length > 0 ? tenantIds : ['__none__'])
     // Un restaurant mis a la corbeille n'est plus pilote (verification du
     // 2026-12-19): sans ce filtre, il restait affiche et compte.
@@ -162,32 +210,20 @@ export default async function TenantsPage() {
     // Ordre stable d'une visite a l'autre (meme tri que la vue plateforme).
     .order('name');
 
-  const serverRestaurants = (ownerTenants || []).map((t) => ({
-    tenant_id: t.id,
-    tenant_name: t.name,
-    tenant_slug: t.slug,
-    tenant_plan: t.subscription_plan,
-    tenant_status: t.subscription_status,
-    tenant_logo_url: t.logo_url,
-    tenant_is_active: t.is_active,
-    tenant_currency: t.currency ?? null,
-    orders_today: 0,
-    revenue_today: 0,
-    orders_month: 0,
-    revenue_month: 0,
-  }));
-
   // Owner mode is inherently bounded: only the tenants linked to this user via
-  // admin_users are ever loaded, so the orders aggregation in the client runs
-  // over a small, owner-scoped tenant set. Totals reflect that same set.
+  // admin_users are ever loaded. Totals reflect that same set.
+  const tenants = await withAccess(
+    await withFreezeReasons((ownerTenants || []) as unknown as TenantRow[]),
+  );
   return (
     <TenantsPageClient
       serverMode="owner"
       serverUserName={userName}
-      serverRestaurants={serverRestaurants}
-      serverTotalLocations={serverRestaurants.length}
-      serverActiveLocations={serverRestaurants.filter((r) => r.tenant_is_active).length}
-      initialTheme={initialTheme}
+      serverTenants={tenants}
+      serverTotalLocations={tenants.length}
+      serverActiveLocations={tenants.filter((t) => !isLocked(t)).length}
+      initialDark={initialDark}
+      followsSystemTheme={followsSystemTheme}
       appVersion={APP_VERSION}
     />
   );

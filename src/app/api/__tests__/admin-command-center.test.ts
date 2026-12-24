@@ -50,15 +50,8 @@ function req(body: unknown): Request {
   });
 }
 
-const now = new Date();
-const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-const yesterday = new Date(today.getTime() - 24 * 60 * 60 * 1000);
-const overview = {
-  kind: 'overview',
-  tenantIds: [TENANT],
-  todayStart: today.toISOString(),
-  yesterdayStart: yesterday.toISOString(),
-};
+const start = new Date(Date.now() - 24 * 60 * 60 * 1000);
+const overview = { kind: 'overview', tenantIds: [TENANT], start: start.toISOString() };
 
 describe('POST /api/admin/command-center', () => {
   beforeEach(() => {
@@ -96,11 +89,7 @@ describe('POST /api/admin/command-center', () => {
     const res = await POST(req(overview));
     expect(res.status).toBe(200);
     expect(mockAdmin).toHaveBeenCalledTimes(1);
-    expect(mockOverview).toHaveBeenCalledWith(
-      [TENANT],
-      overview.todayStart,
-      overview.yesterdayStart,
-    );
+    expect(mockOverview).toHaveBeenCalledWith([TENANT], overview.start);
     expect(await res.json()).toEqual({ data: { todayPayments: [] } });
   });
 
@@ -113,10 +102,9 @@ describe('POST /api/admin/command-center', () => {
   it('corps invalide (identifiant non UUID, fenetre trop ancienne): 400', async () => {
     mockRequire.mockResolvedValue({ user: { id: 'sa' } });
     expect((await POST(req({ ...overview, tenantIds: ['x'] }))).status).toBe(400);
-    expect(
-      (await POST(req({ kind: 'chart', tenantIds: [TENANT], start: '2020-01-01T00:00:00Z' })))
-        .status,
-    ).toBe(400);
+    expect((await POST(req({ kind: 'chart', tenantIds: [TENANT], period: '1y' }))).status).toBe(
+      400,
+    );
     expect(mockRequire).not.toHaveBeenCalled();
   });
 });

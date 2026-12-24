@@ -26,36 +26,42 @@ const PAGE_SIZE = 1000;
  * pour la plateforme actuelle; au-dela, passer a une agregation SQL.
  */
 const MAX_PAGES = 50;
+import { bucketChart, chartStart } from '@/app/admin/tenants/command-center.chart';
+import type { ChartClock, ChartDataPoint, ChartPeriod } from '@/types/command-center.types';
 
 interface RecentOrderRow extends DerivableOrder {
   tenants: { name: string; slug: string } | null;
 }
 
 export interface CommandCenterOverview {
-  todayOrders: DerivableOrder[];
-  yesterdayOrders: DerivableOrder[];
-  todayPayments: DerivablePayment[];
-  yesterdayPayments: DerivablePayment[];
+  orders: DerivableOrder[];
+  payments: DerivablePayment[];
   recentOrders: RecentOrderRow[];
+  /** Plafond de pages atteint: les chiffres sont incomplets. */
+  truncated: boolean;
 }
 
 export interface CommandCenterChart {
-  payments: DerivablePayment[];
-  orders: Array<Pick<DerivableOrder, 'created_at'>>;
+  /** Un point par jour: la reponse reste petite quel que soit le volume. */
+  data: ChartDataPoint[];
+  truncated: boolean;
 }
 
 interface PaymentRow {
   tenant_id: string;
+  order_id: string | null;
   amount: number | string | null;
   status: string | null;
   created_at: string;
-  orders: { display_currency: string | null } | null;
+  orders: { display_currency: string | null; service_type: string | null } | null;
 }
 
 type PageResult<T> = PromiseLike<{ data: T[] | null; error: unknown }>;
 
 /** Lit toutes les pages d'une requete (la reponse PostgREST est plafonnee). */
-async function readAllPages<T>(page: (from: number, to: number) => PageResult<T>): Promise<T[]> {
+async function readAllPages<T>(
+  page: (from: number, to: number) => PageResult<T>,
+): Promise<{ rows: T[]; truncated: boolean }> {
   const rows: T[] = [];
   for (let i = 0; i < MAX_PAGES; i++) {
     const from = i * PAGE_SIZE;
@@ -63,107 +69,116 @@ async function readAllPages<T>(page: (from: number, to: number) => PageResult<T>
     if (error) throw new ServiceError('Erreur lors du chargement des chiffres', 'INTERNAL', error);
     const batch = data ?? [];
     rows.push(...batch);
-    if (batch.length < PAGE_SIZE) return rows;
+    if (batch.length < PAGE_SIZE) return { rows, truncated: false };
   }
   logger.warn('command-center: plafond de pages atteint, chiffres tronques', {
     maxRows: MAX_PAGES * PAGE_SIZE,
   });
-  return rows;
+  return { rows, truncated: true };
 }
 
 function toPayment(row: PaymentRow): DerivablePayment {
   return {
     tenant_id: row.tenant_id,
+    order_id: row.order_id,
     amount: row.amount,
     status: row.status,
     created_at: row.created_at,
     display_currency: row.orders?.display_currency ?? null,
+    service_type: row.orders?.service_type ?? null,
   };
 }
 
+/**
+ * Tri du plus recent au plus ancien (si le plafond coupe, ce sont les vieux
+ * jours qui manquent), puis par `id`: sans lui, deux lignes de meme date a la
+ * jonction de deux pages pouvaient etre sautees ou comptees deux fois.
+ */
 export function createCommandCenterService(supabase: SupabaseClient) {
-  function payments(tenantIds: string[], fromIso: string, toIso?: string) {
-    return readAllPages<PaymentRow>((from, to) => {
-      let q = supabase
-        .from('payments')
-        .select('tenant_id, amount, status, created_at, orders(display_currency)')
-        .in('tenant_id', tenantIds)
-        .gte('created_at', fromIso);
-      if (toIso) q = q.lt('created_at', toIso);
-      return q
-        .order('created_at', { ascending: true })
-        .range(from, to) as unknown as PageResult<PaymentRow>;
-    }).then((rows) => rows.map(toPayment));
+  async function payments(tenantIds: string[], fromIso: string) {
+    const { rows, truncated } = await readAllPages<PaymentRow>(
+      (from, to) =>
+        supabase
+          .from('payments')
+          .select(
+            'tenant_id, order_id, amount, status, created_at, orders(display_currency, service_type)',
+          )
+          .in('tenant_id', tenantIds)
+          .gte('created_at', fromIso)
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .range(from, to) as unknown as PageResult<PaymentRow>,
+    );
+    return { rows: rows.map(toPayment), truncated };
   }
 
-  function orders(tenantIds: string[], fromIso: string, toIso?: string) {
-    return readAllPages<DerivableOrder>((from, to) => {
-      let q = supabase
-        .from('orders')
-        .select('id, order_number, total, status, created_at, tenant_id, display_currency')
-        .in('tenant_id', tenantIds)
-        .gte('created_at', fromIso);
-      if (toIso) q = q.lt('created_at', toIso);
-      return q
-        .order('created_at', { ascending: true })
-        .range(from, to) as unknown as PageResult<DerivableOrder>;
-    });
+  function orders(tenantIds: string[], fromIso: string) {
+    return readAllPages<DerivableOrder>(
+      (from, to) =>
+        supabase
+          .from('orders')
+          .select(
+            'id, order_number, total, status, created_at, ready_at, tenant_id, display_currency',
+          )
+          .in('tenant_id', tenantIds)
+          .gte('created_at', fromIso)
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .range(from, to) as unknown as PageResult<DerivableOrder>,
+    );
   }
 
   return {
-    async loadOverview(
-      tenantIds: string[],
-      todayStartIso: string,
-      yesterdayStartIso: string,
-    ): Promise<CommandCenterOverview> {
+    async loadOverview(tenantIds: string[], startIso: string): Promise<CommandCenterOverview> {
       if (tenantIds.length === 0) {
-        return {
-          todayOrders: [],
-          yesterdayOrders: [],
-          todayPayments: [],
-          yesterdayPayments: [],
-          recentOrders: [],
-        };
+        return { orders: [], payments: [], recentOrders: [], truncated: false };
       }
-      const [todayOrders, yesterdayOrders, todayPayments, yesterdayPayments, recent] =
-        await Promise.all([
-          orders(tenantIds, todayStartIso),
-          orders(tenantIds, yesterdayStartIso, todayStartIso),
-          payments(tenantIds, todayStartIso),
-          payments(tenantIds, yesterdayStartIso, todayStartIso),
-          supabase
-            .from('orders')
-            .select(
-              'id, order_number, total, status, created_at, tenant_id, display_currency, tenants(name, slug)',
-            )
-            .in('tenant_id', tenantIds)
-            .order('created_at', { ascending: false })
-            .limit(8),
-        ]);
+      const [orderRows, paymentRows, recent] = await Promise.all([
+        orders(tenantIds, startIso),
+        payments(tenantIds, startIso),
+        supabase
+          .from('orders')
+          .select(
+            'id, order_number, total, status, created_at, tenant_id, display_currency, tenants(name, slug)',
+          )
+          .in('tenant_id', tenantIds)
+          .order('created_at', { ascending: false })
+          .limit(8),
+      ]);
       if (recent.error) {
         throw new ServiceError('Erreur lors du chargement des chiffres', 'INTERNAL', recent.error);
       }
       return {
-        todayOrders,
-        yesterdayOrders,
-        todayPayments,
-        yesterdayPayments,
+        orders: orderRows.rows,
+        payments: paymentRows.rows,
         recentOrders: (recent.data ?? []) as unknown as RecentOrderRow[],
+        truncated: orderRows.truncated || paymentRows.truncated,
       };
     },
 
-    async loadChart(tenantIds: string[], startIso: string): Promise<CommandCenterChart> {
-      if (tenantIds.length === 0) return { payments: [], orders: [] };
-      const [chartPayments, chartOrders] = await Promise.all([
-        payments(tenantIds, startIso),
-        orders(tenantIds, startIso),
-      ]);
-      return {
-        payments: chartPayments,
-        orders: chartOrders
-          .filter((o) => o.status !== 'cancelled')
-          .map((o) => ({ created_at: o.created_at })),
-      };
+    async loadChart(
+      tenants: ChartClock[],
+      period: ChartPeriod,
+      now: Date = new Date(),
+    ): Promise<CommandCenterChart> {
+      if (tenants.length === 0) return { data: [], truncated: false };
+      const { rows, truncated } = await payments(
+        tenants.map((t) => t.id),
+        chartStart(tenants, period, now).toISOString(),
+      );
+      return { data: bucketChart(rows, tenants, period, now), truncated };
+    },
+
+    /** Fuseau et heure de bascule, pour la route du super administrateur. */
+    async loadClocks(tenantIds: string[]): Promise<ChartClock[]> {
+      const { data, error } = await supabase
+        .from('tenants')
+        .select('id, timezone, service_day_start_hour')
+        .in('id', tenantIds);
+      if (error) {
+        throw new ServiceError('Erreur lors du chargement des chiffres', 'INTERNAL', error);
+      }
+      return (data ?? []) as ChartClock[];
     },
   };
 }
