@@ -1,10 +1,12 @@
 import { z } from 'zod';
+import { normalizeCountry } from '@/lib/timezones';
 
 /**
  * Creation d'un client par la console super admin (le gerant choisit son mot
  * de passe lui-meme, par un lien d'activation).
  *
- * Pays du marche cible et devise proposee par defaut (modifiable). Le nom est
+ * Pays du marche cible et devise proposee par defaut (modifiable), partages avec
+ * l'inscription (DetailsSection). Le nom est
  * ecrit tel quel dans `tenants.country`, comme le saisit l'onboarding; le fuseau
  * en est deduit par `resolveTenantTimezone`.
  */
@@ -15,7 +17,8 @@ export const CLIENT_COUNTRIES = [
   { name: 'Cameroun', currency: 'XAF' },
   { name: 'Gabon', currency: 'XAF' },
   { name: 'Tchad', currency: 'XAF' },
-  { name: 'Congo', currency: 'XAF' },
+  // "Congo" seul designe deux pays : le nom complet leve le doute.
+  { name: 'Congo-Brazzaville', currency: 'XAF' },
 ] as const;
 
 const COUNTRY_NAMES = CLIENT_COUNTRIES.map((c) => c.name) as [
@@ -31,6 +34,16 @@ export const CLIENT_PLANS = ['starter', 'pro', 'business'] as const;
 
 export function defaultCurrencyFor(country: string): (typeof CLIENT_CURRENCIES)[number] {
   return CLIENT_COUNTRIES.find((c) => c.name === country)?.currency ?? 'XOF';
+}
+
+/**
+ * Le pays de la liste qui correspond a une saisie libre (accents, casse, anglais).
+ * "Congo" seul designe deux pays : il reste une saisie libre.
+ */
+export function findClientCountry(raw: string): (typeof CLIENT_COUNTRIES)[number] | undefined {
+  if (raw.trim().toUpperCase() === 'CONGO') return undefined;
+  const code = normalizeCountry(raw);
+  return CLIENT_COUNTRIES.find((c) => normalizeCountry(c.name) === code);
 }
 
 const noTags = (v: string) => !/[<>]/.test(v);

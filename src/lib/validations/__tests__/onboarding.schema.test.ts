@@ -77,9 +77,15 @@ describe('onboardingSaveSchema', () => {
   });
 });
 
+/** Le pays et la devise sont obligatoires : chaque essai ne parle que de son champ. */
+const parseLaunch = (body: { data: Record<string, unknown> }) =>
+  onboardingCompleteSchema.safeParse({
+    data: { country: 'Burkina Faso', currency: 'XOF', ...body.data },
+  });
+
 describe('onboardingCompleteSchema', () => {
   it('should accept valid complete data with all fields', () => {
-    const result = onboardingCompleteSchema.safeParse({
+    const result = parseLaunch({
       data: {
         establishmentType: 'restaurant',
         address: '123 Rue du Menu',
@@ -108,20 +114,20 @@ describe('onboardingCompleteSchema', () => {
         tableZones: [{ name: 'Salle', prefix: 'SAL', tableCount: 4, defaultCapacity }],
       },
     });
-    expect(onboardingCompleteSchema.safeParse(zone(20)).success).toBe(true);
-    expect(onboardingCompleteSchema.safeParse(zone(21)).success).toBe(false);
-    expect(onboardingCompleteSchema.safeParse(zone(0)).success).toBe(false);
+    expect(parseLaunch(zone(20)).success).toBe(true);
+    expect(parseLaunch(zone(21)).success).toBe(false);
+    expect(parseLaunch(zone(0)).success).toBe(false);
   });
 
-  it('should accept minimal data (all fields optional)', () => {
-    const result = onboardingCompleteSchema.safeParse({
+  it('should accept minimal data (only country and currency)', () => {
+    const result = parseLaunch({
       data: {},
     });
     expect(result.success).toBe(true);
   });
 
   it('B27: stores a 3-digit hex color as #RRGGBB', () => {
-    const result = onboardingCompleteSchema.safeParse({
+    const result = parseLaunch({
       data: { primaryColor: '#c0f', secondaryColor: '#000' },
     });
     expect(result.success).toBe(true);
@@ -132,21 +138,21 @@ describe('onboardingCompleteSchema', () => {
   });
 
   it('should reject invalid hex color', () => {
-    const result = onboardingCompleteSchema.safeParse({
+    const result = parseLaunch({
       data: { primaryColor: 'not-a-color' },
     });
     expect(result.success).toBe(false);
   });
 
   it('should reject tableCount exceeding 500', () => {
-    const result = onboardingCompleteSchema.safeParse({
+    const result = parseLaunch({
       data: { tableCount: 501 },
     });
     expect(result.success).toBe(false);
   });
 
   it('should reject negative tableCount', () => {
-    const result = onboardingCompleteSchema.safeParse({
+    const result = parseLaunch({
       data: { tableCount: -1 },
     });
     expect(result.success).toBe(false);
@@ -154,14 +160,14 @@ describe('onboardingCompleteSchema', () => {
 
   it('should reject more than 50 menu items', () => {
     const items = Array.from({ length: 51 }, (_, i) => ({ name: `Item ${i}`, price: 100 }));
-    const result = onboardingCompleteSchema.safeParse({
+    const result = parseLaunch({
       data: { menuItems: items },
     });
     expect(result.success).toBe(false);
   });
 
   it('should accept empty logoUrl string', () => {
-    const result = onboardingCompleteSchema.safeParse({
+    const result = parseLaunch({
       data: { logoUrl: '' },
     });
     expect(result.success).toBe(true);
@@ -169,16 +175,16 @@ describe('onboardingCompleteSchema', () => {
 
   it('B26: refuse un logo qui n est pas une image de l application', () => {
     for (const logoUrl of ['not-a-url', 'https://evil.example/logo.png', 'javascript:alert(1)']) {
-      const result = onboardingCompleteSchema.safeParse({ data: { logoUrl } });
+      const result = parseLaunch({ data: { logoUrl } });
       expect(result.success).toBe(false);
     }
   });
 
   it('B61: refuse un prix au-dela de la colonne numeric(10,2)', () => {
-    const ok = onboardingCompleteSchema.safeParse({
+    const ok = parseLaunch({
       data: { menuItems: [{ name: 'Plat', price: 99_999_999 }] },
     });
-    const ko = onboardingCompleteSchema.safeParse({
+    const ko = parseLaunch({
       data: { menuItems: [{ name: 'Plat', price: 100_000_000 }] },
     });
     expect(ok.success).toBe(true);
@@ -189,9 +195,9 @@ describe('onboardingCompleteSchema', () => {
     const zone = (prefix: string) => ({
       data: { tableZones: [{ name: 'Salle', prefix, tableCount: 5 }] },
     });
-    expect(onboardingCompleteSchema.safeParse(zone('SAL')).success).toBe(true);
+    expect(parseLaunch(zone('SAL')).success).toBe(true);
     for (const prefix of ['', ' ', 'S L', 'sal']) {
-      expect(onboardingCompleteSchema.safeParse(zone(prefix)).success).toBe(false);
+      expect(parseLaunch(zone(prefix)).success).toBe(false);
     }
   });
 
@@ -214,32 +220,49 @@ describe('devise acceptee a la fin de l onboarding', () => {
   const base = { data: { tenantName: 'Chez Amadou' } };
 
   it.each(['XAF', 'XOF', 'EUR', 'USD'])('accepte %s, que money.ts sait traiter', (devise) => {
-    const r = onboardingCompleteSchema.safeParse({ data: { ...base.data, currency: devise } });
+    const r = parseLaunch({ data: { ...base.data, currency: devise } });
     expect(r.success).toBe(true);
   });
 
   it.each(['GBP', 'MAD', 'TND', 'CAD', 'CHF'])(
     'refuse %s, que money.ts calculerait faux en silence',
     (devise) => {
-      const r = onboardingCompleteSchema.safeParse({ data: { ...base.data, currency: devise } });
+      const r = parseLaunch({ data: { ...base.data, currency: devise } });
       expect(r.success).toBe(false);
     },
   );
 
-  it('reste optionnelle', () => {
-    expect(onboardingCompleteSchema.safeParse(base).success).toBe(true);
+  it.each([undefined, ''])('est obligatoire : %j refuse (la base gardait XAF)', (currency) => {
+    const r = parseLaunch({ data: { ...base.data, currency } });
+    expect(r.success).toBe(false);
+    expect(r.error?.issues.map((i) => i.path.join('.'))).toEqual(['data.currency']);
+  });
+});
+
+describe('pays obligatoire au lancement (2026-12-24)', () => {
+  it.each([undefined, '', '   '])('%j est refuse', (country) => {
+    const r = parseLaunch({ data: { country } });
+    expect(r.error?.issues.map((i) => i.path.join('.'))).toEqual(['data.country']);
+  });
+
+  it('un pays hors liste passe', () => {
+    expect(parseLaunch({ data: { country: 'Mali' } }).success).toBe(true);
+  });
+
+  it('la sauvegarde du brouillon accepte un pays pas encore choisi', () => {
+    expect(onboardingSaveSchema.safeParse({ step: 1, data: { country: '' } }).success).toBe(true);
   });
 });
 
 describe('onboardingCompleteSchema - champs qui etaient perdus (2026-11-08)', () => {
   it('accepte le type "other", propose par l ecran de choix du type', () => {
     // Choisir "Autre" faisait echouer le lancement en "Validation failed".
-    const r = onboardingCompleteSchema.safeParse({ data: { establishmentType: 'other' } });
+    const r = parseLaunch({ data: { establishmentType: 'other' } });
     expect(r.success).toBe(true);
   });
 
   it('garde les details propres au type au lieu de les retirer en silence', () => {
-    const r = onboardingCompleteSchema.safeParse({
+    const r = parseLaunch({
       data: { establishmentType: 'hotel', starRating: 4, hasRestaurant: true, totalCapacity: 80 },
     });
     expect(r.success).toBe(true);
@@ -251,12 +274,12 @@ describe('onboardingCompleteSchema - champs qui etaient perdus (2026-11-08)', ()
   });
 
   it('refuse des details hors bornes (6 etoiles)', () => {
-    const r = onboardingCompleteSchema.safeParse({ data: { starRating: 6 } });
+    const r = parseLaunch({ data: { starRating: 6 } });
     expect(r.success).toBe(false);
   });
 
   it('garde le choix du QR', () => {
-    const r = onboardingCompleteSchema.safeParse({
+    const r = parseLaunch({
       data: { qrTemplate: 'carte', qrStyle: 'branded', qrCta: 'Commandez', qrDescription: 'Wifi' },
     });
     expect(r.success).toBe(true);
@@ -268,7 +291,7 @@ describe('onboardingCompleteSchema - champs qui etaient perdus (2026-11-08)', ()
 
   it('ramene un ancien style clair sur fonce (inverse, sombre) au style classique', () => {
     for (const ancien of ['inverted', 'dark']) {
-      const r = onboardingCompleteSchema.safeParse({ data: { qrStyle: ancien } });
+      const r = parseLaunch({ data: { qrStyle: ancien } });
       expect(r.success).toBe(true);
       if (r.success) expect(r.data.data.qrStyle).toBe('classic');
     }
@@ -276,13 +299,13 @@ describe('onboardingCompleteSchema - champs qui etaient perdus (2026-11-08)', ()
 
   it('accepte un brouillon ancien (modele "elegant") en le ramenant comme l apercu', () => {
     // Le refuser bloquait le tout dernier bouton du parcours.
-    const r = onboardingCompleteSchema.safeParse({ data: { qrTemplate: 'elegant' } });
+    const r = parseLaunch({ data: { qrTemplate: 'elegant' } });
     expect(r.success).toBe(true);
     if (r.success) expect(r.data.data.qrTemplate).toBe('chevalet');
   });
 
   it('ramene un modele ou un style inconnus sur les valeurs par defaut', () => {
-    const r = onboardingCompleteSchema.safeParse({
+    const r = parseLaunch({
       data: { qrTemplate: 'inconnu', qrStyle: 'fluo' },
     });
     expect(r.success).toBe(true);
@@ -293,7 +316,7 @@ describe('onboardingCompleteSchema - champs qui etaient perdus (2026-11-08)', ()
   });
 
   it('refuse toujours un modele qui n est pas une chaine', () => {
-    const r = onboardingCompleteSchema.safeParse({ data: { qrTemplate: 3 } });
+    const r = parseLaunch({ data: { qrTemplate: 3 } });
     expect(r.success).toBe(false);
   });
 });
@@ -330,27 +353,25 @@ describe('onboarding: types et taille d equipe (lot 4 B)', () => {
   ];
 
   it.each(types)('le type %s est accepte au lancement', (type) => {
-    const r = onboardingCompleteSchema.safeParse({
+    const r = parseLaunch({
       data: { ...base, establishmentType: type },
     });
     expect(r.success).toBe(true);
   });
 
   it('temoin negatif: un type inconnu est refuse', () => {
-    expect(
-      onboardingCompleteSchema.safeParse({ data: { establishmentType: 'pizzeria' } }).success,
-    ).toBe(false);
+    expect(parseLaunch({ data: { establishmentType: 'pizzeria' } }).success).toBe(false);
   });
 
   it.each(['1-2', '3-7', '8+'])('teamSize %s est accepte', (size) => {
-    expect(onboardingCompleteSchema.safeParse({ data: { teamSize: size } }).success).toBe(true);
+    expect(parseLaunch({ data: { teamSize: size } }).success).toBe(true);
   });
 
   it('teamSize absent est accepte (question non bloquante)', () => {
-    expect(onboardingCompleteSchema.safeParse({ data: base }).success).toBe(true);
+    expect(parseLaunch({ data: base }).success).toBe(true);
   });
 
   it.each(['10', '3 a 7', 3])('teamSize %s est refuse', (size) => {
-    expect(onboardingCompleteSchema.safeParse({ data: { teamSize: size } }).success).toBe(false);
+    expect(parseLaunch({ data: { teamSize: size } }).success).toBe(false);
   });
 });
