@@ -4,7 +4,7 @@ import { useEffect, useState, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useTenant } from '@/contexts/TenantContext';
-import { useLocale, useTranslations } from 'next-intl';
+import { useLocale, useTimeZone, useTranslations } from 'next-intl';
 import { useDisplayCurrency } from '@/contexts/CurrencyContext';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
@@ -123,6 +123,7 @@ function OrderConfirmedContent() {
   const { slug: tenantSlug, tenantId, tenant } = useTenant();
   const t = useTranslations('tenant');
   const locale = useLocale();
+  const timeZone = useTimeZone();
   const { formatDisplayPrice } = useDisplayCurrency();
   // Order money columns are integer MINOR units; the order base currency is the
   // tenant currency. Convert to major at the mapping boundary so formatDisplayPrice
@@ -474,6 +475,7 @@ function OrderConfirmedContent() {
   const orderedTime = new Date(order.created_at).toLocaleTimeString(locale, {
     hour: '2-digit',
     minute: '2-digit',
+    timeZone,
   });
 
   return (

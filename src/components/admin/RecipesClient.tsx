@@ -25,7 +25,6 @@ import RecipesToolbar from '@/components/admin/recipes/RecipesToolbar';
 import RecipeDishList from '@/components/admin/recipes/RecipeDishList';
 import RecipeEditorPanel from '@/components/admin/recipes/RecipeEditorPanel';
 import {
-  EMPTY_RECIPE_IDS,
   buildScopes,
   ingredientsByScope,
   linesFromRecipes,
@@ -88,7 +87,9 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
     queryFn: async () => {
       const svc = createInventoryService(createClient());
       const { menuItems, recipeItemIds } = await svc.getRecipesOverview(tenantId);
-      return { menuItems: menuItems as MenuItem[], recipeIds: recipeItemIds };
+      // Un tableau, pas un Set: le cache de l'appareil est ecrit en JSON, ou un
+      // Set devient {} (page a 0 fiche des la deuxieme visite, D190).
+      return { menuItems: menuItems as MenuItem[], recipeIds: [...recipeItemIds] };
     },
     enabled: !!tenantId,
     // Une seule reprise: erreur + "Reessayer" plutot qu'un "Chargement..." sans fin.
@@ -98,9 +99,7 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
   const loading = !isMounted || isQueryLoading;
 
   const menuItems = recipeData?.menuItems ?? [];
-  const rawRecipeIds = recipeData?.recipeIds;
-  const itemsWithRecipes: Set<string> =
-    rawRecipeIds instanceof Set ? rawRecipeIds : EMPTY_RECIPE_IDS;
+  const itemsWithRecipes = new Set(recipeData?.recipeIds);
 
   // Guards against out-of-order responses: only the latest load may write state
   // (two quick clicks on different dishes would otherwise show dish A's recipe
@@ -242,7 +241,7 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
 
       queryClient.setQueryData(
         ['recipes-data', tenantId],
-        (prev: { menuItems: MenuItem[]; recipeIds: Set<string> } | undefined) => {
+        (prev: { menuItems: MenuItem[]; recipeIds: string[] } | undefined) => {
           if (!prev) return prev;
           const recipeIds = new Set(prev.recipeIds);
           if (payload.length > 0) {
@@ -250,7 +249,7 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
           } else {
             recipeIds.delete(selectedItemId);
           }
-          return { ...prev, recipeIds };
+          return { ...prev, recipeIds: [...recipeIds] };
         },
       );
 

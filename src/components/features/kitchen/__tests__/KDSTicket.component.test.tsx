@@ -8,6 +8,7 @@ import type { Order, OrderItem } from '@/types/admin.types';
 // --- Mocks ----------------------------------------------
 
 vi.mock('next-intl', () => ({
+  useTimeZone: () => 'Africa/Abidjan',
   useLocale: () => 'fr-FR',
   useTranslations: () => (key: string, values?: Record<string, unknown>) => {
     if (values) {

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useTranslations, useLocale } from 'next-intl';
+import { useTranslations, useLocale, useTimeZone } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Loading03Icon, PlusSignIcon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
@@ -25,6 +25,7 @@ export default function OrderNotesSection({ tenantId, orderId }: OrderNotesSecti
   const t = useTranslations('orderNote');
   const tc = useTranslations('common');
   const locale = useLocale();
+  const timeZone = useTimeZone();
   const { toast } = useToast();
 
   const [note, setNote] = useState('');
@@ -79,7 +80,7 @@ export default function OrderNotesSection({ tenantId, orderId }: OrderNotesSecti
                 <p className="text-[10px] text-app-text-muted mt-0.5">
                   {author ? t('by', { name: author }) : ''}
                   {author ? ' - ' : ''}
-                  {new Date(n.createdAt).toLocaleString(locale)}
+                  {new Date(n.createdAt).toLocaleString(locale, { timeZone })}
                 </p>
               </li>
             );

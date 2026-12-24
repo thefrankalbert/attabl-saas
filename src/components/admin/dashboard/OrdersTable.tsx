@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useTimeZone, useTranslations } from 'next-intl';
 import { ArrowDown01Icon, ArrowUp01Icon, ReceiptTextIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { cn } from '@/lib/utils';
@@ -70,6 +70,7 @@ export function OrdersTable({
   const to = useTranslations('orders');
   const tPdf = useTranslations('pdfExport');
   const tc = useTranslations('common');
+  const timeZone = useTimeZone();
 
   const [tab, setTab] = useState<TabKey>('all');
   const [page, setPage] = useState(0);
@@ -183,7 +184,7 @@ export function OrdersTable({
       o.order_number || o.id.slice(0, 8),
       new Date(o.created_at).toLocaleString(
         locale,
-        pdf ? { dateStyle: 'short', timeStyle: 'short' } : undefined,
+        pdf ? { dateStyle: 'short', timeStyle: 'short', timeZone } : { timeZone },
       ),
       to((STATUS_META[o.status] ?? STATUS_META.pending).labelKey),
       o.payment_status ? t(PAYMENT_META[o.payment_status].labelKey) : '-',
@@ -228,7 +229,11 @@ export function OrdersTable({
         meta: [
           t('ordersPdfMeta', {
             count: lines.length,
-            date: new Date().toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' }),
+            date: new Date().toLocaleString(locale, {
+              dateStyle: 'short',
+              timeStyle: 'short',
+              timeZone,
+            }),
           }),
         ],
         columns: header.map((label, i) => ({ label, align: i >= 4 ? 'right' : 'left' })),

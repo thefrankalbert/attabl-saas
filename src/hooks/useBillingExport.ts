@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useLocale, useTimeZone, useTranslations } from 'next-intl';
 import { logger } from '@/lib/logger';
 import { PAYMENT_META, STATUS_META } from '@/components/admin/dashboard/orders-table.constants';
 import {
@@ -32,6 +32,7 @@ export function useBillingExport() {
   const tAdmin = useTranslations('admin');
   const tSettings = useTranslations('admin.settings');
   const locale = useLocale();
+  const timeZone = useTimeZone();
   const [pending, setPending] = useState<{ kind: BillingExportKind; format: ExportFormat } | null>(
     null,
   );
@@ -76,7 +77,11 @@ export function useBillingExport() {
         {
           title: t(kind === 'orders' ? 'ordersTitle' : 'menuTitle'),
           generatedOn: t('generatedOn', {
-            date: new Date().toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' }),
+            date: new Date().toLocaleString(locale, {
+              dateStyle: 'short',
+              timeStyle: 'short',
+              timeZone,
+            }),
           }),
           count: t('count', { count: data.rows.length }),
           truncated: t(kind === 'orders' ? 'truncatedOrders' : 'truncatedMenu'),
@@ -113,6 +118,7 @@ export function useBillingExport() {
           },
         },
         locale,
+        timeZone,
       );
       doc.save(filename);
       return 'ok';

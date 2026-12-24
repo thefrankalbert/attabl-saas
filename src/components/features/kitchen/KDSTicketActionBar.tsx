@@ -2,7 +2,7 @@
 
 import { HugeiconsIcon } from '@hugeicons/react';
 import { PrinterIcon } from '@hugeicons/core-free-icons';
-import { useTranslations } from 'next-intl';
+import { useTimeZone, useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import type { KitchenOrder, KDSZoneFilter } from '@/types/admin.types';
@@ -31,6 +31,7 @@ export default function KDSTicketActionBar({
 }: KDSTicketActionBarProps) {
   const t = useTranslations('kitchen');
   const tc = useTranslations('common');
+  const timeZone = useTimeZone();
 
   return (
     <div className="flex items-stretch border-t border-app-border">
@@ -54,7 +55,7 @@ export default function KDSTicketActionBar({
         variant="ghost"
         size="icon"
         aria-label={tc('aria.print')}
-        onClick={() => printKitchenTicket(order, { zoneFilter, barDisplayEnabled })}
+        onClick={() => printKitchenTicket(order, { zoneFilter, barDisplayEnabled, timeZone })}
         className="w-11 min-h-[44px] border-l border-app-border bg-app-elevated hover:bg-app-hover rounded-none"
         title={tc('aria.print')}
       >

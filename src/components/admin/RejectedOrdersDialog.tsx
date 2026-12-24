@@ -1,6 +1,6 @@
 'use client';
 
-import { useLocale, useTranslations } from 'next-intl';
+import { useLocale, useTimeZone, useTranslations } from 'next-intl';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -59,7 +59,12 @@ export function RejectedOrdersDialog({ open, onOpenChange, entries, onDone }: Pr
   const tc = useTranslations('common');
   const tm = useTranslations('admin.settings.paymentMethod');
   const locale = useLocale();
-  const time = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' });
+  const timeZone = useTimeZone();
+  const time = new Intl.DateTimeFormat(locale, {
+    dateStyle: 'short',
+    timeStyle: 'short',
+    timeZone,
+  });
 
   // Seules les ventes et les paiements se ressaisissent. Un statut ou un serveur de table
   // d'il y a plusieurs heures se verifie a l'ecran : une ligne suffit.

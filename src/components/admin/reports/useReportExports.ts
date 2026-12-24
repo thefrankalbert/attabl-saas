@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useTimeZone, useTranslations } from 'next-intl';
 import { format } from 'date-fns';
 import { useToast } from '@/components/ui/use-toast';
 import { logger } from '@/lib/logger';
@@ -58,6 +58,9 @@ export function useReportExports({
   const t = useTranslations('reports');
   const tPdf = useTranslations('pdfExport');
   const { toast } = useToast();
+  const timeZone = useTimeZone();
+  const generatedOn = () =>
+    new Date().toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short', timeZone });
   const [exporting, setExporting] = useState(false);
   const [exportingCsv, setExportingCsv] = useState(false);
 
@@ -91,7 +94,7 @@ export function useReportExports({
       doc.setTextColor(...MUTED);
       doc.text(t('periodLabel', { period: periodDisplayLabel }), M, y);
       y += 5;
-      doc.text(t('generatedOn', { date: format(new Date(), 'dd/MM/yyyy HH:mm') }), M, y);
+      doc.text(t('generatedOn', { date: generatedOn() }), M, y);
       y += 6;
       doc.setDrawColor(...LINE);
       doc.setLineWidth(0.3);
@@ -213,7 +216,7 @@ export function useReportExports({
       const toMajor = (minor: number) => fromMinorUnits(minor, currency);
       const rows: string[] = [];
       rows.push(`${t('activityReport')} - ${periodDisplayLabel}`);
-      rows.push(`${t('generatedOn', { date: format(new Date(), 'dd/MM/yyyy HH:mm') })}`);
+      rows.push(`${t('generatedOn', { date: generatedOn() })}`);
       rows.push('');
       if (withMoney) {
         rows.push(`${t('revenueLabel')},${t('orders')},${t('averageBasket')},${t('tipsLabel')}`);

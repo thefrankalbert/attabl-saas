@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import type { TurnstileInstance } from '@marsidev/react-turnstile';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Eye, EyeOff } from '@/lib/icons';
-import { useLocale, useTranslations } from 'next-intl';
+import { useLocale, useTimeZone, useTranslations } from 'next-intl';
 import { usePathname } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -55,6 +55,7 @@ export function ScreenLock({
 }: ScreenLockProps) {
   const t = useTranslations('screenLock');
   const locale = useLocale();
+  const timeZone = useTimeZone();
   const now = useClock(isLocked);
   const pathname = usePathname();
   const [password, setPassword] = useState('');
@@ -180,10 +181,17 @@ export function ScreenLock({
     return `${m}:${s.toString().padStart(2, '0')}`;
   };
 
-  const clock = now ? now.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) : '';
+  const clock = now
+    ? now.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', timeZone })
+    : '';
   const date = now
     ? capitalizeFirst(
-        now.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' }),
+        now.toLocaleDateString(locale, {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          timeZone,
+        }),
       )
     : '';
 
