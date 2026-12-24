@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useLocale } from 'next-intl';
+import { startPhotoReveal } from './motion/photo-reveal';
 import { startRevealMotion } from './motion/reveal-motion';
 
 /** Mouvement des sections sous la scene. Les textes restent rendus cote serveur. */
@@ -11,7 +12,14 @@ export function HomeMotion({ children }: { children: ReactNode }) {
   const locale = useLocale();
 
   useEffect(() => {
-    if (rootRef.current) return startRevealMotion(rootRef.current);
+    const root = rootRef.current;
+    if (!root) return;
+    const stopReveal = startRevealMotion(root);
+    const stopPhotos = startPhotoReveal(root);
+    return () => {
+      stopReveal();
+      stopPhotos();
+    };
   }, [locale]);
 
   return <div ref={rootRef}>{children}</div>;
