@@ -148,8 +148,13 @@ export async function replayOrderEntry(
 
   const verdict = classifyStatus(response.status, entry.endpoint);
   if (verdict === 'success') {
+    const body = await readJson(response);
+    // Un portail wifi repond 200 avec sa propre page : rien n'est enregistre, l'entree reste.
+    if (body.success !== true) {
+      return { kind: 'retry', reason: 'not_confirmed', countsAsAttempt: false };
+    }
     if (entry.endpoint !== POS_ORDER_ENDPOINT) return { kind: 'success' };
-    return { kind: 'success', notice: saleNotice(await readJson(response)) };
+    return { kind: 'success', notice: saleNotice(body) };
   }
   if (verdict === 'retry' && (response.status === 401 || response.status === 403)) {
     const refusal = await readJson(response);

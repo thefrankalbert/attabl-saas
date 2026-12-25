@@ -66,17 +66,17 @@ async function readBookedGap(
   tenantId: string,
   clientRequestId: string | null,
   collected: number,
-): Promise<Pick<PosPaymentResult, 'excess' | 'overbooked'>> {
-  if (!clientRequestId) return {};
+): Promise<Pick<PosPaymentResult, 'excess' | 'overbooked'> | null> {
+  if (!clientRequestId) return null;
   const { data, error } = await supabase
     .from('payments')
     .select('amount')
     .eq('tenant_id', tenantId)
     .eq('client_request_id', clientRequestId)
     .maybeSingle();
-  if (error || !data) {
+  if (error || data?.amount == null) {
     logger.error('POS order: booked amount unreadable', error, { clientRequestId });
-    return {};
+    return null;
   }
   const gap = collected - Number(data.amount);
   return gap > 0 ? { excess: gap } : gap < 0 ? { overbooked: -gap } : {};
@@ -164,7 +164,7 @@ export async function applyPosPayment(
       const settled = await readSettledOrder(supabase, orderId, tenantId, paymentMethod);
       if (settled?.outcome === 'paid' && collected !== null) {
         const gap = await readBookedGap(supabase, tenantId, clientRequestId, collected);
-        return { ...settled, ...gap };
+        return gap ? { ...settled, ...gap } : { outcome: 'failed' };
       }
       if (settled) return settled;
     }

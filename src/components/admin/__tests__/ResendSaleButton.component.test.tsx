@@ -9,10 +9,11 @@ import { canResend } from '@/lib/offline/resend-sale';
 
 const h = vi.hoisted(() => ({
   clearRejected: vi.fn(async () => {}),
+  updateRejected: vi.fn(async () => {}),
   toast: { success: vi.fn(), warning: vi.fn() },
 }));
 vi.mock('@/lib/offline/outbox-idb', () => ({
-  getOrderOutbox: () => ({ clearRejected: h.clearRejected }),
+  getOrderOutbox: () => ({ clearRejected: h.clearRejected, updateRejected: h.updateRejected }),
 }));
 vi.mock('sonner', () => ({ toast: h.toast }));
 
@@ -74,7 +75,7 @@ describe('renvoyer une vente non envoyee', () => {
     });
     expect(fetchMock.mock.calls[0][1].referrer).toBe('/sites/blutable/');
     await waitFor(() => expect(h.clearRejected).toHaveBeenCalledWith(['k1']));
-    expect(h.toast.success).toHaveBeenCalledWith('Vente envoyée CMD-1', expect.anything());
+    expect(h.toast.success).toHaveBeenCalledWith('Vente envoyée CMD-1', undefined);
   });
 
   it('pas encore servie : la case decochee part au serveur', async () => {
@@ -82,13 +83,19 @@ describe('renvoyer une vente non envoyee', () => {
     expect((await send(true)).deferred.served).toBe(false);
   });
 
-  it('prix monte : le reste a encaisser est dit et le message reste', async () => {
+  it('prix monte : le reste a encaisser est dit et reste dans la liste', async () => {
     answer(200, { success: true, paid: false, due: 500 });
     await send();
     await waitFor(() => expect(h.toast.warning).toHaveBeenCalled());
     const [, options] = h.toast.warning.mock.calls[0];
     expect(options.description).toMatch(/il reste 500 FCFA à encaisser/);
-    expect(options.duration).toBe(Infinity);
+    // L'ecart reste dans la liste, meme apres un rechargement.
+    await waitFor(() =>
+      expect(h.updateRejected).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'k1', notice: expect.objectContaining({ due: 500 }) }),
+      ),
+    );
+    expect(h.clearRejected).not.toHaveBeenCalled();
   });
 
   it('prix baisse : le trop-percu est dit', async () => {
@@ -105,7 +112,7 @@ describe('renvoyer une vente non envoyee', () => {
     await waitFor(() =>
       expect(h.toast.success).toHaveBeenCalledWith(
         "Vente déjà enregistrée, rien n'a été ajouté",
-        expect.anything(),
+        undefined,
       ),
     );
   });

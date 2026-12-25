@@ -122,6 +122,7 @@ describe('ventes hors ligne refusees', () => {
     expect(dialog.getByText(/Vente envoyée CMD-9/)).toBeInTheDocument();
     expect(dialog.getAllByRole('button', { name: /^Renvoyer/ })).toHaveLength(1);
     expect(dialog.getByText(/un paiement seul ne se renvoie pas/)).toBeInTheDocument();
+    expect(dialog.getAllByRole('button', { name: /^Vu : / })).toHaveLength(1);
     // La vente deja envoyee ne se perd pas : seule l'autre compte dans la somme effacee.
     fireEvent.click(dialog.getByRole('button', { name: 'Vider la liste' }));
     expect(await screen.findByText(/au moins 5\s000 FCFA/)).toBeInTheDocument();

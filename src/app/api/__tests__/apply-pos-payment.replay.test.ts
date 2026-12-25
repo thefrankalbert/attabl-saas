@@ -56,7 +56,7 @@ describe('vente rejouee avec un autre moyen (reponse perdue)', () => {
 });
 
 describe('vente envoyee plus tard : jamais plus que l argent recu', () => {
-  const send = async (answers: unknown[], collected: number | null, booked = 0) => {
+  const send = async (answers: unknown[], collected: number | null, booked: number | null = 0) => {
     const rpc = vi.fn();
     answers.forEach((answer) => rpc.mockResolvedValueOnce(answer));
     const chain = {
@@ -140,5 +140,10 @@ describe('vente envoyee plus tard : jamais plus que l argent recu', () => {
   it('premier envoi inscrit au prix du jour : la caisse dit ce qui depasse l argent recu', async () => {
     const { result } = await send([REPLAYED], 5000, 5500);
     expect(result).toEqual({ outcome: 'paid', overbooked: 500 });
+  });
+
+  it('somme inscrite illisible : ne dit pas que tout est regle', async () => {
+    const { result } = await send([REPLAYED], 5000, null);
+    expect(result).toEqual({ outcome: 'failed' });
   });
 });

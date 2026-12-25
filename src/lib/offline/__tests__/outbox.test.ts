@@ -756,6 +756,13 @@ describe('vente envoyee en arriere-plan', () => {
     expect(store.rejected[0].notice).toMatchObject({ unpaid: true });
   });
 
+  it('portail wifi qui repond 200 sans rien enregistrer : la vente reste en file', async () => {
+    const { result, store, left } = await drainWith({ page: 'Bienvenue' });
+    expect(left).toBe(1);
+    expect(result.succeeded).toBe(0);
+    expect(store.rejected).toHaveLength(0);
+  });
+
   it('temoin : tout est regle, rien a verifier', async () => {
     const { store, left } = await drainWith({ success: true, paid: true });
     expect(left).toBe(0);

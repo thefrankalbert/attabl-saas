@@ -30,8 +30,8 @@ export default function SecurityAccountSection() {
   const [sendingLink, setSendingLink] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  // La liste a verifier a ete annoncee : le prochain essai passe (elle reste ici).
-  const [listSeen, setListSeen] = useState(false);
+  // Operations a verifier deja annoncees : le prochain essai passe, sauf s'il y en a de nouvelles.
+  const [lostSeen, setLostSeen] = useState(0);
 
   const sendPasswordLink = async () => {
     setSendingLink(true);
@@ -65,10 +65,10 @@ export default function SecurityAccountSection() {
     setSigningOut(true);
     try {
       const { blocked, pending, lost } = await prepareLogoutInBrowser({ force: false });
-      if (blocked && pending === 0 && listSeen) {
+      if (blocked && pending === 0 && lost <= lostSeen) {
         await prepareLogoutInBrowser({ force: true });
       } else if (blocked) {
-        setListSeen(pending === 0);
+        setLostSeen(pending === 0 ? lost : 0);
         setConfirmOpen(false);
         toast({
           title: pending > 0 ? t('signOutBlocked') : t('signOutListLeft', { count: lost }),

@@ -42,7 +42,7 @@ describe('le restaurant suit le geste hors ligne', () => {
 
     // Le service worker rejoue depuis une autre page, ou sans page.
     window.history.replaceState({}, '', '/sites/autre/admin');
-    const f = answer(200, {});
+    const f = answer(200, { success: true });
     await outbox.drain((e) => replayOrderEntry(e, asFetch(f)));
     expect(f).toHaveBeenCalledWith(
       '/api/orders/pos',
@@ -55,7 +55,7 @@ describe('le restaurant suit le geste hors ligne', () => {
     window.history.replaceState({}, '', '/admin/pos');
     const { rows, outbox } = memoryOutbox();
     await sell(outbox, vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
-    const f = answer(200, {});
+    const f = answer(200, { success: true });
     await outbox.drain((e) => replayOrderEntry(e, asFetch(f)));
     expect((f.mock.calls[0] as unknown[])[1]).not.toHaveProperty('referrer');
     expect(rows.size).toBe(0);

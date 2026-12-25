@@ -65,17 +65,26 @@ export function ResendSaleButton({ entry, title }: Props) {
       return;
     }
 
-    // Le message reste jusqu'a ce que le caissier le ferme : il dit quoi faire de l'argent.
-    const warning = result.notice ? noticeText(result.notice, entry) : null;
+    const { notice } = result;
+    const warning = notice && noticeText(notice, entry);
     const show = warning ? toast.warning : toast.success;
     show(
       [t(result.already ? 'resendAlready' : 'resendDone'), result.orderNumber]
         .filter(Boolean)
         .join(' '),
-      { description: warning ?? undefined, duration: Infinity, closeButton: true },
+      warning ? { description: warning } : undefined,
     );
     try {
-      await getOrderOutbox()?.clearRejected([entry.id]);
+      // Un ecart reste dans la liste jusqu'a "Vu" : il dit quoi faire de l'argent.
+      const outbox = getOrderOutbox();
+      if (notice) {
+        await outbox?.updateRejected({
+          ...entry,
+          notice: { ...notice, orderNumber: result.orderNumber },
+        });
+      } else {
+        await outbox?.clearRejected([entry.id]);
+      }
     } catch (err) {
       // Elle reste affichee : la renvoyer n'ajoute rien, le serveur la reconnait.
       logger.error('Resent sale could not leave the list', { err });

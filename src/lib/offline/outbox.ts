@@ -103,6 +103,8 @@ export interface OutboxStore {
   listRejected?(): Promise<OutboxEntry[]>;
   /** Efface les seules entrees citees : le service worker peut en avoir ajoute depuis. */
   clearRejected?(ids: string[]): Promise<void>;
+  /** Remplace une entree deja dans le journal. */
+  updateRejected?(entry: OutboxEntry): Promise<void>;
   /**
    * OFF-09. Reserve une entree pour rejeu, en UNE transaction.
    *
@@ -515,6 +517,11 @@ export function createOutbox(store: OutboxStore) {
     /** Vide le journal une fois que l'operateur a pris connaissance des pertes. */
     async clearRejected(ids: string[]): Promise<void> {
       await store.clearRejected?.(ids);
+    },
+
+    /** Vente renvoyee avec un ecart : elle reste a lire, elle ne se renvoie plus. */
+    async updateRejected(entry: OutboxEntry): Promise<void> {
+      await store.updateRejected?.(entry);
     },
   };
 }

@@ -116,6 +116,7 @@ export function ScreenLock({
 
       if (response.ok) {
         setPassword('');
+        setListSeen(false);
         onUnlock();
       } else {
         const data = (await response.json().catch(() => ({}))) as {

@@ -21,7 +21,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { logger } from '@/lib/logger';
 import type { OutboxEntry } from '@/lib/offline/outbox';
+import { getOrderOutbox } from '@/lib/offline/outbox-idb';
+import { OUTBOX_CHANGED_EVENT } from '@/lib/offline/submit-order';
 import { canResend } from '@/lib/offline/resend-sale';
 import { formatCurrencyMinor } from '@/lib/utils/money';
 import { ResendSaleButton } from '@/components/admin/ResendSaleButton';
@@ -76,6 +79,16 @@ export function RejectedOrdersDialog({ open, onOpenChange, entries, onDone }: Pr
   const unsent = sales.filter(({ entry }) => !entry.notice);
   const total = unsent.reduce((sum, { entry }) => sum + (entry.detail?.amountMinor ?? 0), 0);
   const partialTotal = unsent.some(({ entry }) => entry.detail?.amountMinor === undefined);
+
+  // Vente deja envoyee : la retirer n'efface aucune vente, pas de confirmation.
+  const markSeen = async (id: string) => {
+    try {
+      await getOrderOutbox()?.clearRejected([id]);
+    } catch (err) {
+      logger.error('Read sale notice could not leave the list', { err });
+    }
+    window.dispatchEvent(new Event(OUTBOX_CHANGED_EVENT));
+  };
 
   const describe = ({ entry, body }: { entry: OutboxEntry; body: QueuedBody }) => {
     const place = body.table_number
@@ -132,9 +145,20 @@ export function RejectedOrdersDialog({ open, onOpenChange, entries, onDone }: Pr
                   {time.format(entry.createdAt)} - {reason}
                 </p>
                 {entry.notice && (
-                  <p className="break-words font-medium text-status-error">
-                    {noticeText(entry.notice, entry)}
-                  </p>
+                  <>
+                    <p className="break-words font-medium text-status-error">
+                      {noticeText(entry.notice, entry)}
+                    </p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-[44px]"
+                      aria-label={t('seenLabel', { title })}
+                      onClick={() => void markSeen(entry.id)}
+                    >
+                      {t('seen')}
+                    </Button>
+                  </>
                 )}
                 {canResend(entry) ? (
                   <ResendSaleButton entry={entry} title={title} />

@@ -206,7 +206,10 @@ export async function submitOrder({
   }
   const verdict = classifyStatus(response.status, endpoint);
   if (verdict === 'success') {
-    return { status: 'sent', data: await readJson(response) };
+    const data = await readJson(response);
+    // Un portail wifi repond 200 avec sa propre page : rien n'est enregistre.
+    if (data.success !== true) return queue('not_confirmed');
+    return { status: 'sent', data };
   }
   if (verdict === 'permanent') {
     const errBody = await readJson(response);
