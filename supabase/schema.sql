@@ -606,6 +606,26 @@ $$;
 ALTER FUNCTION "private"."egal_temps_constant"("a" "bytea", "b" "bytea") OWNER TO "postgres";
 
 --
+-- Name: especes_hors_service("uuid", timestamp with time zone); Type: FUNCTION; Schema: private; Owner: postgres
+--
+
+CREATE FUNCTION "private"."especes_hors_service"("p_tenant" "uuid", "p_ouverte" timestamp with time zone) RETURNS TABLE("montant" bigint, "depuis" timestamp with time zone)
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  SELECT private.especes_nettes(p_tenant, v.opened_at, greatest(p_ouverte, v.counted_at))
+           - (v.expected_amount - v.opening_float),
+         v.counted_at
+    FROM public.cash_sessions v
+   WHERE v.tenant_id = p_tenant AND v.status = 'closed' AND v.opened_at < p_ouverte
+   ORDER BY v.opened_at DESC
+   LIMIT 1;
+$$;
+
+
+ALTER FUNCTION "private"."especes_hors_service"("p_tenant" "uuid", "p_ouverte" timestamp with time zone) OWNER TO "postgres";
+
+--
 -- Name: especes_nettes("uuid", timestamp with time zone, timestamp with time zone); Type: FUNCTION; Schema: private; Owner: postgres
 --
 
@@ -619,7 +639,7 @@ CREATE FUNCTION "private"."especes_nettes"("p_tenant" "uuid", "p_depuis" timesta
    WHERE p.tenant_id = p_tenant
      AND p.method = 'cash'
      AND p.created_at >= p_depuis
-     AND (p_jusqu IS NULL OR p.created_at < p_jusqu);
+     AND p.created_at < coalesce(p_jusqu, 'infinity'::timestamptz);
 $$;
 
 
@@ -2024,14 +2044,19 @@ CREATE FUNCTION "public"."apercu_caisse"("p_session" "uuid") RETURNS "jsonb"
 DECLARE
   v_s public.cash_sessions%ROWTYPE;
   v_attendu bigint;
+  v_hors bigint;
+  v_hors_depuis timestamptz;
 BEGIN
   SELECT * INTO v_s FROM public.cash_sessions s WHERE s.id = p_session;
   IF NOT FOUND OR NOT public.has_tenant_write_permission(v_s.tenant_id, 'cash.close') THEN
     RAISE EXCEPTION 'Apercu reserve au gerant' USING ERRCODE = '42501';
   END IF;
+  SELECT h.montant, h.depuis INTO v_hors, v_hors_depuis
+    FROM private.especes_hors_service(v_s.tenant_id, v_s.opened_at) h;
   IF v_s.status = 'closed' THEN
     RETURN jsonb_build_object('attendu', v_s.expected_amount, 'compte', v_s.counted_amount,
-                              'ecart', v_s.variance, 'especes_apres_comptage', 0);
+                              'ecart', v_s.variance, 'especes_apres_comptage', 0,
+                              'hors_service', coalesce(v_hors, 0), 'hors_service_depuis', v_hors_depuis);
   END IF;
   v_attendu := v_s.opening_float
                + private.especes_nettes(v_s.tenant_id, v_s.opened_at, coalesce(v_s.counted_at, now()));
@@ -2041,7 +2066,9 @@ BEGIN
     'ecart', CASE WHEN v_s.counted_amount IS NOT NULL THEN v_s.counted_amount - v_attendu END,
     'especes_apres_comptage',
       CASE WHEN v_s.counted_at IS NULL THEN 0
-           ELSE private.especes_nettes(v_s.tenant_id, v_s.counted_at, NULL) END);
+           ELSE private.especes_nettes(v_s.tenant_id, v_s.counted_at, NULL) END,
+    'hors_service', coalesce(v_hors, 0),
+    'hors_service_depuis', v_hors_depuis);
 END;
 $$;
 
@@ -10039,7 +10066,7 @@ ALTER FUNCTION "public"."save_stock_count_lines"("p_tenant_id" "uuid", "p_count_
 -- Name: sessions_caisse("uuid", integer); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
-CREATE FUNCTION "public"."sessions_caisse"("p_tenant" "uuid", "p_limite" integer DEFAULT 30) RETURNS TABLE("id" "uuid", "status" "text", "opened_at" timestamp with time zone, "opened_by_nom" "text", "opening_float" bigint, "counted_at" timestamp with time zone, "counted_by_nom" "text", "counted_amount" bigint, "closed_at" timestamp with time zone, "closed_by_nom" "text", "expected_amount" bigint, "variance" bigint, "close_note" "text")
+CREATE FUNCTION "public"."sessions_caisse"("p_tenant" "uuid", "p_limite" integer DEFAULT 30) RETURNS TABLE("id" "uuid", "status" "text", "opened_at" timestamp with time zone, "opened_by_nom" "text", "opening_float" bigint, "counted_at" timestamp with time zone, "counted_by_nom" "text", "counted_amount" bigint, "closed_at" timestamp with time zone, "closed_by_nom" "text", "expected_amount" bigint, "variance" bigint, "close_note" "text", "hors_service" bigint, "hors_service_depuis" timestamp with time zone)
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
@@ -10050,11 +10077,15 @@ BEGIN
   RETURN QUERY
   SELECT s.id, s.status, s.opened_at, private.nom_membre(s.opened_by), s.opening_float,
          s.counted_at, private.nom_membre(s.counted_by), s.counted_amount,
-         s.closed_at, private.nom_membre(s.closed_by), s.expected_amount, s.variance, s.close_note
-    FROM public.cash_sessions s
-   WHERE s.tenant_id = p_tenant
-   ORDER BY s.opened_at DESC
-   LIMIT least(greatest(coalesce(p_limite, 30), 1), 100);
+         s.closed_at, private.nom_membre(s.closed_by), s.expected_amount, s.variance, s.close_note,
+         coalesce(h.montant, 0), h.depuis
+    FROM (SELECT c.*
+            FROM public.cash_sessions c
+           WHERE c.tenant_id = p_tenant
+           ORDER BY c.opened_at DESC
+           LIMIT least(greatest(coalesce(p_limite, 30), 1), 100)) s
+    LEFT JOIN LATERAL private.especes_hors_service(s.tenant_id, s.opened_at) h ON true
+   ORDER BY s.opened_at DESC;
 END;
 $$;
 
@@ -18941,6 +18972,13 @@ GRANT ALL ON FUNCTION "private"."droits_valides"("p" "jsonb") TO "service_role";
 --
 
 REVOKE ALL ON FUNCTION "private"."egal_temps_constant"("a" "bytea", "b" "bytea") FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION "especes_hors_service"("p_tenant" "uuid", "p_ouverte" timestamp with time zone); Type: ACL; Schema: private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "private"."especes_hors_service"("p_tenant" "uuid", "p_ouverte" timestamp with time zone) FROM PUBLIC;
 
 
 --

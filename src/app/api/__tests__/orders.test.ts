@@ -991,6 +991,21 @@ describe('POST /api/orders', () => {
 
     expect(status).toBe(400);
     expect(body.error).toBe('Certains articles ne sont plus valides');
+    // Le convive lit QUEL article corriger.
+    expect(body.details).toEqual(['Article "Ghost Item" non trouvé']);
+  });
+
+  it('erreur interne: le detail brut de la base ne sort jamais', async () => {
+    mockValidateOrderItems.mockRejectedValue(
+      new ServiceError('Erreur interne', 'INTERNAL', { message: 'relation secrete' }),
+    );
+
+    const { POST } = await import('@/app/api/orders/route');
+    const { status, body } = await parseResponse(await POST(createMockRequest(validOrderBody())));
+
+    expect(status).toBe(500);
+    expect(body).not.toHaveProperty('details');
+    expect(JSON.stringify(body)).not.toContain('relation secrete');
   });
 });
 

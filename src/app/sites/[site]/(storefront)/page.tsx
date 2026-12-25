@@ -34,7 +34,7 @@ import { Photo } from '@/components/tenant/client/Photo';
 import { sanitizeTypography } from '@/lib/utils/sanitize-typography';
 import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 import { storefrontMenuMetadata } from '@/lib/storefront-page-metadata';
-import { isIndexableSite, siteCanonical } from '@/lib/seo';
+import { isIndexableSite, postalAddressLd, siteCanonical } from '@/lib/seo';
 import { JsonLd } from '@/components/shared/JsonLd';
 
 export const revalidate = 30;
@@ -294,12 +294,7 @@ export default async function HomePage({
               hasMenu: siteCanonical(tenant.slug, '/menu'),
               image: tenant.logo_url || undefined,
               telephone: tenant.phone || undefined,
-              address: {
-                '@type': 'PostalAddress',
-                streetAddress: tenant.address || undefined,
-                addressLocality: tenant.city || undefined,
-                addressCountry: tenant.country || undefined,
-              },
+              address: postalAddressLd(tenant),
             }}
           />
         )}
