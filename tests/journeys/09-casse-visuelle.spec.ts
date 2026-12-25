@@ -280,13 +280,18 @@ test.describe('09 - Aucun ecran casse', () => {
         // La colonne de la commande ne doit plus etre ecrasee (70 px constates a 1024).
         const colonne = await page.getByTestId('order-items-card').evaluate((el) => el.clientWidth);
         expect.soft(colonne, `${width}px: colonne de la commande`).toBeGreaterThan(200);
-        const offrir = page.getByRole('button', { name: /Offrir la commande/ }).first();
-        expect.soft(await controleAtteignable(offrir), `${width}px: Offrir`).toBeNull();
         // Le selecteur Especes / Carte DOIT etre la (moyens par defaut: les deux).
+        // Le bloc de paiement arrive apres le montant: on l'attend, puis on remesure
+        // pendant 5 s au plus, le temps que la page se pose. L'exigence reste la meme.
         const carte = page.getByRole('radio', { name: /Carte/ }).first();
-        await expect.soft(carte, `${width}px: choix Carte present`).toHaveCount(1);
+        await expect
+          .soft(carte, `${width}px: choix Carte present`)
+          .toHaveCount(1, { timeout: 30_000 });
+        const offrir = page.getByRole('button', { name: /Offrir la commande/ }).first();
+        const mesurer = expect.configure({ soft: true });
+        await mesurer.poll(() => controleAtteignable(offrir), `${width}px: Offrir`).toBeNull();
         if ((await carte.count()) > 0) {
-          expect.soft(await controleAtteignable(carte), `${width}px: Carte`).toBeNull();
+          await mesurer.poll(() => controleAtteignable(carte), `${width}px: Carte`).toBeNull();
         }
       });
     }
