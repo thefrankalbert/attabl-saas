@@ -44,6 +44,18 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+describe('StockReportClient: cartes telephone', () => {
+  it('carte du total: le libelle en titre et la seule ligne Valeur', () => {
+    renderClient();
+    const card = screen.getByTestId('report-cards').lastElementChild as HTMLElement;
+    expect(card.querySelector('p')?.textContent).toBe(messages.reports.total);
+    expect([...card.querySelectorAll('dt')].map((dt) => dt.textContent)).toEqual([
+      messages.reports.colValue,
+    ]);
+    expect(card.querySelector('dd')?.textContent?.replace(/\s/g, '')).toContain('12000');
+  });
+});
+
 describe('StockReportClient: export', () => {
   it('PDF principal: le tableau affiche part tel quel en PDF, restaurant et sens choisi compris', async () => {
     pdf.build.mockResolvedValue({ save: pdf.save });

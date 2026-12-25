@@ -46,7 +46,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL('https://attabl.com'),
   applicationName: 'ATTABL',
-  title: 'Attabl - Menu digital & gestion pour la restauration',
+  title: 'ATTABL - Menu digital & gestion pour la restauration',
   description:
     "Caisse, commandes, menu QR et stock pour les restaurants, hôtels et fast-foods d'Afrique francophone. Tout se suit en temps réel.",
   manifest: '/manifest.json',

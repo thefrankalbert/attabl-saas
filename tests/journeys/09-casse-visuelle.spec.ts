@@ -395,19 +395,34 @@ test.describe('09 - Aucun ecran casse', () => {
       await avec(contexteConnecte(browser, width), async (ctx) => {
         const page = await ctx.newPage();
         await page.goto(`${ADMIN}/inventory/reports`, { waitUntil: 'domcontentloaded' });
-        await page.locator('#report-sheet td').first().waitFor({ timeout: 60_000 });
+        // Sous 768 px la feuille est masquee: les montants sont dans les cartes.
+        const cartes = width < 768;
+        const montants = cartes ? '[data-testid="report-cards"] dd' : '#report-sheet td.text-right';
+        await page
+          .locator(cartes ? montants : '#report-sheet td')
+          .first()
+          .waitFor({ timeout: 60_000 });
         await attendreChargement(page);
-        const casses = await page.evaluate(() =>
-          [...document.querySelectorAll('#report-sheet td.text-right')]
-            .filter((td) => {
-              const range = document.createRange();
-              range.selectNodeContents(td);
-              const lignes = new Set([...range.getClientRects()].map((r) => Math.round(r.top)));
-              return lignes.size > 1;
-            })
-            .map((td) => (td.textContent ?? '').trim()),
-        );
-        expect.soft(casses, `${width}px: montants sur 2 lignes ou plus`).toEqual([]);
+        const vue = await page.evaluate((selecteur) => {
+          const chiffre = (el: Element) => /^-?\d/.test((el.textContent ?? '').trim());
+          // Dans les cartes, les dd portent aussi du texte (categorie, statut).
+          const cellules = [...document.querySelectorAll(selecteur)].filter(
+            (el) => selecteur.startsWith('#') || chiffre(el),
+          );
+          return {
+            mesures: cellules.filter((el) => chiffre(el) && el.getClientRects().length > 0).length,
+            casses: cellules
+              .filter((td) => {
+                const range = document.createRange();
+                range.selectNodeContents(td);
+                const lignes = new Set([...range.getClientRects()].map((r) => Math.round(r.top)));
+                return lignes.size > 1;
+              })
+              .map((td) => (td.textContent ?? '').trim()),
+          };
+        }, montants);
+        expect.soft(vue.mesures, `${width}px: montants mesures`).toBeGreaterThan(0);
+        expect.soft(vue.casses, `${width}px: montants sur 2 lignes ou plus`).toEqual([]);
       });
     }
   });

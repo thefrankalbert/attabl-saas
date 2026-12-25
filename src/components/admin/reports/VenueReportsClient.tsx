@@ -101,7 +101,7 @@ export default function VenueReportsClient({
   ];
 
   return (
-    <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
+    <div data-page-libre className="flex flex-1 flex-col">
       <div className="shrink-0 space-y-4">
         <AdminPageHeader
           title={tv('title')}
@@ -132,7 +132,7 @@ export default function VenueReportsClient({
         </div>
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide mt-4">
+      <div className="mt-4">
         <div className="space-y-4">
           {rows.length === 0 ? (
             <AdminEmptyState

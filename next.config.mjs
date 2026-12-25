@@ -195,6 +195,9 @@ const nextConfig = {
       { source: '/quick-service', destination: '/solutions#ind-qsr', permanent: true },
       { source: '/fast-food', destination: '/solutions#ind-qsr', permanent: true },
       { source: '/bars-cafes', destination: '/solutions#ind-bar', permanent: true },
+      // Adresses francaises naturelles (audit SEO du 2026-12-25, constat B3).
+      { source: '/tarifs', destination: '/pricing', permanent: true },
+      { source: '/fonctionnalites', destination: '/features', permanent: true },
     ];
   },
   // Rewrites are handled by middleware.ts for better control

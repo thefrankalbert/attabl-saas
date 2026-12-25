@@ -79,9 +79,9 @@ describe('feuille de style du site public', () => {
 
   it('chaque dossier de page est lu par la feuille publique ou charge la feuille de l application', () => {
     // Une nouvelle route (ex: /unsubscribe) hors de la liste @source et sans
-    // app.css s'afficherait sans ses classes. api, actions et fonts ne rendent
+    // app.css s'afficherait sans ses classes. api, actions, fonts et llms.txt ne rendent
     // pas de page.
-    const sansPage = new Set(['__tests__', 'api', 'actions', 'fonts']);
+    const sansPage = new Set(['__tests__', 'api', 'actions', 'fonts', 'llms.txt']);
     const orphelins = readdirSync(APP).filter((name) => {
       const dir = path.join(APP, name);
       if (sansPage.has(name) || !statSync(dir).isDirectory() || inZone(dir)) return false;

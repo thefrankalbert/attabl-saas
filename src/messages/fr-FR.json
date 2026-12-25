@@ -422,7 +422,7 @@
   },
   "marketing": {
     "pricing": {
-      "metaTitle": "Tarifs simples pour la restauration",
+      "metaTitle": "Tarifs logiciel de caisse restaurant FCFA",
       "metaDescription": "Des prix clairs hors taxes pour chaque établissement. Starter, Pro, Business ou Enterprise. Essai gratuit 14 jours avec toutes les fonctionnalités.",
       "hero": {
         "title": "Un prix clair. Pas de surprise",
@@ -794,8 +794,8 @@
       "cookieCc": "attabl-admin-theme : retient le thème clair ou sombre du tableau de bord et de la page de vos établissements, un an. attabl-sidebar-collapsed : retient si le menu latéral est replié, un an. L'ancien cookie attabl-cc-theme n'est plus utilisé et il est effacé à votre prochaine visite de la page de vos établissements."
     },
     "features": {
-      "metaTitle": "Fonctionnalités",
-      "metaDescription": "Menu, caisse, cuisine, stock, rapports, équipe : tout ce qu'il faut pour faire tourner votre service.",
+      "metaTitle": "Caisse, menu QR, cuisine et stock réunis",
+      "metaDescription": "Menu digital, caisse, écran cuisine, stock, rapports et équipe : tout ce qu'il faut pour faire tourner le service de votre restaurant ou de votre hôtel.",
       "eyebrow": "Fonctionnalités",
       "heroTitle": "Tout ce qu'il faut pour faire tourner votre service",
       "heroSubtitle": "Menu, caisse, cuisine, stock, équipe. Une seule application, pensée pour le rythme d'un vrai restaurant.",
@@ -1179,7 +1179,8 @@
         },
         "subtitle": "Compte créé en 2 minutes. Votre menu en ligne aujourd'hui.",
         "ctaPrimary": "Essai gratuit",
-        "whatsapp": "Nous contacter"
+        "whatsapp": "Nous contacter",
+        "imageAlt": "Salle de restaurant avec une serveuse et une cliente au bar"
       },
       "screens": {
         "eyebrow": "Le vrai produit",
@@ -1284,7 +1285,7 @@
       }
     },
     "about": {
-      "metaTitle": "À propos",
+      "metaTitle": "À propos du logiciel de caisse",
       "metaDescription": "ATTABL aide les restaurants, hôtels et fast-foods d'Afrique à digitaliser leur menu, leurs commandes et leur gestion. Découvrez notre histoire.",
       "heading": "À propos d'ATTABL",
       "intro": "ATTABL est une application pour gérer votre restaurant, votre hôtel ou votre fast-food : menu QR, commandes, caisse, cuisine, stock. Elle vous fait gagner du temps à chaque service.",
@@ -1324,8 +1325,8 @@
       "section10Body": "Pour les données personnelles de ses clients (convives) et de son personnel qu'un restaurant saisit ou collecte avec ATTABL (commandes, noms, téléphones, adresses de livraison, équipe), le restaurant est responsable du traitement et ATTABL est son sous-traitant. ATTABL traite ces données uniquement pour fournir le service, sur les instructions documentées du restaurant (les présentes CGU et l'usage des fonctions du service), et ne les utilise à aucune autre fin. Les personnes autorisées chez ATTABL sont tenues à la confidentialité. ATTABL met en œuvre des mesures de sécurité adaptées (chiffrement des échanges, cloisonnement par restaurant, contrôle des accès, sauvegardes chiffrées), aide le restaurant à répondre aux demandes d'exercice de droits qu'il reçoit, et le prévient dans les meilleurs délais d'une violation de données qui le concerne. Le restaurant autorise le recours aux sous-traitants ultérieurs listés dans la politique de confidentialité (notamment hébergement, e-mail, supervision) ; ATTABL reste responsable de leur respect de ces obligations et informe le restaurant de tout changement de liste. À la fin du contrat, les données sont supprimées ou anonymisées selon les durées de la politique de confidentialité, et le restaurant peut exporter sa carte et ses commandes comme indiqué à l'article 5. Le restaurant reste responsable d'informer ses clients et son personnel, et de choisir la base légale de ses traitements. Pour les données de son propre compte et de son abonnement, ATTABL est responsable du traitement (voir la politique de confidentialité)."
     },
     "nouveautes": {
-      "metaTitle": "Nouveautés",
-      "metaDescription": "Le journal des mises à jour d'Attabl : nouvelles fonctionnalités, améliorations et correctifs.",
+      "metaTitle": "Nouveautés du logiciel de caisse",
+      "metaDescription": "Le journal des mises à jour d'ATTABL : nouvelles fonctionnalités, améliorations et correctifs de la caisse, du menu digital et du stock des restaurants.",
       "eyebrow": "Nouveautés",
       "title": "Ce qui vient d'arriver dans Attabl",
       "subtitle": "On améliore Attabl régulièrement. Voici le journal.",
@@ -1429,8 +1430,8 @@
       }
     },
     "solutions": {
-      "metaTitle": "Pour chaque type d'établissement",
-      "metaDescription": "Restaurant, hôtel, restauration rapide, bar & café : Attabl s'adapte à votre type d'établissement.",
+      "metaTitle": "Caisse pour restaurant, hôtel et bar",
+      "metaDescription": "Restaurant, hôtel, restauration rapide, bar ou café : découvrez comment ATTABL s'adapte à votre établissement, de la prise de commande au stock.",
       "eyebrow": "Pour qui",
       "title": "Une application. Chaque type d'établissement",
       "subtitle": "Vos clients commandent depuis leur téléphone. Avec Pro, votre cuisine voit tout en temps réel. Vos chiffres tombent sans effort.",
@@ -1537,7 +1538,7 @@
     },
     "blog": {
       "metaTitle": "Blog - Conseils pour la restauration en Afrique",
-      "metaDescription": "Guides pratiques pour digitaliser votre restaurant, hôtel ou fast-food en Afrique.",
+      "metaDescription": "Guides pratiques pour restaurants, hôtels et fast-foods en Afrique : stock, caisse, menu QR, mobile money, coût d'un plat et écarts de caisse.",
       "eyebrow": "Le blog",
       "title": "Mieux faire tourner votre restaurant",
       "subtitle": "Gestion, service, stock, chiffres. Des idées concrètes, écrites pour les restaurateurs d'ici.",
@@ -2369,8 +2370,8 @@
       }
     },
     "materiel": {
-      "metaTitle": "Matériel compatible",
-      "metaDescription": "Attabl tourne sur les appareils que vous avez déjà. Téléphone, tablette, imprimante ticket : ajoutez du matériel à votre rythme.",
+      "metaTitle": "Matériel de caisse et imprimante ticket",
+      "metaDescription": "ATTABL tourne sur les appareils que vous avez déjà. Téléphone, tablette, imprimante ticket, tiroir-caisse : ajoutez du matériel à votre rythme.",
       "eyebrow": "Matériel",
       "title": "Rien à acheter pour commencer",
       "subtitle": "Attabl tourne sur les appareils que vous avez déjà. Ajoutez du matériel plus tard, à votre rythme.",
@@ -2538,8 +2539,8 @@
       }
     },
     "support": {
-      "metaTitle": "Support",
-      "metaDescription": "Questions fréquentes, guides de démarrage et contact du support Attabl, en français.",
+      "metaTitle": "Aide pour votre caisse de restaurant",
+      "metaDescription": "Réponses aux questions fréquentes, guides de démarrage et contact du support ATTABL en français : WhatsApp, téléphone et e-mail pour votre restaurant.",
       "eyebrow": "Support",
       "title": "On ne vous laisse pas seul",
       "subtitle": "Une aide en français, par des gens qui ont vu un service du soir. Cherchez une réponse, ou écrivez-nous.",
@@ -6715,7 +6716,9 @@
       "myOrders": "Voir mes commandes"
     },
     "noPastOrders": "Aucune commande terminée pour le moment",
-    "noPastOrdersHint": "Vos commandes terminées apparaîtront ici."
+    "noPastOrdersHint": "Vos commandes terminées apparaîtront ici.",
+    "seoDescription": "Menu de {name}{details}. Commandez en ligne.",
+    "seoDescriptionWithCategories": "Menu de {name}{details} : {categories}. Commandez en ligne."
   },
   "shared": {
     "fileMustBeImage": "Le fichier doit être une image",
@@ -7466,7 +7469,9 @@
         "a": "Une équipe en français à Yaoundé, Ouagadougou et N'Djamena. On connaît votre marché."
       }
     },
-    "supportPhone": "Support : {phone}"
+    "supportPhone": "Support : {phone}",
+    "metaTitle": "Contact : WhatsApp, téléphone et e-mail",
+    "metaDescription": "Contactez ATTABL sur WhatsApp, par téléphone ou par e-mail. Une équipe en français pour votre caisse, votre menu digital et vos stocks en cuisine."
   },
   "errors": {
     "notAuthenticated": "Vous n'êtes plus connecté. Reconnectez-vous.",

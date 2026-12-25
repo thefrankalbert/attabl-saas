@@ -53,7 +53,7 @@ export function TableZonesPanel({
       icon={Location01Icon}
       title={t('zonesHeader')}
       headingLevel="h2"
-      className="w-full shrink-0 lg:w-72"
+      className="w-full shrink-0 xl:w-72"
       action={<Badge variant="muted">{t('zoneCount', { count: zones.length })}</Badge>}
     >
       <div className="space-y-1">

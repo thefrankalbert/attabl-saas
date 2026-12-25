@@ -6,7 +6,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { getStorefrontMessages } from '@/i18n/storefront-messages';
 import { getTranslatedContent } from '@/lib/utils/translate';
 import { NextIntlClientProvider } from 'next-intl';
-import { getCachedMenuData, getCachedTenant, getTableOccupied } from '@/lib/cache';
+import { getCachedMenuData, getTableOccupied } from '@/lib/cache';
 import { getStorefrontTenant } from '@/lib/billing/storefront-tenant';
 import { keepKnownTable, resolveTableParam, scannedTableCookieName } from '@/lib/qr/table-param';
 import {
@@ -33,6 +33,9 @@ import { deriveCategoryIconKey, getCategoryColors } from '@/components/tenant/cl
 import { Photo } from '@/components/tenant/client/Photo';
 import { sanitizeTypography } from '@/lib/utils/sanitize-typography';
 import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
+import { storefrontMenuMetadata } from '@/lib/storefront-page-metadata';
+import { isIndexableSite, siteCanonical } from '@/lib/seo';
+import { JsonLd } from '@/components/shared/JsonLd';
 
 export const revalidate = 30;
 
@@ -42,24 +45,7 @@ export async function generateMetadata({
   params: Promise<{ site: string }>;
 }): Promise<Metadata> {
   const { site } = await params;
-  const tenant = await getCachedTenant(site);
-
-  if (!tenant) {
-    // C-024: restaurant inexistant: titre honnete, et jamais indexe.
-    return { title: 'Page introuvable | ATTABL', robots: { index: false, follow: false } };
-  }
-
-  const description = `Consultez le menu de ${tenant.name} et commandez en ligne.`;
-
-  return {
-    title: `${tenant.name} - Menu Digital | ATTABL`,
-    description,
-    openGraph: {
-      title: `${tenant.name} - Menu Digital`,
-      description,
-      ...(tenant.logo_url ? { images: [{ url: tenant.logo_url }] } : {}),
-    },
-  };
+  return storefrontMenuMetadata(site, '');
 }
 
 function toClientCategory(cat: Category, lang: 'fr' | 'en'): ClientCategory {
@@ -296,6 +282,27 @@ export default async function HomePage({
   return (
     <NextIntlClientProvider messages={messages}>
       <div className="pb-28">
+        {isIndexableSite(tenant.slug) && (
+          <JsonLd
+            data={{
+              '@context': 'https://schema.org',
+              // Un hotel reste un Hotel; `Restaurant` garde `hasMenu` valide.
+              '@type':
+                tenant.establishment_type === 'hotel' ? ['Hotel', 'Restaurant'] : 'Restaurant',
+              name: tenant.name,
+              url: siteCanonical(tenant.slug),
+              hasMenu: siteCanonical(tenant.slug, '/menu'),
+              image: tenant.logo_url || undefined,
+              telephone: tenant.phone || undefined,
+              address: {
+                '@type': 'PostalAddress',
+                streetAddress: tenant.address || undefined,
+                addressLocality: tenant.city || undefined,
+                addressCountry: tenant.country || undefined,
+              },
+            }}
+          />
+        )}
         {/* O13: un titre de page par ecran. Le nom du restaurant est affiche par
             l'en-tete (lien), d'ou un h1 reserve aux lecteurs d'ecran. */}
         <h1 className="sr-only">{tenant.name}</h1>
