@@ -44,7 +44,7 @@ on:
       - 'scripts/verifier-scan-dast.sh'
 
 concurrency:
-  group: dast
+  group: dast-${{ github.ref }}
   cancel-in-progress: false
 
 # Least privilege: the token can only read the code. A job that needs more
@@ -132,14 +132,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      # Sans reponse du site, Nuclei sortirait sans constat: faux vert.
+      - name: Site joignable (DNS et TLS)
+        run: curl -fsS -o /dev/null --max-time 30 https://attabl.com
       - uses: projectdiscovery/nuclei-action@cc153d0541e1adf8a42bbe31c0a4fb2376147538 # v3.1.1
         with:
-          args: >-
-            -u https://attabl.com
-            -type dns,ssl
-            -severity low,medium,high,critical
-            -rate-limit 10
-            -jsonl -output nuclei.jsonl
-            -silent -no-color
-      - name: Aucun constat
-        run: '[ ! -s nuclei.jsonl ] || { jq -r "\(.info.severity) \(.[\"template-id\"])" nuclei.jsonl; exit 1; }'
+          args: -version
+      - name: Nuclei DNS et TLS, compteurs exiges
+        run: |
+          nuclei_bin="$(command -v nuclei || find "$RUNNER_TOOL_CACHE/nuclei" -name nuclei -type f | head -1)"
+          "$nuclei_bin" -u https://attabl.com -type dns,ssl \
+            -severity low,medium,high,critical -rate-limit 10 \
+            -stats -stats-json -stats-interval 5 \
+            -jsonl -output nuclei.jsonl -no-color > nuclei.log 2>&1
+          demandes="$(grep -E '^\{.*"requests"' nuclei.log | tail -1 | jq -r '.requests')"
+          echo "dns-tls: ${demandes:-0} demandes"
+          [[ "$demandes" =~ ^[1-9][0-9]*$ ]] || { tail -20 nuclei.log; exit 1; }
+          [ ! -s nuclei.jsonl ] || { jq -r '"\(.info.severity) \(.["template-id"])"' nuclei.jsonl; exit 1; }
