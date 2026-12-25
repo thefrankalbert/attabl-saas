@@ -18,6 +18,8 @@ import {
   isDefinitiveRefusal,
   readJson,
   replayOrderEntry,
+  siteReferrer,
+  RESTAURANT_UNKNOWN_CODE,
   OUTBOX_SYNC_TAG,
 } from './outbox-replay';
 
@@ -77,11 +79,19 @@ export type SubmitResult =
   | { status: 'rejected'; error: string; details?: string[]; code?: string } // server refused
   | { status: 'failed'; error: string }; // could not send AND could not queue
 
+/** Restaurant de la page courante sur le domaine principal, sinon undefined. */
+function currentSiteSlug(): string | undefined {
+  if (typeof window === 'undefined') return undefined;
+  return window.location.pathname.match(/^\/sites\/([^/]+)/)?.[1];
+}
+
 export interface SubmitOrderArgs {
   endpoint: string;
   /** Body WITHOUT the key; client_request_id is injected here. */
   body: Record<string, unknown>;
   clientRequestId: string;
+  /** Champs ajoutes au corps seulement s'il part en file (vente envoyee plus tard). */
+  whenQueued?: Record<string, unknown>;
   /** Overridable for tests. */
   fetchImpl?: typeof fetch;
   outbox?: Outbox | null;
@@ -100,6 +110,7 @@ export async function submitOrder({
   endpoint,
   body,
   clientRequestId,
+  whenQueued,
   fetchImpl = fetch,
   outbox = getOrderOutbox(),
   now = Date.now(),
@@ -107,6 +118,11 @@ export async function submitOrder({
   detail,
 }: SubmitOrderArgs): Promise<SubmitResult> {
   const fullBody = { ...body, client_request_id: clientRequestId };
+  // Lus au moment du GESTE: l'echec arrive jusqu'a 30 s plus tard, et le
+  // selecteur change de restaurant sans recharger la page. Lus apres, la vente
+  // de A partait marquee B.
+  const siteSlug = currentSiteSlug();
+  const identity = getOutboxIdentity();
 
   const queue = async (reason: string, unconfirmed = false): Promise<SubmitResult> => {
     if (!outbox) {
@@ -116,14 +132,14 @@ export async function submitOrder({
     }
     // Marque l'entree avec la session qui l'a produite (OFF-07): au rejeu, le
     // drain refuse de la faire partir sous l'identite de quelqu'un d'autre.
-    const identity = getOutboxIdentity();
     const entry = await outbox.enqueue({
       id: clientRequestId,
       endpoint,
-      body: fullBody,
+      body: { ...fullBody, ...whenQueued },
       now,
       ownerUserId: identity?.userId,
       ownerTenantId: identity?.tenantId,
+      siteSlug,
       scopeKey,
       detail,
     });
@@ -151,6 +167,7 @@ export async function submitOrder({
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(fullBody),
+      ...siteReferrer(siteSlug),
       // A half-dead connection (captive portal, weak 2G) can leave fetch pending
       // forever: the till's submit lock never released and every next order was
       // swallowed in silence. After the timeout the order is queued; the
@@ -176,9 +193,23 @@ export async function submitOrder({
     }
   }
 
+  // Geste fait en ligne sans restaurant identifiable: le dire tout de suite.
+  // Mis en file, il attendrait pour rien avec un message de coupure.
+  if (response.status === 409) {
+    const conflict = await readJson(response);
+    if (conflict.code !== RESTAURANT_UNKNOWN_CODE) return queue('http_409');
+    return {
+      status: 'rejected',
+      error: conflict.error ?? 'Erreur 409',
+      code: RESTAURANT_UNKNOWN_CODE,
+    };
+  }
   const verdict = classifyStatus(response.status, endpoint);
   if (verdict === 'success') {
-    return { status: 'sent', data: await readJson(response) };
+    const data = await readJson(response);
+    // Un portail wifi repond 200 avec sa propre page : rien n'est enregistre.
+    if (data.success !== true) return queue('not_confirmed');
+    return { status: 'sent', data };
   }
   if (verdict === 'permanent') {
     const errBody = await readJson(response);

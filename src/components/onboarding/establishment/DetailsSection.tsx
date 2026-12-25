@@ -1,9 +1,9 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StarIcon } from '@hugeicons/core-free-icons';
 import { useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { cn } from '@/lib/utils';
 
@@ -29,9 +29,14 @@ import {
 import { LOCALE_LABELS } from '@/i18n/config';
 import type { OnboardingData } from '@/app/onboarding/page';
 import { establishmentTypeLabelKey } from '@/lib/establishment-types';
+import { normalizeCountry } from '@/lib/timezones';
+import { CLIENT_COUNTRIES, findClientCountry } from '@/lib/validations/platform-client.schema';
 import { DEFAULT_CAPACITY } from '@/services/table-config.types';
 
 import { CountPicker, Row, type PickerUnit } from '../onboarding-ui';
+
+/** Valeur de la liste qui ouvre la saisie libre ; jamais enregistree. */
+const OTHER_COUNTRY = 'other';
 
 export function DetailsSection({
   data,
@@ -42,6 +47,22 @@ export function DetailsSection({
 }) {
   const t = useTranslations('onboarding');
   const router = useRouter();
+  const countryNames = new Intl.DisplayNames([useLocale()], { type: 'region' });
+  const [otherCountry, setOtherCountry] = useState(
+    () => data.country !== '' && !findClientCountry(data.country),
+  );
+
+  const chooseCountry = (value: string) => {
+    const isOther = value === OTHER_COUNTRY;
+    setOtherCountry(isOther);
+    // La devise suit le pays, sauf l'euro ou le dollar : personne ne les preremplit.
+    const follows = data.currency !== 'EUR' && data.currency !== 'USD';
+    updateData({
+      country: isOther ? '' : value,
+      countryConfirmed: true,
+      ...(follows && { currency: isOther ? '' : (findClientCountry(value)?.currency ?? '') }),
+    });
+  };
 
   return (
     <FieldGroup className="grid gap-4 @md/field-group:grid-cols-2">
@@ -81,14 +102,40 @@ export function DetailsSection({
       </Row>
 
       <Row stacked label={t('countryLabel')} htmlFor="country">
-        <Input
-          id="country"
-          type="text"
-          autoComplete="country-name"
-          placeholder={t('countryLabel')}
-          value={data.country}
-          onChange={(e) => updateData({ country: e.target.value })}
-        />
+        <div className="flex w-full flex-col gap-2">
+          <Select
+            value={otherCountry ? OTHER_COUNTRY : (findClientCountry(data.country)?.name ?? '')}
+            onValueChange={chooseCountry}
+          >
+            <SelectTrigger id="country" className="w-full" aria-required>
+              <SelectValue placeholder={t('countryPlaceholder')} />
+            </SelectTrigger>
+            <SelectContent
+              align="end"
+              className="max-h-[var(--radix-select-content-available-height)]"
+            >
+              {CLIENT_COUNTRIES.map(({ name }) => (
+                <SelectItem key={name} value={name}>
+                  {countryNames.of(normalizeCountry(name))?.replace(/\u2019/g, "'")}
+                </SelectItem>
+              ))}
+              <SelectItem value={OTHER_COUNTRY}>{t('countryOther')}</SelectItem>
+            </SelectContent>
+          </Select>
+          {otherCountry && (
+            <Input
+              id="country-other"
+              type="text"
+              autoComplete="country-name"
+              aria-required
+              maxLength={100}
+              aria-label={t('countryOtherLabel')}
+              placeholder={t('countryOtherLabel')}
+              value={data.country}
+              onChange={(e) => updateData({ country: e.target.value })}
+            />
+          )}
+        </div>
       </Row>
 
       {/* Language */}
@@ -119,9 +166,14 @@ export function DetailsSection({
 
       {/* Currency */}
       <Row stacked label={t('currencyLabel')} hint={t('currencyHint')} htmlFor="details-currency">
-        <Select value={data.currency} onValueChange={(val) => updateData({ currency: val })}>
-          <SelectTrigger id="details-currency" className="w-full">
-            <SelectValue />
+        <Select
+          value={data.currency}
+          onValueChange={(val) =>
+            updateData({ currency: val, ...(data.country.trim() && { countryConfirmed: true }) })
+          }
+        >
+          <SelectTrigger id="details-currency" className="w-full" aria-required>
+            <SelectValue placeholder={t('currencyPlaceholder')} />
           </SelectTrigger>
           <SelectContent align="end">
             {/*

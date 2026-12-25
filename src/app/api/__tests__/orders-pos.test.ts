@@ -55,8 +55,21 @@ class MockAuthError extends Error {
   }
 }
 const mockGetAuthUser = vi.fn();
+const twoMemberships = {
+  from: () => {
+    const query = {
+      select: () => query,
+      eq: () => query,
+      is: () => query,
+      limit: async () => ({ data: [{ tenant_id: 'a' }, { tenant_id: 'b' }], error: null }),
+    };
+    return query;
+  },
+};
 vi.mock('@/lib/auth/get-session', () => ({
   getAuthenticatedUserWithTenant: () => mockGetAuthUser(),
+  // Lu seulement quand la requete ne dit pas son restaurant.
+  getAuthenticatedUser: async () => ({ user: { id: 'u1' }, supabase: twoMemberships }),
   AuthError: MockAuthError,
   PERMISSION_DENIED_CODE: 'permission_refusee',
 }));
@@ -302,7 +315,12 @@ function validPosBody() {
 function createMockRequest(body: unknown): Request {
   return new Request('http://localhost/api/orders/pos', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', origin: 'http://localhost' },
+    headers: {
+      'Content-Type': 'application/json',
+      origin: 'http://localhost',
+      // Pose par le proxy: la page de caisse dit toujours son restaurant.
+      'x-tenant-slug-hint': 'demo',
+    },
     body: JSON.stringify(body),
   });
 }
@@ -1239,6 +1257,106 @@ describe('POST /api/orders/pos - rejeu de l encaissement', () => {
   });
 });
 
+describe('POST /api/orders/pos - vente renvoyee depuis les operations non envoyees', () => {
+  const KEY = '55555555-5555-4555-a555-555555555555';
+  const deferred = (served: boolean) => ({ sold_at: Date.UTC(2026, 11, 24, 20, 15), served });
+  const send = async (over: object) => {
+    const { POST } = await import('@/app/api/orders/pos/route');
+    return parseResponse(
+      await POST(
+        createMockRequest({
+          ...validPosBody(),
+          notes: 'sans sel',
+          payment_method: 'cash',
+          client_request_id: KEY,
+          ...over,
+        }),
+      ),
+    );
+  };
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockRateLimitCheck.mockResolvedValue({ success: true });
+    asPostes(['cashier']);
+    mockFindByClientRequestId.mockResolvedValue(null);
+    mockRpc.mockResolvedValue(PAID);
+  });
+
+  it('deja servie : note en tete, hors de la table actuelle, marquee servie', async () => {
+    expect((await send({ deferred: deferred(true) })).status).toBe(200);
+    const input = mockCreateOrderWithItems.mock.calls[0][0];
+    expect(input.notes).toBe(
+      'DÉJÀ SERVIE, NE PAS PRÉPARER. Vente du 24/12 à 20:15, envoyée plus tard - Table 5 - sans sel',
+    );
+    expect(input.tableNumber).toBeUndefined();
+    expect(ordersChain.update).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'delivered', served_at: expect.any(String) }),
+    );
+    expect(ordersChain.eq).toHaveBeenCalledWith('tenant_id', 'tenant-abc');
+  });
+
+  it('deja servie : personne n est prevenu, et un second renvoi la sort encore de la cuisine', async () => {
+    await send({ deferred: deferred(true) });
+    expect(mockNotificationInsert).not.toHaveBeenCalled();
+    vi.mocked(ordersChain.update as () => unknown).mockClear();
+    mockFindByClientRequestId.mockResolvedValue({ orderId: 'o1', orderNumber: 'P1', total: 100 });
+    await send({ deferred: deferred(true) });
+    expect(ordersChain.update).toHaveBeenCalledOnce();
+  });
+
+  it('pas encore servie : part en cuisine, sur sa table, avec son heure', async () => {
+    await send({ deferred: deferred(false) });
+    const input = mockCreateOrderWithItems.mock.calls[0][0];
+    expect(input.notes).toBe('Vente du 24/12 à 20:15, envoyée plus tard - sans sel');
+    expect(input.tableNumber).toBe('5');
+    expect(ordersChain.update).not.toHaveBeenCalled();
+  });
+
+  it('vente d un collegue : son nom est dans la note', async () => {
+    const row = mockAdminUserRow.data as Record<string, unknown>;
+    row.full_name = 'Awa Traore';
+    const sold_by = '9b2f6c1e-3d4a-4f5b-8c6d-7e8f9a0b1c2d';
+    try {
+      await send({ deferred: { ...deferred(false), sold_by } });
+    } finally {
+      delete row.full_name;
+    }
+    expect(mockCreateOrderWithItems.mock.calls[0][0].notes).toBe(
+      'Vente du 24/12 à 20:15, envoyée plus tard, faite par Awa Traore - sans sel',
+    );
+  });
+
+  it('temoin : une vente normale garde sa note et sa table', async () => {
+    await send({});
+    expect(mockCreateOrderWithItems.mock.calls[0][0]).toMatchObject({
+      notes: 'sans sel',
+      tableNumber: '5',
+    });
+    expect(ordersChain.update).not.toHaveBeenCalled();
+  });
+
+  it('prix monte : 200 avec le reste a encaisser, plus de renvoi sans fin', async () => {
+    mockRpc.mockResolvedValue({
+      data: { inserted: true, payment_id: 'p1', payment_status: 'partial', due: 5500, net: 5000 },
+      error: null,
+    });
+    const { status, body } = await send({ collected_minor: 5000 });
+    expect(status).toBe(200);
+    expect(body).toMatchObject({ paid: false, due: 500 });
+    expect(mockRpc).toHaveBeenCalledWith(
+      'record_tender',
+      expect.objectContaining({ p_amount: 5000 }),
+    );
+  });
+
+  it('rien recu (coupon expire) et total du : aucun paiement inscrit', async () => {
+    const { status, body } = await send({ collected_minor: 0 });
+    expect(status).toBe(200);
+    expect(body.paid).toBe(false);
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+});
+
 // Controle Opus de la PR (C4 et refus non marque): seul un refus METIER porte
 // `definitif`. Une base indisponible ou une session expiree restent en file.
 const AUT = '77777777-7777-4777-a777-777777777777';
@@ -1390,5 +1508,21 @@ describe('POST /api/orders/pos - refus definitif ou a reessayer', () => {
     const { POST } = await import('@/app/api/orders/pos/route');
     const { body } = await parseResponse(await POST(createMockRequest(validPosBody())));
     expect(body.definitif).toBeUndefined();
+  });
+});
+
+describe('POST /api/orders/pos - rejeu sans page d origine', () => {
+  it('plusieurs restaurants : 409 avant toute garde, rien n est cree', async () => {
+    mockGetAuthUser.mockClear();
+    mockCreateOrderWithItems.mockClear();
+    const { POST } = await import('@/app/api/orders/pos/route');
+    const request = createMockRequest(validPosBody());
+    request.headers.delete('x-tenant-slug-hint');
+    const { status, body } = await parseResponse((await POST(request)) as NextResponse);
+    expect(status).toBe(409);
+    expect(body.code).toBe('restaurant_inconnu');
+    // La garde suivante prendrait le plus ancien restaurant du compte.
+    expect(mockGetAuthUser).not.toHaveBeenCalled();
+    expect(mockCreateOrderWithItems).not.toHaveBeenCalled();
   });
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import { useLocale, useTranslations } from 'next-intl';
+import { useLocale, useTimeZone, useTranslations } from 'next-intl';
 import { Card, CardContent } from '@/components/ui/card';
 import { useToast } from '@/components/ui/use-toast';
 import { ExportFormatButtons } from '@/components/admin/shared/ExportFormatButtons';
@@ -29,10 +29,11 @@ export function FrozenAccessPanel({
   const t = useTranslations('admin');
   const tBilling = useTranslations('billingExport');
   const locale = useLocale();
+  const timeZone = useTimeZone();
   const { toast } = useToast();
   const { pending, run } = useBillingExport();
   const until = exportUntil
-    ? new Date(exportUntil).toLocaleDateString(locale, { day: 'numeric', month: 'long' })
+    ? new Date(exportUntil).toLocaleDateString(locale, { day: 'numeric', month: 'long', timeZone })
     : null;
 
   return (

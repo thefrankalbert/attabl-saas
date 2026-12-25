@@ -4,7 +4,8 @@ import { prepareLogout, type LogoutCleanupDeps } from '../logout-cleanup';
 function makeDeps(overrides: Partial<LogoutCleanupDeps> = {}) {
   const deps: LogoutCleanupDeps = {
     countPending: vi.fn().mockResolvedValue(0),
-    drain: vi.fn().mockResolvedValue({ lost: 0 }),
+    drain: vi.fn().mockResolvedValue(undefined),
+    countRejected: vi.fn().mockResolvedValue(0),
     deleteQueryCache: vi.fn().mockResolvedValue(undefined),
     isOnline: vi.fn().mockReturnValue(true),
     ...overrides,
@@ -67,7 +68,7 @@ describe('prepareLogout', () => {
     // disparaissaient pendant la deconnexion: compteur a zero, ecran normal,
     // argent envole sans que personne ne sache qu'il a existe.
     const countPending = vi.fn().mockResolvedValueOnce(4).mockResolvedValueOnce(0);
-    const deps = makeDeps({ countPending, drain: vi.fn().mockResolvedValue({ lost: 4 }) });
+    const deps = makeDeps({ countPending, countRejected: vi.fn().mockResolvedValue(4) });
 
     const result = await prepareLogout(deps);
 
@@ -99,11 +100,21 @@ describe('prepareLogout', () => {
     // Forcer ne doit pas rendre la perte silencieuse: si le drain a supprime des
     // entrees expirees, l'appelant doit pouvoir le dire a l'operateur.
     const countPending = vi.fn().mockResolvedValueOnce(2).mockResolvedValueOnce(0);
-    const deps = makeDeps({ countPending, drain: vi.fn().mockResolvedValue({ lost: 2 }) });
+    const deps = makeDeps({ countPending, countRejected: vi.fn().mockResolvedValue(2) });
 
     const result = await prepareLogout(deps, { force: true });
 
     expect(result).toEqual({ blocked: false, pending: 0, lost: 2 });
     expect(deps.deleteQueryCache).toHaveBeenCalledOnce();
+  });
+
+  it('BLOQUE aussi hors ligne quand la liste des non envoyees garde des ventes d avant', async () => {
+    const deps = makeDeps({
+      countRejected: vi.fn().mockResolvedValue(2),
+      isOnline: vi.fn().mockReturnValue(false),
+    });
+
+    expect(await prepareLogout(deps)).toEqual({ blocked: true, pending: 0, lost: 2 });
+    expect(deps.deleteQueryCache).not.toHaveBeenCalled();
   });
 });

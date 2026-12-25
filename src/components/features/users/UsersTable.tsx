@@ -13,7 +13,7 @@ import {
   UserRemove01Icon,
   WhatsappIcon,
 } from '@hugeicons/core-free-icons';
-import { useTranslations, useLocale } from 'next-intl';
+import { useTranslations, useLocale, useTimeZone } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -74,6 +74,7 @@ export default function UsersTable({
   const t = useTranslations('users');
   const tc = useTranslations('common');
   const locale = useLocale();
+  const timeZone = useTimeZone();
 
   return (
     <Card className="overflow-hidden">
@@ -184,7 +185,13 @@ export default function UsersTable({
                         <HugeiconsIcon icon={Activity01Icon} strokeWidth={1.5} size={12} />
                         {new Date((user.last_login_at || user.last_login)!).toLocaleDateString(
                           locale,
-                          { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' },
+                          {
+                            day: '2-digit',
+                            month: 'short',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            timeZone,
+                          },
                         )}
                       </span>
                     ) : (

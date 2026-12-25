@@ -12,8 +12,8 @@ import { useOrderOutbox } from '../useOrderOutbox';
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
 
 const store = createIdbOutboxStore();
-const lose = (id: string, over: Partial<OutboxEntry> = {}) =>
-  store.putRejected!({
+const lose = async (id: string, over: Partial<OutboxEntry> = {}) => {
+  const entry: OutboxEntry = {
     id,
     endpoint: '/api/orders/pos',
     body: {},
@@ -22,7 +22,10 @@ const lose = (id: string, over: Partial<OutboxEntry> = {}) =>
     ownerUserId: 'u1',
     ownerTenantId: 'A',
     ...over,
-  });
+  };
+  await store.put(entry);
+  await store.reject!(entry);
+};
 const journal = async () => (await store.listRejected!()).map((e) => e.id).sort();
 const ids = (entries: OutboxEntry[]) => entries.map((e) => e.id).sort();
 
@@ -74,7 +77,7 @@ describe('ventes refusees : chacun les siennes', () => {
   });
 
   it('page rechargee : la vente en file part, meme si l identite arrive apres le bandeau', async () => {
-    const post = vi.fn(async () => new Response('{}', { status: 200 }));
+    const post = vi.fn(async () => new Response('{"success":true}', { status: 200 }));
     vi.stubGlobal('fetch', post);
     await store.put({
       id: 'en-file',

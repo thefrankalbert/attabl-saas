@@ -1,6 +1,6 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useTimeZone, useTranslations } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Call02Icon,
@@ -50,6 +50,7 @@ export function OrderInfoHeader({
   const ta = useTranslations('admin');
   const tc = useTranslations('common');
   const th = useTranslations('houseAccount');
+  const timeZone = useTimeZone();
 
   return (
     <div className="shrink-0 space-y-3 mb-3">
@@ -108,7 +109,7 @@ export function OrderInfoHeader({
         )}
         <InfoChip
           icon={<HugeiconsIcon icon={Clock01Icon} size={14} strokeWidth={1.5} />}
-          value={new Date(order.created_at).toLocaleString(locale)}
+          value={new Date(order.created_at).toLocaleString(locale, { timeZone })}
         />
         <InfoChip
           icon={<HugeiconsIcon icon={UserIcon} size={14} strokeWidth={1.5} />}

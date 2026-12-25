@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useTranslations, useLocale } from 'next-intl';
+import { useTranslations, useLocale, useTimeZone } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Calendar01Icon,
@@ -37,6 +37,7 @@ import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import { DatePickerField } from '@/components/ui/date-picker-field';
 import { logger } from '@/lib/logger';
+import { isoToZonedDay, resolveTenantTimezone, zonedDayBounds } from '@/lib/timezones';
 import type { Announcement } from '@/types/admin.types';
 import {
   actionCreateAnnouncement,
@@ -57,6 +58,14 @@ export default function AnnouncementsClient({
   tenantSlug,
   initialAnnouncements,
 }: AnnouncementsClientProps) {
+  // Les jours saisis et affiches sont ceux du RESTAURANT, pas de l'appareil:
+  // une annonce "a partir du 25" commence a 00:00 chez lui.
+  const timeZone = useTimeZone() ?? resolveTenantTimezone({});
+  const today = () => isoToZonedDay(new Date().toISOString(), timeZone);
+  // Deux bornes au DEBUT du jour: la vitrine compte le jour de fin en entier
+  // (listVisibleAnnouncements).
+  const dayStart = (day: string) => zonedDayBounds(day, timeZone)?.start ?? day;
+
   const [announcements, setAnnouncements] = useState<Announcement[]>(initialAnnouncements);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -65,7 +74,7 @@ export default function AnnouncementsClient({
   const [loading, setLoading] = useState(false);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);
+  const [startDate, setStartDate] = useState(today);
   const [endDate, setEndDate] = useState('');
   const [isActive, setIsActive] = useState(true);
 
@@ -78,7 +87,7 @@ export default function AnnouncementsClient({
     setEditingAnnouncement(null);
     setTitle('');
     setDescription('');
-    setStartDate(new Date().toISOString().split('T')[0]);
+    setStartDate(today());
     setEndDate('');
     setIsActive(true);
   };
@@ -103,8 +112,8 @@ export default function AnnouncementsClient({
       const payload = {
         title,
         description: description || null,
-        start_date: new Date(startDate).toISOString(),
-        end_date: endDate ? new Date(endDate).toISOString() : null,
+        start_date: dayStart(startDate),
+        end_date: endDate ? dayStart(endDate) : null,
         is_active: isActive,
       };
 
@@ -150,8 +159,8 @@ export default function AnnouncementsClient({
     setEditingAnnouncement(ann);
     setTitle(ann.title);
     setDescription(ann.description || '');
-    setStartDate(ann.start_date ? new Date(ann.start_date).toISOString().split('T')[0] : '');
-    setEndDate(ann.end_date ? new Date(ann.end_date).toISOString().split('T')[0] : '');
+    setStartDate(ann.start_date ? isoToZonedDay(ann.start_date, timeZone) : '');
+    setEndDate(ann.end_date ? isoToZonedDay(ann.end_date, timeZone) : '');
     setIsActive(ann.is_active);
     setIsModalOpen(true);
   };
@@ -240,9 +249,9 @@ export default function AnnouncementsClient({
                 </div>
                 <Badge variant="outline" className="shrink-0 gap-1">
                   <HugeiconsIcon size={14} icon={Calendar01Icon} strokeWidth={1.5} />
-                  <span>{new Date(ann.start_date).toLocaleDateString(locale)}</span>
+                  <span>{new Date(ann.start_date).toLocaleDateString(locale, { timeZone })}</span>
                   {ann.end_date && (
-                    <span>- {new Date(ann.end_date).toLocaleDateString(locale)}</span>
+                    <span>- {new Date(ann.end_date).toLocaleDateString(locale, { timeZone })}</span>
                   )}
                 </Badge>
                 <Badge variant={ann.is_active ? 'success' : 'muted'} className="shrink-0">

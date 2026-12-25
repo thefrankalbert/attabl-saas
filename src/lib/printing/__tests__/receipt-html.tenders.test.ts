@@ -22,6 +22,7 @@ const tender = (over: Partial<PaymentTender>): PaymentTender => ({
   status: 'completed',
   reference: null,
   cashTendered: null,
+  clientRequestId: null,
   createdBy: null,
   createdAt: '2026-12-12T10:00:00Z',
   ...over,

@@ -11,6 +11,7 @@ import {
   type OutboxStore,
   type ReplayOutcome,
 } from '../outbox';
+import { replayOrderEntry } from '../outbox-replay';
 
 /** In-memory OutboxStore for testing the pure queue logic. */
 function memoryStore(seed: OutboxEntry[] = []): OutboxStore {
@@ -39,8 +40,11 @@ function journalingStore(seed: OutboxEntry[] = []): OutboxStore & { rejected: Ou
   return {
     ...base,
     rejected,
-    async putRejected(entry) {
+    async reject(entry) {
+      if (!(await base.getAll()).some((e) => e.id === entry.id)) return false;
       rejected.push(entry);
+      await base.delete(entry.id);
+      return true;
     },
     async listRejected() {
       return [...rejected];
@@ -525,6 +529,65 @@ describe('journal des pertes definitives', () => {
     expect(await ob.listRejected()).toEqual([]);
   });
 
+  it('tentatives epuisees : consignee, sans la reservation du drain', async () => {
+    const store = journalingStore([
+      { ...entry('usee'), attempts: MAX_ATTEMPTS, claimedAt: 1 } as OutboxEntry,
+    ]);
+    const ob = createOutbox(store);
+    await ob.drain(async () => ({ kind: 'retry', reason: 'http_500' }), CLOCK);
+    expect(await store.getAll()).toEqual([]);
+    expect(store.rejected).toMatchObject([{ id: 'usee', attempts: MAX_ATTEMPTS + 1 }]);
+    expect(store.rejected[0]).not.toHaveProperty('claimedAt');
+  });
+
+  it('deja traitee par l autre contexte : pas annoncee comme non envoyee', async () => {
+    const store = journalingStore([entry('partie')]);
+    store.reject = async () => false;
+    const result = await createOutbox(store).drain(
+      async () => ({ kind: 'permanent', reason: 'refus' }),
+      CLOCK,
+    );
+    expect(result.permanentlyFailed).toEqual([]);
+  });
+
+  it('journal impossible : la vente reste en file, et la suite de sa table attend', async () => {
+    const store = journalingStore([
+      { ...entry('assign', 1), scopeKey: 'table:5' },
+      { ...entry('release', 2), scopeKey: 'table:5' },
+      entry('autre', 3),
+    ]);
+    store.reject = async () => {
+      throw new Error('quota');
+    };
+    const played: string[] = [];
+    const result = await createOutbox(store).drain(async (e) => {
+      played.push(e.id);
+      return e.id === 'assign' ? { kind: 'permanent', reason: 'refus' } : { kind: 'success' };
+    }, CLOCK);
+    expect(played).toEqual(['assign', 'autre']);
+    expect(result.permanentlyFailed).toEqual([]);
+    expect((await store.getAll()).map((e) => e.id)).toEqual(['assign', 'release']);
+  });
+
+  it('expiration : laisse la vente a l autre contexte qui est en train de l envoyer', async () => {
+    const store = journalingStore([entry('en-cours')]);
+    store.claim = async () => false;
+    const result = await createOutbox(store).drain(async () => ({ kind: 'success' }), {
+      now: MAX_AGE_MS + 1,
+    });
+    expect(result.permanentlyFailed).toEqual([]);
+    expect(await store.getAll()).toHaveLength(1);
+  });
+
+  it('reservation impossible (appareil plein) : les ventes partent quand meme', async () => {
+    const store = journalingStore([entry('a', 1), entry('b', 2)]);
+    store.claim = async () => {
+      throw new Error('quota');
+    };
+    const result = await createOutbox(store).drain(async () => ({ kind: 'success' }), CLOCK);
+    expect(result).toMatchObject({ succeeded: 2, stillQueued: 0 });
+  });
+
   it('degrade sans casser quand le store ne journalise pas', async () => {
     // Temoin: un store sans les methodes optionnelles (SSR, IndexedDB bloque)
     // doit continuer de drainer, en retombant sur l ancien comportement.
@@ -667,5 +730,42 @@ describe('OFF-09 reservation de rejeu', () => {
 
     expect(result.succeeded).toBe(1);
     expect(await ob.count()).toBe(0);
+  });
+});
+
+describe('vente envoyee en arriere-plan', () => {
+  const drainWith = async (body: object) => {
+    const store = journalingStore([{ ...entry('v1'), endpoint: '/api/orders/pos' }]);
+    const outbox = createOutbox(store);
+    const reply = (async () => new Response(JSON.stringify(body), { status: 200 })) as typeof fetch;
+    const result = await outbox.drain((e) => replayOrderEntry(e, reply), CLOCK);
+    return { result, store, left: await outbox.count() };
+  };
+
+  it('reste a encaisser : sort de la file et reste a verifier, une seule fois', async () => {
+    const { result, store, left } = await drainWith({ success: true, paid: false, due: 500 });
+    expect(left).toBe(0);
+    expect(result).toMatchObject({ succeeded: 1, permanentlyFailed: [] });
+    expect(store.rejected).toHaveLength(1);
+    expect(store.rejected[0].notice).toMatchObject({ due: 500 });
+    expect(store.rejected[0].notice?.unpaid).toBeUndefined();
+  });
+
+  it('paiement non inscrit : le dit', async () => {
+    const { store } = await drainWith({ success: true, paid: false });
+    expect(store.rejected[0].notice).toMatchObject({ unpaid: true });
+  });
+
+  it('portail wifi qui repond 200 sans rien enregistrer : la vente reste en file', async () => {
+    const { result, store, left } = await drainWith({ page: 'Bienvenue' });
+    expect(left).toBe(1);
+    expect(result.succeeded).toBe(0);
+    expect(store.rejected).toHaveLength(0);
+  });
+
+  it('temoin : tout est regle, rien a verifier', async () => {
+    const { store, left } = await drainWith({ success: true, paid: true });
+    expect(left).toBe(0);
+    expect(store.rejected).toHaveLength(0);
   });
 });

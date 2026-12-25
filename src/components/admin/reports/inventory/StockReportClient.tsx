@@ -1,8 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { format } from 'date-fns';
-import { useLocale, useTranslations } from 'next-intl';
+import { fileDay } from '@/lib/file-day';
+import { useLocale, useTimeZone, useTranslations } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { PrinterIcon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
@@ -46,6 +46,7 @@ export function StockReportClient({
 }: StockReportClientProps) {
   const t = useTranslations('reports');
   const locale = useLocale();
+  const timeZone = useTimeZone();
   const tPdf = useTranslations('pdfExport');
   const { toast } = useToast();
   const [busy, setBusy] = useState<ExportFormat | null>(null);
@@ -111,7 +112,7 @@ export function StockReportClient({
         totals: table.totals,
         orientation,
       });
-      doc.save(`stock-${model}-${format(new Date(), 'yyyyMMdd')}.pdf`);
+      doc.save(`stock-${model}-${fileDay(timeZone)}.pdf`);
       toast({ title: t('pdfDownloaded') });
     } catch (err: unknown) {
       logger.error('Failed to export stock PDF', err);

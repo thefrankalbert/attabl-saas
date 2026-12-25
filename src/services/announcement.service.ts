@@ -110,8 +110,8 @@ export function createAnnouncementService(supabase: SupabaseClient): Announcemen
 
     /**
      * Announcements a customer must see right now on the storefront: active,
-     * started, not yet over. The admin form stores a date-only end day at
-     * 00:00 UTC, so the end day counts as a whole day (an announcement ending
+     * started, not yet over. The admin form stores the end day at 00:00
+     * restaurant time (00:00 UTC before 2026-12-25), so the end day counts as a whole day (an announcement ending
      * "Monday" is still shown on Monday). Errors return an empty list: a
      * missing banner must never break the menu.
      */

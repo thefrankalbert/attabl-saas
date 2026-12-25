@@ -4,6 +4,7 @@ import { journaliserConfigManquante } from '@/lib/config-manquante';
 import { PLAN_NAMES } from '@/lib/plans/features';
 import { PLAN_TOTALS } from '@/lib/billing/pricing';
 import type { BillingInterval, SubscriptionPlan } from '@/types/billing';
+import { isoToZonedDay, resolveTenantTimezone } from '@/lib/timezones';
 import type { EmailService } from './email.types';
 import { SMS_LATE_MS } from './mobile-money-review.service';
 import { orangeMoneyOpenFor } from '@/lib/billing/orange-money/availability';
@@ -34,11 +35,9 @@ export interface MobileMoneyHourlyResult {
   alerts: number;
 }
 
-function formatDate(iso: string): string {
-  const d = new Date(iso);
-  const dd = String(d.getUTCDate()).padStart(2, '0');
-  const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
-  return `${dd}/${mm}/${d.getUTCFullYear()}`;
+/** JJ/MM/AAAA au fuseau du restaurant, comme sur sa page d'abonnement. */
+function formatDate(iso: string, country?: string | null): string {
+  return isoToZonedDay(iso, resolveTenantTimezone({ country })).split('-').reverse().join('/');
 }
 
 /**
@@ -96,10 +95,15 @@ export function createMobileMoneyRenewalService(
     }
     const { data: tenant } = await admin
       .from('tenants')
-      .select('name, slug, currency')
+      .select('name, slug, currency, country')
       .eq('id', due.tenant_id)
       .maybeSingle();
-    const t = tenant as { name?: string; slug?: string; currency?: string | null } | null;
+    const t = tenant as {
+      name?: string;
+      slug?: string;
+      currency?: string | null;
+      country?: string | null;
+    } | null;
     if (!t?.slug) return false;
     // Le rappel Orange Money (montant, paiement verifie automatiquement) ne
     // vaut que pour une periode payee par Orange Money dans une devise
@@ -123,7 +127,7 @@ export function createMobileMoneyRenewalService(
         restaurantName: t.name ?? 'Votre restaurant',
         subscriptionUrl: `${deps.appUrl}/sites/${t.slug}/admin/subscription`,
         daysLeft: Math.max(1, Math.ceil(msLeft / DAY_MS)),
-        periodEndLabel: formatDate(due.period_end),
+        periodEndLabel: formatDate(due.period_end, t.country),
         amount: PLAN_TOTALS[due.plan][due.billing_interval],
         planLabel: PLAN_NAMES[due.plan],
       });

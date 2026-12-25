@@ -1,4 +1,5 @@
 import { createAdminClient } from '@/lib/supabase/admin';
+import { restaurantUnknownResponse } from '@/lib/auth/restaurant-inconnu';
 import { readTenantSlug } from '@/lib/auth/tenant-header';
 import { NextResponse, after } from 'next/server';
 import { headers } from 'next/headers';
@@ -69,7 +70,7 @@ export async function POST(request: Request) {
     const { slug: tenantSlug, trusted } = readTenantSlug(headersList);
 
     if (!tenantSlug) {
-      return NextResponse.json({ error: t('tenantNotIdentified') }, { status: 400 });
+      return restaurantUnknownResponse(t('tenantNotIdentified'));
     }
 
     // 1. ORDER-SPAM, filet par (IP, tenant), AVANT de lire le corps. Le seuil

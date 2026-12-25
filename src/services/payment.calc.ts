@@ -21,15 +21,21 @@ export function dueFor(
 
 /**
  * Derive payment_status from the ledger:
- *   net <= 0 && refunded > 0 -> 'refunded'  (money came in then was given back)
+ *   net <= 0 && refunded > 0 -> 'refunded' if the bill was settled or cancelled,
+ *                               else 'pending' (a deposit given back: still due)
  *   net <= 0                 -> 'pending'    (nothing settled yet)
  *   net < due                -> 'partial'    (some settled, balance remaining)
  *   else                     -> 'paid'       (fully settled)
  * All inputs are integer minor units, so the comparison is exact - no rounding
  * needed (integer minor amounts cannot carry sub-unit float drift).
  */
-export function deriveStatus(net: number, refunded: number, due: number): PaymentStatus {
-  if (net <= 0 && refunded > 0) return 'refunded';
+export function deriveStatus(
+  net: number,
+  refunded: number,
+  due: number,
+  closed: boolean,
+): PaymentStatus {
+  if (net <= 0 && refunded > 0 && closed) return 'refunded';
   if (net <= 0) return 'pending';
   if (net < due) return 'partial';
   return 'paid';
@@ -53,12 +59,16 @@ export function summarize(order: PaymentOrderRow, tenders: PaymentTender[]): Pay
   // 20261213140000, same rule as recalculer_reglement): a 'paid' order refunded
   // in part stays 'paid', with nothing left to collect.
   const settledThenRefunded = order.payment_status === 'paid' && refunded > 0 && net > 0;
+  // Same rule as private.recalculer_reglement (migration 20261225090000), which
+  // stores 'refunded' itself for a cancelled order given back.
+  const closed =
+    order.paid_at != null || order.payment_status === 'paid' || order.payment_status === 'refunded';
   const paymentStatus: PaymentStatus =
     order.payment_status === 'comp'
       ? 'comp'
       : settledThenRefunded
         ? 'paid'
-        : deriveStatus(net, refunded, due);
+        : deriveStatus(net, refunded, due, closed);
 
   return {
     orderId: order.id,

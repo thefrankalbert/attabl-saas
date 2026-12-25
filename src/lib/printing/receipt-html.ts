@@ -67,6 +67,7 @@ export function generateReceiptHTML(
   order: Order,
   tenant: Tenant,
   summary?: Pick<PaymentSummary, 'tenders' | 'due' | 'paymentStatus'>,
+  timeZone?: string,
 ): string {
   const currency = tenant.currency || 'XAF';
   const currencySymbol = getCurrencySymbol(currency);
@@ -77,8 +78,13 @@ export function generateReceiptHTML(
     day: '2-digit',
     month: 'long',
     year: 'numeric',
+    timeZone,
   });
-  const orderTime = created.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const orderTime = created.toLocaleTimeString('fr-FR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone,
+  });
   const serviceLabel = SERVICE_LABELS[order.service_type || 'dine_in'] || 'Sur place';
 
   // --- Items (item.price is price_at_order, integer MINOR units) ---

@@ -5,6 +5,8 @@ import { ouvrirEtImprimer } from './ouvrir-et-imprimer';
 interface PrintOptions {
   zoneFilter?: KDSZoneFilter;
   barDisplayEnabled?: boolean;
+  /** Fuseau du restaurant (useTimeZone): l'heure du ticket est celle des ecrans. */
+  timeZone?: string;
 }
 
 /** Filter items based on zone selection */
@@ -65,13 +67,14 @@ const KITCHEN_CSS = `
  * groupes par course, notes mises en evidence, aligne sur le shell de document.
  */
 function generateKitchenTicketHTML(order: KitchenOrder, options: PrintOptions = {}): string {
-  const { zoneFilter = 'all', barDisplayEnabled = false } = options;
+  const { zoneFilter = 'all', barDisplayEnabled = false, timeZone } = options;
   const items = filterItemsByZone(order.items, barDisplayEnabled, zoneFilter);
   const orderTime = new Date(order.created_at).toLocaleTimeString('fr-FR', {
     hour: '2-digit',
     minute: '2-digit',
+    timeZone,
   });
-  const orderDate = new Date(order.created_at).toLocaleDateString('fr-FR');
+  const orderDate = new Date(order.created_at).toLocaleDateString('fr-FR', { timeZone });
   const serviceLabel = SERVICE_LABELS[order.service_type || 'dine_in'] || 'Sur place';
 
   // Group items by course

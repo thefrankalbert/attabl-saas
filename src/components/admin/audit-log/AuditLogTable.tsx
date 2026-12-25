@@ -1,6 +1,6 @@
 'use client';
 
-import { useTranslations, useLocale } from 'next-intl';
+import { useTranslations, useLocale, useTimeZone } from 'next-intl';
 import { Delete02Icon, PencilEdit01Icon, PlusSignIcon } from '@hugeicons/core-free-icons';
 import { Card } from '@/components/ui/card';
 import { StatusBadge } from '@/components/admin/shared/StatusBadge';
@@ -30,13 +30,14 @@ interface AuditLogTableProps {
 export default function AuditLogTable({ logs }: AuditLogTableProps) {
   const t = useTranslations('auditLog');
   const locale = useLocale();
+  const timeZone = useTimeZone();
 
   const formatDate = (iso: string) => {
     const d = new Date(iso);
     return (
-      d.toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric' }) +
+      d.toLocaleDateString(locale, { month: 'short', day: 'numeric', year: 'numeric', timeZone }) +
       ' ' +
-      d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
+      d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', timeZone })
     );
   };
 

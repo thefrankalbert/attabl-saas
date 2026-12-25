@@ -21,9 +21,10 @@ import { useRealtimeSubscription } from '@/hooks/useRealtimeSubscription';
 import { useToast } from '@/components/ui/use-toast';
 import { toast as sonnerToast } from 'sonner';
 import { useSessionState } from '@/hooks/useSessionState';
+import { ALL_PAYMENT_METHOD_IDS } from '@/lib/payments/methods';
 import { calculateOrderTotal } from '@/lib/pricing/tax';
 import { formatCurrency } from '@/lib/utils/currency';
-import { fromMinorUnits } from '@/lib/utils/money';
+import { fromMinorUnits, toMinorUnits } from '@/lib/utils/money';
 import type { ServiceType, PricingBreakdown } from '@/types/admin.types';
 import type { PaymentReferenceErrorCode } from '@/lib/validations/payment-reference.schema';
 
@@ -49,6 +50,7 @@ export function usePOSData(
   requireCouponOverride?: (couponId: string) => Promise<string | null>,
 ) {
   const t = useTranslations('pos');
+  const tMethod = useTranslations('admin.settings.paymentMethod');
   // Lot 3 : coupon d'un poste dont "Remise" est borne = code d'un responsable.
   const { levels } = usePermissions();
   const discountMode = actMode(levels, 'discount');
@@ -297,6 +299,10 @@ export function usePOSData(
     orderKeyRef.current = clientRequestId;
     writeOrderKey(clientRequestId);
     const announcedTotal = pricing.total;
+    const announcedMinor = toMinorUnits(
+      announcedTotal + (options?.paymentData?.tipAmount ?? 0),
+      currency,
+    );
 
     try {
       const order = await createOrder.mutateAsync({
@@ -314,6 +320,7 @@ export function usePOSData(
         payment_method: options?.paymentData?.paymentMethod,
         payment_reference: options?.paymentData?.paymentReference,
         cash_tendered_minor: options?.paymentData?.cashTenderedMinor,
+        collected_minor: options?.paymentData ? announcedMinor : undefined,
         tip_amount: options?.paymentData?.tipAmount,
         notes: orderNotes || undefined,
         coupon_code: appliedCoupon?.code,
@@ -336,6 +343,8 @@ export function usePOSData(
             return `${item.quantity} x ${item.name}${options.length ? ` (${options.join(', ')})` : ''}`;
           }),
           amount: formatCurrency(announcedTotal + (options?.paymentData?.tipAmount ?? 0), currency),
+          amountMinor: announcedMinor,
+          currency,
           tip: options?.paymentData?.tipAmount
             ? formatCurrency(options.paymentData.tipAmount, currency)
             : undefined,
@@ -364,6 +373,18 @@ export function usePOSData(
           description: order.paymentErrorCode
             ? `${t(REFERENCE_ERROR_KEYS[order.paymentErrorCode])} ${t('paymentNotRecordedDesc')}`
             : t('paymentNotRecordedDesc'),
+          variant: 'destructive',
+        });
+        options?.onCreated?.();
+      } else if (options?.paymentData && order.recordedMethod) {
+        // The ledger keeps the first method: said out loud, or the evening
+        // count is wrong without anyone knowing.
+        const method = (ALL_PAYMENT_METHOD_IDS as readonly string[]).includes(order.recordedMethod)
+          ? tMethod(`${order.recordedMethod}.label`)
+          : order.recordedMethod;
+        toast({
+          title: t('alreadyPaidWith', { method }),
+          description: t('alreadyPaidWithDesc'),
           variant: 'destructive',
         });
         options?.onCreated?.();

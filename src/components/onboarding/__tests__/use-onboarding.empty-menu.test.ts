@@ -52,7 +52,15 @@ describe('useOnboarding - empty menu (C-012)', () => {
               tenantSlug: 'chez-awa',
               tenantName: 'Chez Awa',
               step: 2,
-              data: { _phase: 2, _subScreen: 0, tenantName: 'Chez Awa', menuItems },
+              data: {
+                _phase: 2,
+                _subScreen: 0,
+                tenantName: 'Chez Awa',
+                menuItems,
+                country: 'Mali',
+                countryConfirmed: true,
+                currency: 'XOF',
+              },
             })
           : jsonResponse({ success: true }),
       ),

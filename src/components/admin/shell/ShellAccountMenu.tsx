@@ -100,8 +100,8 @@ export function ShellAccountMenu({
       }
 
       if (lost > 0) {
-        // Des entrees ont ete definitivement refusees ou ont expire pendant le
-        // drain. C'est la SEULE occasion de le dire: elles n'existent plus.
+        // Des entrees ont ete refusees ou ont expire pendant le drain. Elles
+        // restent dans la liste de l'appareil: le dire avant le depart.
         toast({
           title: t('logoutBlocked'),
           description: t('logoutLostDesc', { count: lost }),
@@ -135,11 +135,16 @@ export function ShellAccountMenu({
                 tablette. Sans cette phrase, "se déconnecter quand même" serait
                 un choix a l'aveugle sur de l'argent deja encaisse. */}
             <AlertDialogDescription>
-              {blockedBy && blockedBy.lost > 0
-                ? t('logoutLostDesc', { count: blockedBy.lost })
-                : t('logoutBlockedDesc', { count: blockedBy?.pending ?? 0 })}
-              {!(blockedBy && blockedBy.lost > 0) && (
-                <span className="mt-2 block">{t('logoutForceExplain')}</span>
+              {blockedBy && blockedBy.pending > 0 && (
+                <>
+                  <span className="block">
+                    {t('logoutBlockedDesc', { count: blockedBy.pending })}
+                  </span>
+                  <span className="mt-2 block">{t('logoutForceExplain')}</span>
+                </>
+              )}
+              {blockedBy && blockedBy.lost > 0 && (
+                <span className="mt-2 block">{t('logoutLostDesc', { count: blockedBy.lost })}</span>
               )}
             </AlertDialogDescription>
           </AlertDialogHeader>

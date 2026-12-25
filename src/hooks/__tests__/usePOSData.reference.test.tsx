@@ -91,6 +91,26 @@ describe('usePOSData - reference de la transaction (ordre 2026-12-05)', () => {
     );
   });
 
+  it('vente deja payee avec un autre moyen : la caisse le dit, sans annoncer un nouveau paiement', async () => {
+    mutateAsync.mockResolvedValue({
+      orderId: 'o1',
+      orderNumber: '1',
+      total: 1000,
+      paid: true,
+      recordedMethod: 'cash',
+    });
+    const { result } = renderHook(() => usePOSData('t1'));
+    await act(() =>
+      result.current.handleOrder({
+        paymentData: { paymentMethod: 'wave', tipAmount: 0, paymentReference: 'MP-2412' },
+      }),
+    );
+    expect(toast).toHaveBeenCalledTimes(1);
+    expect(toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'alreadyPaidWith', variant: 'destructive' }),
+    );
+  });
+
   it('paiement refuse par le serveur : la caisse affiche la raison', async () => {
     mutateAsync.mockResolvedValue({
       orderId: 'o1',

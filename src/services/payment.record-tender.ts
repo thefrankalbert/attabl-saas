@@ -7,9 +7,15 @@ import {
   PAYMENT_REFERENCE_USED_MESSAGE,
 } from '@/lib/validations/payment-reference.schema';
 
+/** Same gesture key replayed with another amount or method (hint `cle_autre_geste`). */
+export const OTHER_GESTURE_MESSAGE =
+  'Ce geste est déjà enregistré avec un autre montant ou un autre moyen. Vérifiez les paiements de la commande.';
+
 /** Answer of the `record_tender` database function. */
 export interface RecordTenderResult {
   inserted: boolean;
+  /** The ledger row of this gesture, new or found by its key; null when none. */
+  payment_id: string | null;
   payment_status: string | null;
   due: number;
   net: number;
@@ -121,6 +127,9 @@ export async function callRecordTender(
         error,
       );
     }
+    if (hint === 'cle_autre_geste') {
+      throw new ServiceError(OTHER_GESTURE_MESSAGE, 'VALIDATION', error);
+    }
     if (hint === 'moyen_non_autorise') {
       throw new ServiceError(MERCHANT_ONLY_MESSAGE, 'UNAUTHORIZED', error);
     }
@@ -144,6 +153,7 @@ export async function callRecordTender(
   const row = (data ?? {}) as Partial<RecordTenderResult>;
   return {
     inserted: row.inserted === true,
+    payment_id: row.payment_id ?? null,
     payment_status: row.payment_status ?? null,
     due: Number(row.due ?? 0),
     net: Number(row.net ?? 0),
