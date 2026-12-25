@@ -13,8 +13,16 @@ import type { ScreenKey } from '../onboarding-steps';
  */
 export function stepBlockingError(
   screen: ScreenKey,
-  data: Pick<OnboardingData, 'tableConfigMode' | 'tableZones' | 'menuItems'>,
-): 'zoneNameRequired' | 'priceInvalid' | null {
+  data: Pick<
+    OnboardingData,
+    'tableConfigMode' | 'tableZones' | 'menuItems' | 'country' | 'currency'
+  >,
+): 'countryRequired' | 'currencyRequired' | 'zoneNameRequired' | 'priceInvalid' | null {
+  if (screen === 'details') {
+    if (!data.country.trim()) return 'countryRequired';
+    if (!data.currency) return 'currencyRequired';
+  }
+
   if (screen === 'tables' && data.tableConfigMode !== 'skip') {
     if (data.tableZones.some((zone) => !zone.name.trim())) return 'zoneNameRequired';
   }

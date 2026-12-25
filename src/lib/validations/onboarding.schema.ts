@@ -163,7 +163,9 @@ export const onboardingCompleteSchema = z.object({
       teamSize: teamSizeSchema.optional(),
       address: z.string().max(200).optional(),
       city: z.string().max(100).optional(),
-      country: z.string().max(100).optional(),
+      // Obligatoire au lancement seulement (un brouillon peut l'attendre) : le pays
+      // decide du fuseau, de la devise et des moyens de paiement.
+      country: z.string().trim().min(1).max(100),
       phone: z.string().max(20).optional(),
       tableCount: z.number().int().min(0).max(500).optional(),
       tableConfigMode: z.enum(['complete', 'minimum', 'skip']).optional(),
@@ -177,7 +179,8 @@ export const onboardingCompleteSchema = z.object({
       // n'echoue PAS a l'execution: money.ts retombe en silence sur la devise par
       // defaut, donc une devise a 2 decimales serait calculee comme une devise
       // sans decimale. Meme enum que tenant.schema.ts.
-      currency: z.enum(['XAF', 'XOF', 'EUR', 'USD']).optional(),
+      // Obligatoire : absente, la base gardait XAF sans le dire.
+      currency: z.enum(['XAF', 'XOF', 'EUR', 'USD']),
       language: z.string().max(10).optional(),
       tenantSlug: z.string().max(100).optional(),
       menuItems: z.array(menuItemSchema).max(50).optional(),

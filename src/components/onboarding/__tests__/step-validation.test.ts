@@ -5,6 +5,8 @@ const base = {
   tableConfigMode: 'minimum' as const,
   tableZones: [{ name: 'Salle', prefix: 'SAL', tableCount: 10 }],
   menuItems: [{ name: 'Poulet braise', price: 3500, category: 'Plats' }],
+  country: 'Cameroun',
+  currency: 'XAF',
 };
 
 describe('stepBlockingError', () => {
@@ -42,5 +44,12 @@ describe('stepBlockingError', () => {
   it('ne juge une saisie que sur son propre ecran', () => {
     const data = { ...base, menuItems: [{ name: 'Riz gras', price: -5, category: 'Plats' }] };
     expect(stepBlockingError('tables', data)).toBeNull();
+  });
+
+  it('ecran Adresse : pays puis devise obligatoires, sur cet ecran seulement', () => {
+    expect(stepBlockingError('details', base)).toBeNull();
+    expect(stepBlockingError('details', { ...base, country: ' ' })).toBe('countryRequired');
+    expect(stepBlockingError('details', { ...base, currency: '' })).toBe('currencyRequired');
+    expect(stepBlockingError('branding', { ...base, country: '' })).toBeNull();
   });
 });
