@@ -28,6 +28,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import Image from 'next/image';
 import {
+  amountLines,
   CLES_LIBELLE_STATUT,
   STATUTS_SERVIS,
   type OrderDetailData,
@@ -87,6 +88,9 @@ export default function OrderDetailPage() {
               total: toMajor(row.total ?? 0),
               subtotal: row.subtotal != null ? toMajor(row.subtotal) : null,
               tip_amount: toMajor(row.tip_amount ?? 0),
+              tax_amount: toMajor(row.tax_amount ?? 0),
+              service_charge_amount: toMajor(row.service_charge_amount ?? 0),
+              discount_amount: toMajor(row.discount_amount ?? 0),
               // Lot 2 des roles (C.8) : 24 heures apres la commande, la base ne rend plus
               // les montants a qui presente son identifiant (ils arrivent a NULL).
               amountsHidden: row.total === null,
@@ -197,8 +201,11 @@ export default function OrderDetailPage() {
             };
           }),
           subtotal,
-          total: order.total,
-          tip: order.tip_amount,
+          extras: amountLines(order, subtotal).map(({ key, amount }) => ({
+            label: t(key),
+            amount,
+          })),
+          total: order.total + order.tip_amount,
         },
         {
           title: t('receiptTitle'),
@@ -206,8 +213,6 @@ export default function OrderDetailPage() {
           table: t('table'),
           phone: t('receiptPhone'),
           subtotal: t('subtotal'),
-          adjustments: t('receiptAdjustments'),
-          tip: t('tip'),
           total: t('total'),
           thanks: t('receiptThanks'),
         },
@@ -374,6 +379,10 @@ export default function OrderDetailPage() {
         <OrderDetailAmounts
           amountsHidden={order.amountsHidden}
           subtotal={formatDisplayPrice(subtotal)}
+          lines={amountLines(order, subtotal).map(({ key, amount }) => ({
+            label: t(key),
+            value: `${amount < 0 ? '- ' : ''}${formatDisplayPrice(Math.abs(amount))}`,
+          }))}
           total={formatDisplayPrice(grandTotal)}
           downloadingReceipt={downloadingReceipt}
           onDownloadReceipt={handleDownloadReceipt}
