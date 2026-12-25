@@ -47,7 +47,7 @@ export default async function VenueReportsPage({ params }: { params: Promise<{ s
   }
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col">
+    <div className="flex-1 flex flex-col">
       <VenueReportsClient
         tenantId={tenant.id}
         currency={tenant.currency || 'XAF'}
