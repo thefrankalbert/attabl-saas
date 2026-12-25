@@ -5,6 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
 vi.mock('next-intl/server', () => ({ getTranslations: async () => (key: string) => key }));
 vi.mock('@/app/(marketing)/contact/ContactForm', () => ({ ContactForm: () => null }));
+// Sans JSON-LD: seul le texte de la page compte.
+vi.mock('@/components/shared/JsonLd', () => ({ JsonLd: () => null }));
 
 import ContactPage from '@/app/(marketing)/contact/page';
 import { FaqSection } from '@/app/(marketing)/pricing/_components/FaqSection';
@@ -20,8 +22,7 @@ describe('reponses de FAQ declarees en JSON-LD', () => {
     ['/support', () => SupportPage(), numbered(6, (i) => `faq.items.q${i}.a`)],
     ['/contact', async () => <ContactPage />, numbered(3, (i) => `faq.q${i}.a`)],
   ])('%s les sert dans le HTML, repliees', async (_page, render, answers) => {
-    // Le JSON-LD est retire: seul le texte de la page compte.
-    const html = renderToStaticMarkup(await render()).replace(/<script[\s\S]*?<\/script>/g, '');
+    const html = renderToStaticMarkup(await render());
 
     for (const answer of answers) expect(html).toContain(`>${answer}</div>`);
     expect(html).not.toContain('data-state="open"');
