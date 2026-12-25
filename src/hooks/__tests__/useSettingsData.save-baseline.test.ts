@@ -104,4 +104,18 @@ describe('useSettingsData: baseline after save', () => {
     });
     expect((updateSettings.mock.calls[1][0] as FormData).get('logoUrl')).toBe('');
   });
+
+  it('sends the country only when it changed: an old name must not block the rest', async () => {
+    updateSettings.mockResolvedValue({ success: true });
+    const { result } = renderHook(() => useSettingsData({ ...tenant, country: 'Burkina Fasso' }));
+    const save = () => act(() => result.current.onSubmit(result.current.form.getValues()));
+    const sent = (call: number) => updateSettings.mock.calls[call][0] as FormData;
+
+    await save();
+    expect(sent(0).has('country')).toBe(false);
+
+    act(() => result.current.form.setValue('country', 'Burkina Faso', { shouldDirty: true }));
+    await save();
+    expect(sent(1).get('country')).toBe('Burkina Faso');
+  });
 });

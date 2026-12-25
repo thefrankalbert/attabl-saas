@@ -223,7 +223,6 @@ export function useSettingsData(tenant: SettingsTenant): UseSettingsDataReturn {
       formData.append('secondaryColor', data.secondaryColor);
       formData.append('address', data.address || '');
       formData.append('city', data.city || '');
-      formData.append('country', data.country || '');
       formData.append('phone', data.phone || '');
       // Sent only when it changed since the last save (an empty value clears
       // the logo); the service skips fields absent from the FormData. Since
@@ -233,6 +232,11 @@ export function useSettingsData(tenant: SettingsTenant): UseSettingsDataReturn {
       const logoInitial = form.formState.defaultValues?.logo_url ?? '';
       if ((data.logo_url ?? '') !== logoInitial) {
         formData.append('logoUrl', data.logo_url ?? '');
+      }
+      // Same rule for the country: a stored name the app does not recognise is
+      // refused by the server and must not block the other settings.
+      if (data.country && data.country !== form.formState.defaultValues?.country) {
+        formData.append('country', data.country);
       }
       formData.append('notificationSoundId', selectedSoundId);
       formData.append('establishmentType', data.establishmentType || 'restaurant');
