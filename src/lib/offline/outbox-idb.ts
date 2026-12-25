@@ -123,12 +123,16 @@ export function createIdbOutboxStore(): OutboxStore {
         dbi.close();
       }
     },
-    async putRejected(entry: OutboxEntry): Promise<void> {
+    async reject(entry: OutboxEntry): Promise<boolean> {
       const dbi = await openDb();
       try {
-        const tx = dbi.transaction(REJECTED_STORE, 'readwrite');
+        const tx = dbi.transaction([STORE, REJECTED_STORE], 'readwrite');
+        const queue = tx.objectStore(STORE);
+        if (!(await promisify<OutboxEntry | undefined>(queue.get(entry.id)))) return false;
         await promisify(tx.objectStore(REJECTED_STORE).put(entry));
+        await promisify(queue.delete(entry.id));
         await txDone(tx);
+        return true;
       } finally {
         dbi.close();
       }

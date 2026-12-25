@@ -39,8 +39,11 @@ function journalingStore(seed: OutboxEntry[] = []): OutboxStore & { rejected: Ou
   return {
     ...base,
     rejected,
-    async putRejected(entry) {
+    async reject(entry) {
+      if (!(await base.getAll()).some((e) => e.id === entry.id)) return false;
       rejected.push(entry);
+      await base.delete(entry.id);
+      return true;
     },
     async listRejected() {
       return [...rejected];
@@ -523,6 +526,65 @@ describe('journal des pertes definitives', () => {
     await ob.clearRejected(['refusee']);
 
     expect(await ob.listRejected()).toEqual([]);
+  });
+
+  it('tentatives epuisees : consignee, sans la reservation du drain', async () => {
+    const store = journalingStore([
+      { ...entry('usee'), attempts: MAX_ATTEMPTS, claimedAt: 1 } as OutboxEntry,
+    ]);
+    const ob = createOutbox(store);
+    await ob.drain(async () => ({ kind: 'retry', reason: 'http_500' }), CLOCK);
+    expect(await store.getAll()).toEqual([]);
+    expect(store.rejected).toMatchObject([{ id: 'usee', attempts: MAX_ATTEMPTS + 1 }]);
+    expect(store.rejected[0]).not.toHaveProperty('claimedAt');
+  });
+
+  it('deja traitee par l autre contexte : pas annoncee comme non envoyee', async () => {
+    const store = journalingStore([entry('partie')]);
+    store.reject = async () => false;
+    const result = await createOutbox(store).drain(
+      async () => ({ kind: 'permanent', reason: 'refus' }),
+      CLOCK,
+    );
+    expect(result.permanentlyFailed).toEqual([]);
+  });
+
+  it('journal impossible : la vente reste en file, et la suite de sa table attend', async () => {
+    const store = journalingStore([
+      { ...entry('assign', 1), scopeKey: 'table:5' },
+      { ...entry('release', 2), scopeKey: 'table:5' },
+      entry('autre', 3),
+    ]);
+    store.reject = async () => {
+      throw new Error('quota');
+    };
+    const played: string[] = [];
+    const result = await createOutbox(store).drain(async (e) => {
+      played.push(e.id);
+      return e.id === 'assign' ? { kind: 'permanent', reason: 'refus' } : { kind: 'success' };
+    }, CLOCK);
+    expect(played).toEqual(['assign', 'autre']);
+    expect(result.permanentlyFailed).toEqual([]);
+    expect((await store.getAll()).map((e) => e.id)).toEqual(['assign', 'release']);
+  });
+
+  it('expiration : laisse la vente a l autre contexte qui est en train de l envoyer', async () => {
+    const store = journalingStore([entry('en-cours')]);
+    store.claim = async () => false;
+    const result = await createOutbox(store).drain(async () => ({ kind: 'success' }), {
+      now: MAX_AGE_MS + 1,
+    });
+    expect(result.permanentlyFailed).toEqual([]);
+    expect(await store.getAll()).toHaveLength(1);
+  });
+
+  it('reservation impossible (appareil plein) : les ventes partent quand meme', async () => {
+    const store = journalingStore([entry('a', 1), entry('b', 2)]);
+    store.claim = async () => {
+      throw new Error('quota');
+    };
+    const result = await createOutbox(store).drain(async () => ({ kind: 'success' }), CLOCK);
+    expect(result).toMatchObject({ succeeded: 2, stillQueued: 0 });
   });
 
   it('degrade sans casser quand le store ne journalise pas', async () => {

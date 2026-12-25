@@ -100,8 +100,8 @@ export function ShellAccountMenu({
       }
 
       if (lost > 0) {
-        // Des entrees ont ete definitivement refusees ou ont expire pendant le
-        // drain. C'est la SEULE occasion de le dire: elles n'existent plus.
+        // Des entrees ont ete refusees ou ont expire pendant le drain. Elles
+        // restent dans la liste de l'appareil: le dire avant le depart.
         toast({
           title: t('logoutBlocked'),
           description: t('logoutLostDesc', { count: lost }),
