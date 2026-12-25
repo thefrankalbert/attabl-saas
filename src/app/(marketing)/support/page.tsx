@@ -23,12 +23,8 @@ import {
   BURKINA_PHONE_DISPLAY,
   WHATSAPP_LINK,
 } from '@/components/marketing/home/whatsapp';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion';
+import { Accordion, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { FaqAnswer } from '@/components/marketing/page/FaqAnswer';
 import {
   CTA_LINK,
   CTA_PRIMARY,
@@ -38,6 +34,8 @@ import {
   PageIntro,
   SectionHeading,
 } from '@/components/marketing/page/MarketingPage';
+import { JsonLd } from '@/components/shared/JsonLd';
+import { faqLd } from '@/lib/seo';
 import { cn } from '@/lib/utils';
 
 export const revalidate = 3600; // ISR
@@ -78,24 +76,15 @@ const CONTACT_OUTLINE = cn(
 export default async function SupportPage() {
   const t = await getTranslations('marketing.support');
 
-  // Static FAQ structured data (built from i18n, not user content) for rich results.
-  const faqLd = {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: FAQ_KEYS.map((k) => ({
-      '@type': 'Question',
-      name: t(`faq.items.${k}.q`),
-      acceptedAnswer: { '@type': 'Answer', text: t(`faq.items.${k}.a`) },
-    })),
-  };
-
   return (
     <>
-      <script
-        type="application/ld+json"
-        // Static, app-controlled data - safe to inline (not user-generated).
-        // Escape "<" so no string could ever break out of the script tag.
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd).replace(/</g, '\\u003c') }}
+      <JsonLd
+        data={faqLd(
+          FAQ_KEYS.map((k) => ({
+            question: t(`faq.items.${k}.q`),
+            answer: t(`faq.items.${k}.a`),
+          })),
+        )}
       />
       <PageIntro eyebrow={t('eyebrow')} title={t('title')} lead={t('subtitle')}>
         <form action="/recherche" className="flex max-w-[560px] gap-2">
@@ -175,9 +164,9 @@ export default async function SupportPage() {
                 <AccordionTrigger className="min-h-11 py-5 text-left text-[18px] font-medium text-encre hover:no-underline dark:text-white">
                   {t(`faq.items.${k}.q`)}
                 </AccordionTrigger>
-                <AccordionContent className={cn('pb-5 text-[16px] leading-[1.6]', MUTED)}>
+                <FaqAnswer className={cn('pb-5 text-[16px] leading-[1.6]', MUTED)}>
                   {t(`faq.items.${k}.a`)}
-                </AccordionContent>
+                </FaqAnswer>
               </AccordionItem>
             ))}
           </Accordion>

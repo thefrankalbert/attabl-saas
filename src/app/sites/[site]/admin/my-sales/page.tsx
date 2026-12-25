@@ -28,7 +28,7 @@ export default async function MySalesPage({ params }: { params: Promise<{ site: 
   }
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col">
+    <div className="flex-1 flex flex-col">
       <MySalesClient
         tenantId={tenant.id}
         currency={tenant.currency || 'XAF'}

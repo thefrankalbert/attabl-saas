@@ -2,12 +2,8 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Mail01Icon, WhatsappIcon } from '@hugeicons/core-free-icons';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion';
+import { Accordion, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { FaqAnswer } from '@/components/marketing/page/FaqAnswer';
 import {
   BURKINA_PHONE_DIGITS,
   BURKINA_PHONE_DISPLAY,
@@ -21,6 +17,7 @@ import {
   SectionHeading,
 } from '@/components/marketing/page/MarketingPage';
 import { cn } from '@/lib/utils';
+import { NAP_ADDRESS } from '@/lib/seo';
 import { ContactForm } from './ContactForm';
 
 const CITY_KEYS = ['yaounde', 'ouaga', 'ndjamena'] as const;
@@ -92,6 +89,9 @@ export default function ContactPage() {
               >
                 {t('supportPhone', { phone: BURKINA_PHONE_DISPLAY })}
               </a>
+              <address className={cn('mt-1 text-[14px] not-italic leading-[1.5]', MUTED)}>
+                ATTABL, {NAP_ADDRESS}
+              </address>
             </div>
             <div className="py-5">
               <p className="text-[16px] font-medium text-encre dark:text-white">
@@ -124,9 +124,9 @@ export default function ContactPage() {
                 <AccordionTrigger className="min-h-11 py-5 text-left text-[18px] font-medium text-encre hover:no-underline dark:text-white">
                   {t(`faq.${k}.q`)}
                 </AccordionTrigger>
-                <AccordionContent className={cn('pb-5 text-[16px] leading-[1.6]', MUTED)}>
+                <FaqAnswer className={cn('pb-5 text-[16px] leading-[1.6]', MUTED)}>
                   {t(`faq.${k}.a`)}
-                </AccordionContent>
+                </FaqAnswer>
               </AccordionItem>
             ))}
           </Accordion>

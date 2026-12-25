@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { getLocale, getTranslations } from 'next-intl/server';
 import { HeroScene } from '@/components/marketing/home/HeroScene';
 import { HomeMotion } from '@/components/marketing/home/HomeMotion';
 import { HomeHero } from '@/components/marketing/home/HomeHero';
@@ -11,21 +12,21 @@ import { PricingTeaser } from '@/components/marketing/home/PricingTeaser';
 import { HomeFaq } from '@/components/marketing/home/HomeFaq';
 import { FinalCta } from '@/components/marketing/home/FinalCta';
 import '@/components/marketing/home/home-motion.css';
+import { marketingOpenGraph } from '@/lib/seo';
 
 export const revalidate = 3600; // ISR: regenerate every hour
 
-export const metadata: Metadata = {
-  alternates: { canonical: '/' },
-  title: 'Attabl - Caisse et stock pour restaurants, hôtels et fast-foods',
-  description:
-    "Votre caisse, vos commandes et vos stocks dans une seule application, pensée pour les restaurants, hôtels et fast-foods d'Afrique francophone. Essai 14 jours sans carte.",
-  openGraph: {
-    title: 'Attabl - Caisse et stock pour restaurants, hôtels et fast-foods',
-    description:
-      'Votre caisse, vos commandes et vos stocks dans une seule application. Essai gratuit 14 jours, sans carte bancaire.',
-    type: 'website',
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const [t, locale] = await Promise.all([getTranslations('marketing.home.meta'), getLocale()]);
+  const title = t('title');
+  const description = t('description');
+  return {
+    alternates: { canonical: '/' },
+    title,
+    description,
+    openGraph: { ...marketingOpenGraph(locale), title, description },
+  };
+}
 
 export default function HomePage() {
   return (

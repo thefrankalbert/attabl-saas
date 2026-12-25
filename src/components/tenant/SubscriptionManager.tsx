@@ -149,7 +149,7 @@ export function SubscriptionManager({
   };
 
   return (
-    <div className="flex flex-1 flex-col overflow-hidden">
+    <div className="flex flex-1 flex-col">
       <div className="shrink-0">
         <CurrentPlanPanel
           plan={currentPlan}
@@ -184,7 +184,7 @@ export function SubscriptionManager({
       {mobileMoneyPayment && <MobileMoneyPaymentNotice payment={mobileMoneyPayment} />}
 
       {canPay ? (
-        <div className="mt-5 min-h-0 flex-1 overflow-y-auto scrollbar-hide">
+        <div className="mt-5">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="shrink-0 text-sm font-semibold text-app-text">
               {t('subscription.changePlan')}

@@ -1,18 +1,28 @@
-import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
-import { ARTICLES, type ArticleKey } from './articles';
+import type { Metadata, ResolvingMetadata } from 'next';
+import { getLocale, getTranslations } from 'next-intl/server';
+import { marketingOpenGraph } from '@/lib/seo';
+import { ARTICLES, articlePublishedAt, type ArticleKey } from './articles';
 
-export async function articleMetadata(key: ArticleKey): Promise<Metadata> {
+export async function articleMetadata(
+  key: ArticleKey,
+  parent: ResolvingMetadata,
+): Promise<Metadata> {
   const t = await getTranslations('marketing.blog.articles');
-  const slug = ARTICLES.find((a) => a.key === key)?.slug;
+  const article = ARTICLES.find((a) => a.key === key);
+  // Redefinir `openGraph` efface l'image du groupe vitrine: on la reprend du parent.
+  const images = (await parent).openGraph?.images ?? [];
+  const description = t(`${key}.metaDescription`);
   return {
-    ...(slug ? { alternates: { canonical: `/blog/${slug}` } } : {}),
+    ...(article ? { alternates: { canonical: `/blog/${article.slug}` } } : {}),
     title: t(`${key}.title`),
-    description: t(`${key}.metaDescription`),
+    description,
     openGraph: {
+      ...marketingOpenGraph(await getLocale()),
       title: t(`${key}.title`),
-      description: t(`${key}.ogDescription`),
+      description,
       type: 'article',
+      publishedTime: article && articlePublishedAt(article),
+      images,
     },
   };
 }

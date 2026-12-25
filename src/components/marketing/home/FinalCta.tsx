@@ -13,7 +13,7 @@ export async function FinalCta() {
 
   return (
     <RotationProvider>
-      <CtaTrail>
+      <CtaTrail imageAlt={t('imageAlt')}>
         <div className="mx-auto flex min-h-[640px] max-w-[1440px] flex-col justify-end px-5 pt-40 pb-20 text-left lg:min-h-[760px] lg:px-8 lg:pb-24">
           <div data-zone-texte className="w-fit max-w-full">
             <h2

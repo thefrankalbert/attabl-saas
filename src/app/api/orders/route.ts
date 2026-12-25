@@ -480,7 +480,12 @@ export async function POST(request: Request) {
         logger.error('Order ServiceError details', { code: error.code, details: error.details });
       }
       return NextResponse.json(
-        { error: error.message },
+        {
+          error: error.message,
+          // Quel article corriger. Pas pour une erreur interne: `details` y porte
+          // l'erreur brute de la base (meme regle que /api/orders/preview).
+          ...(error.code === 'VALIDATION' ? { details: error.details } : {}),
+        },
         { status: serviceErrorToStatus(error.code) },
       );
     }

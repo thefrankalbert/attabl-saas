@@ -422,7 +422,7 @@
   },
   "marketing": {
     "pricing": {
-      "metaTitle": "Simple pricing for hospitality",
+      "metaTitle": "Restaurant register pricing in FCFA",
       "metaDescription": "Clear pricing, excluding taxes, for every hospitality business. Starter, Pro, Business or Enterprise. 14-day free trial with every feature.",
       "hero": {
         "title": "Clear pricing. No surprises",
@@ -794,8 +794,8 @@
       "cookieCc": "attabl-admin-theme: remembers the light or dark theme of the dashboard and of your establishments page, one year. attabl-sidebar-collapsed: remembers whether the side menu is collapsed, one year. The former attabl-cc-theme cookie is no longer used and is deleted on your next visit to your establishments page."
     },
     "features": {
-      "metaTitle": "Features",
-      "metaDescription": "Menu, register, kitchen, stock, reports, team: everything you need to run your service.",
+      "metaTitle": "Register, QR menu, kitchen and stock",
+      "metaDescription": "Digital menu, register, kitchen screen, stock, reports and team: everything you need to run service in your restaurant or hotel, in one single app.",
       "eyebrow": "Features",
       "heroTitle": "Everything you need to run your service",
       "heroSubtitle": "Menu, register, kitchen, stock, team. One single app, built for the pace of a real restaurant.",
@@ -962,6 +962,10 @@
       }
     },
     "home": {
+      "meta": {
+        "title": "ATTABL: point of sale software for restaurants and hotels",
+        "description": "POS, digital menu, orders and stock for restaurants, hotels and fast food outlets in Burkina Faso, Cameroon and Chad. 14 days, no card needed."
+      },
       "hero": {
         "title": "Your restaurant,\nunder control",
         "subtitle": "Register, orders, kitchen and stock in one app. The register keeps going even when the internet drops.",
@@ -1179,7 +1183,8 @@
         },
         "subtitle": "Account created in 2 minutes. Your menu online today.",
         "ctaPrimary": "Start free trial",
-        "whatsapp": "Contact us"
+        "whatsapp": "Contact us",
+        "imageAlt": "Restaurant dining room with a waitress and a guest at the bar"
       },
       "screens": {
         "eyebrow": "The real product",
@@ -1284,7 +1289,7 @@
       }
     },
     "about": {
-      "metaTitle": "About",
+      "metaTitle": "About the restaurant register",
       "metaDescription": "ATTABL helps restaurants, hotels and fast food outlets across Africa digitize their menu, orders and management. Our story.",
       "heading": "About ATTABL",
       "intro": "ATTABL is an app to run your restaurant, hotel or fast food outlet: QR menu, orders, register, kitchen, stock. Built to save you time at every service.",
@@ -1324,8 +1329,8 @@
       "section10Body": "For the personal data of its customers (diners) and staff that a restaurant enters or collects with ATTABL (orders, names, phone numbers, delivery addresses, team), the restaurant is the data controller and ATTABL is its processor. ATTABL processes this data only to provide the service, on the restaurant's documented instructions (these ToS and its use of the service's features), and uses it for no other purpose. Authorized ATTABL staff are bound by confidentiality. ATTABL applies appropriate security measures (encryption in transit, separation by restaurant, access control, encrypted backups), helps the restaurant answer rights requests it receives, and notifies it without undue delay of a data breach that concerns it. The restaurant authorizes the use of the sub-processors listed in the privacy policy (notably hosting, email, monitoring); ATTABL remains responsible for their compliance with these obligations and informs the restaurant of any change to the list. At the end of the contract, data is deleted or anonymized according to the periods in the privacy policy, and the restaurant can export its menu and orders as described in article 5. The restaurant remains responsible for informing its customers and staff, and for choosing the legal basis of its processing. For the data of its own account and subscription, ATTABL is the data controller (see the privacy policy)."
     },
     "nouveautes": {
-      "metaTitle": "What's new",
-      "metaDescription": "ATTABL's update log: new features, improvements and fixes.",
+      "metaTitle": "What's new in the restaurant register",
+      "metaDescription": "ATTABL's update log: new features, improvements and fixes for the restaurant register, the digital menu, the kitchen screen and the stock.",
       "eyebrow": "What's new",
       "title": "What just landed in ATTABL",
       "subtitle": "We improve ATTABL regularly. Here is the log.",
@@ -1429,8 +1434,8 @@
       }
     },
     "solutions": {
-      "metaTitle": "For every type of establishment",
-      "metaDescription": "Restaurant, hotel, quick-service, bar & cafe: ATTABL adapts to your kind of establishment.",
+      "metaTitle": "Register for restaurants, hotels and bars",
+      "metaDescription": "Restaurant, hotel, quick-service, bar or cafe: see how ATTABL adapts to your establishment, from taking orders to tracking your stock.",
       "eyebrow": "Who it's for",
       "title": "One app. Every kind of establishment",
       "subtitle": "Your guests order from their phone. With Pro, your kitchen sees everything in real time. Your numbers add up on their own.",
@@ -1537,7 +1542,7 @@
     },
     "blog": {
       "metaTitle": "Blog - Advice for restaurants in Africa",
-      "metaDescription": "Practical guides to digitize your restaurant, hotel or fast food outlet in Africa.",
+      "metaDescription": "Practical guides for restaurants, hotels and fast food outlets in Africa: stock, register, QR menu, mobile money, dish cost and cash gaps.",
       "eyebrow": "The Blog",
       "title": "Run your restaurant better",
       "subtitle": "Management, service, stock, numbers. Concrete ideas, written for local restaurateurs.",
@@ -1560,7 +1565,6 @@
           "title": "Stock management for restaurants: the practical guide",
           "excerpt": "How to track your stock on your phone, avoid shortages and order from your suppliers at the right time.",
           "metaDescription": "How to track your kitchen stock, avoid shortages and order at the right time. A practical guide for restaurants, hotels and fast food outlets in Africa.",
-          "ogDescription": "A practical guide to tracking restaurant stock in Africa.",
           "ctaLead": "Ready to try ATTABL?",
           "body": {
             "b01": {
@@ -1646,7 +1650,6 @@
           "title": "QR code menus: why every restaurant should have one",
           "excerpt": "From paper to digital: how a QR menu changes your guests' experience and lightens your day-to-day work.",
           "metaDescription": "From paper to digital: how a QR menu changes the guest experience and lightens the daily work of restaurants in Africa.",
-          "ogDescription": "How a QR code menu changes the guest experience and lightens daily work in restaurants.",
           "ctaLead": "Ready to create your QR code menu?",
           "body": {
             "b01": {
@@ -1724,7 +1727,6 @@
           "title": "POS and Mobile Money: taking payments without friction in Africa",
           "excerpt": "Cash, card, mobile money: what a good POS should be able to take, and where ATTABL stands.",
           "metaDescription": "Cash, card, mobile money: what a good POS should be able to take for restaurants, hotels and fast food outlets in Africa, and where ATTABL stands.",
-          "ogDescription": "A practical guide to cloud-based registers and mobile money for restaurants, hotels and fast food outlets in Africa.",
           "ctaLead": "Ready to modernize how you take payments?",
           "body": {
             "b01": {
@@ -1802,7 +1804,6 @@
           "title": "What does this dish really cost you?",
           "excerpt": "Add up what goes on the plate, count what you throw away, compare with the selling price. A scale and a sheet of paper are enough.",
           "metaDescription": "Work out what a dish costs, in FCFA: ingredients, preparation waste, selling price. A simple method for restaurants, hotels and fast-food places.",
-          "ogDescription": "How to calculate the cost of a dish in FCFA, preparation waste included.",
           "ctaLead": "Ready to try ATTABL?",
           "body": {
             "b01": {
@@ -1974,7 +1975,6 @@
           "title": "Opening and closing: the checklist",
           "excerpt": "Write down what has to be done, put the list on the wall, and have the person who opens and the person who closes sign it.",
           "metaDescription": "The morning and evening checklist for a restaurant or hotel: dining room, kitchen, till, fridges, gas, keys. One page to put up and sign.",
-          "ogDescription": "The opening and closing checklist for a restaurant: dining room, kitchen, till, fridges, gas, keys.",
           "ctaLead": "Ready to try ATTABL?",
           "body": {
             "b01": {
@@ -2133,7 +2133,6 @@
           "title": "Getting ready for Ramadan three weeks ahead",
           "excerpt": "Opening hours, team, iftar menu, purchases: what to decide, and in which order.",
           "metaDescription": "Getting your restaurant ready for Ramadan: opening hours, team, iftar menu and purchases, with a three-week calendar.",
-          "ogDescription": "A three-week calendar to get your restaurant ready for Ramadan: opening hours, team, menu, purchases.",
           "ctaLead": "Ready to try ATTABL?",
           "body": {
             "b01": {
@@ -2235,7 +2234,6 @@
           "title": "The till does not balance: where to look",
           "excerpt": "Money missing in the evening? Count first, compare afterwards, then look in order.",
           "metaDescription": "Money missing from the till in the evening? How to work out the gap and the seven places to look, for a restaurant, hotel or fast-food place.",
-          "ogDescription": "Till gaps in food service: the calculation, and the seven places to look.",
           "ctaLead": "Ready to try the ATTABL till?",
           "body": {
             "b01": {
@@ -2369,8 +2367,8 @@
       }
     },
     "materiel": {
-      "metaTitle": "Compatible hardware",
-      "metaDescription": "ATTABL runs on the devices you already own. Phone, tablet, receipt printer: add hardware at your own pace.",
+      "metaTitle": "Register hardware and receipt printers",
+      "metaDescription": "ATTABL runs on the devices you already own. Phone, tablet, receipt printer, cash drawer: add hardware to your restaurant at your own pace.",
       "eyebrow": "Hardware",
       "title": "Nothing to buy to get started",
       "subtitle": "ATTABL runs on the devices you already own. Add hardware later, at your own pace.",
@@ -2538,8 +2536,8 @@
       }
     },
     "support": {
-      "metaTitle": "Support",
-      "metaDescription": "Frequently asked questions, getting-started guides and ATTABL support contact, in French.",
+      "metaTitle": "Help for your restaurant register",
+      "metaDescription": "Frequently asked questions, getting-started guides and ATTABL support contact: WhatsApp, phone and email help for your restaurant, hotel or bar.",
       "eyebrow": "Support",
       "title": "You are never on your own",
       "subtitle": "Help in French, from people who have seen an evening rush. Search for an answer, or write to us.",
@@ -6479,7 +6477,7 @@
     "orderQueuedFailed": "{count, plural, one {# order was rejected. Tap to dismiss.} other {# orders were rejected. Tap to dismiss.}}",
     "orderExpiredCallWaiter": "Order not sent, please call a waiter.",
     "orderQueuedTitle": "Order waiting to be sent",
-    "orderQueuedSub": "It has not reached the kitchen yet. It will be sent as soon as the network is back. Keep this page open: we will tell you if it is refused.",
+    "orderQueuedSub": "It has not reached the kitchen yet. We are sending it again automatically. Keep this page open: we will tell you if it is refused.",
     "pageTitleWelcome": "Welcome",
     "orderCheckingTitle": "Checking your order...",
     "orderCheckingSub": "The network is slow: it may already have reached the kitchen. Keep this page open and we will confirm it as soon as we can. If in doubt, ask the staff.",
@@ -6715,7 +6713,11 @@
       "myOrders": "See my orders"
     },
     "noPastOrders": "No completed orders yet",
-    "noPastOrdersHint": "Your completed orders will show up here."
+    "noPastOrdersHint": "Your completed orders will show up here.",
+    "seoDescription": "{name} menu{details}. Order online.",
+    "seoDescriptionWithCategories": "{name} menu{details}: {categories}. Order online.",
+    "seoMenuDescription": "Dishes and prices at {name}{details}. Order online.",
+    "seoMenuDescriptionWithCategories": "Dishes and prices at {name}{details}: {categories}. Order online."
   },
   "shared": {
     "fileMustBeImage": "File must be an image",
@@ -7466,7 +7468,9 @@
         "a": "A French-speaking team in Yaounde, Ouagadougou and N'Djamena. We know your market."
       }
     },
-    "supportPhone": "Support: {phone}"
+    "supportPhone": "Support: {phone}",
+    "metaTitle": "Contact us on WhatsApp, phone or email",
+    "metaDescription": "Reach ATTABL on WhatsApp, by phone or by email. A French-speaking team to help with your register, your digital menu and your kitchen stock."
   },
   "errors": {
     "notAuthenticated": "Not authenticated",
