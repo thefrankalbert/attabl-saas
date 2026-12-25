@@ -6206,7 +6206,10 @@
     "billAlreadyPaid": "Already paid",
     "billTip": "Tip",
     "billServed": "Served",
-    "billFollowedOnly": "Only the orders you look after are shown.",
+    "billFollowedOnly": "Orders handled by a colleague are not shown.",
+    "billRefreshing": "updating...",
+    "billAwaitingValidation": "To confirm",
+    "billUnnamedItem": "Item",
     "billLoadError": "This table's bill could not be loaded. Check the connection.",
     "billPayment": {
       "pending": "To pay",

@@ -23,6 +23,8 @@ export interface TableBillOrder {
   /** Seule une commande sur place peut changer de table. */
   canMove: boolean;
   served: boolean;
+  /** Commande QR qu'un serveur doit encore valider. */
+  awaitingValidation: boolean;
   paymentStatus: TableBillPaymentStatus;
   items: TableBillItem[];
   /** Total ENREGISTRE (options, taxes, service, remise), sans pourboire. */
@@ -47,6 +49,7 @@ export interface TableOrderRow {
   created_at: string;
   service_type: string | null;
   status: string;
+  awaiting_validation: boolean | null;
   payment_status: string | null;
   total: number | null;
   tip_amount: number | null;
@@ -68,8 +71,9 @@ export interface TableTenderRow {
 }
 
 /**
- * Garde ce qui occupe encore la table, avec la meme regle que
- * `close_table_session_if_settled`: a payer (servi ou non), ou pas encore servi.
+ * Garde ce qui est a payer (servi ou non) et ce qui n'est pas encore servi.
+ * Meme regle que `close_table_session_if_settled`, sans son delai de 2 heures
+ * pour une commande payee jamais marquee servie: elle reste visible, reste 0.
  */
 export function buildTableBill(
   rows: readonly TableOrderRow[],
@@ -107,6 +111,7 @@ export function buildTableBill(
         createdAt: row.created_at,
         canMove: row.service_type === 'dine_in',
         served: row.status === 'delivered' || row.status === 'served',
+        awaitingValidation: row.awaiting_validation === true,
         paymentStatus,
         items: (row.order_items ?? []).map((item) => ({
           id: item.id,

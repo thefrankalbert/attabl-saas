@@ -7,7 +7,7 @@ vi.mock('@/lib/supabase/client', () => ({ createClient: () => ({}) }));
 vi.mock('@/services/order.service', () => ({ createOrderService: () => ({ getTableBill }) }));
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }));
 
-import { useTableBill } from '../useTableBill';
+import { BILL_REFRESH_MS, useTableBill } from '../useTableBill';
 
 type Props = { table: { id: string; table_number: string } | null; tick: number };
 const A = { id: 'a', table_number: '1' };
@@ -19,7 +19,9 @@ const render = (table: Props['table']) =>
   });
 
 describe('useTableBill', () => {
-  beforeEach(() => getTableBill.mockReset());
+  beforeEach(() => {
+    getTableBill.mockReset();
+  });
 
   it('echec apres un montant affiche : erreur, l ancien montant disparait', async () => {
     getTableBill.mockResolvedValueOnce(bill(500)).mockRejectedValueOnce(new Error('coupure'));
@@ -53,5 +55,57 @@ describe('useTableBill', () => {
     getTableBill.mockReturnValueOnce(new Promise(() => {}));
     rerender({ table: A, tick: 0 });
     expect(result.current).toMatchObject({ status: 'loading', bill: null });
+  });
+
+  it('relecture en cours : le montant est annonce comme non confirme', async () => {
+    let done!: (v: unknown) => void;
+    getTableBill
+      .mockResolvedValueOnce(bill(500))
+      .mockReturnValueOnce(new Promise((resolve) => (done = resolve)));
+    const { result, rerender } = render(A);
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    expect(result.current.refreshing).toBe(false);
+    rerender({ table: A, tick: 1 });
+    expect(result.current.refreshing).toBe(true);
+    await act(async () => done(bill(400)));
+    expect(result.current).toMatchObject({ refreshing: false, bill: { remaining: 400 } });
+  });
+
+  it('coupure : le montant disparait aussitot, puis se relit au retour', async () => {
+    getTableBill.mockResolvedValueOnce(bill(500)).mockResolvedValueOnce(bill(100));
+    const { result } = render(A);
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    act(() => void window.dispatchEvent(new Event('offline')));
+    expect(result.current).toMatchObject({ status: 'error', bill: null });
+    act(() => void window.dispatchEvent(new Event('online')));
+    await waitFor(() => expect(result.current.bill?.remaining).toBe(100));
+  });
+
+  it('rafale de mouvements : reponses dans le desordre, la plus recente gagne', async () => {
+    const answers: ((v: unknown) => void)[] = [];
+    getTableBill.mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
+    const { result, rerender } = render(A);
+    rerender({ table: A, tick: 1 });
+    rerender({ table: A, tick: 2 });
+    await act(async () => answers[0](bill(1)));
+    expect(result.current).toMatchObject({ refreshing: true, bill: { remaining: 1 } });
+    await act(async () => answers[2](bill(3)));
+    await act(async () => answers[1](bill(2)));
+    expect(result.current).toMatchObject({ refreshing: false, bill: { remaining: 3 } });
+  });
+
+  it('relit seul tant que le panneau est ouvert, plus apres', async () => {
+    vi.useFakeTimers();
+    try {
+      getTableBill.mockResolvedValue(bill(500));
+      const { rerender } = render(A);
+      await act(() => vi.advanceTimersByTimeAsync(BILL_REFRESH_MS));
+      expect(getTableBill).toHaveBeenCalledTimes(2);
+      rerender({ table: null, tick: 0 });
+      await act(() => vi.advanceTimersByTimeAsync(BILL_REFRESH_MS * 3));
+      expect(getTableBill).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

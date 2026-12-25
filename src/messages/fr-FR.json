@@ -6206,7 +6206,10 @@
     "billAlreadyPaid": "Déjà payé",
     "billTip": "Pourboire",
     "billServed": "Servie",
-    "billFollowedOnly": "Seules les commandes que vous suivez sont affichées.",
+    "billFollowedOnly": "Vous ne voyez pas les commandes suivies par un collègue.",
+    "billRefreshing": "mise à jour...",
+    "billAwaitingValidation": "À valider",
+    "billUnnamedItem": "Article",
     "billLoadError": "L'addition de cette table ne s'affiche pas. Vérifiez la connexion.",
     "billPayment": {
       "pending": "À payer",

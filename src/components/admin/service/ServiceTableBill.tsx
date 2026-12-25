@@ -26,12 +26,52 @@ interface Props {
 }
 
 /** Commandes de la visite en cours et reste a payer. N'additionne rien. */
-export function ServiceTableBill({ state, currency, freeTables, onReassigned }: Props) {
+export function ServiceTableBill(props: Props) {
+  const { state, freeTables, onReassigned } = props;
   const t = useTranslations('service');
   const tc = useTranslations('common');
   const { toast } = useToast();
-  const { can } = usePermissions();
   const [movingId, setMovingId] = useState<string | null>(null);
+  // Commande partie de la table (payee, deplacee ailleurs): plus rien a deplacer.
+  if (movingId && state.bill && !state.bill.orders.some((o) => o.id === movingId)) {
+    setMovingId(null);
+  }
+
+  // La fenetre vit hors de la liste: une relecture en echec ne la ferme pas.
+  return (
+    <>
+      <BillContent {...props} onMove={setMovingId} />
+      {movingId && (
+        <ReassignTableDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setMovingId(null);
+          }}
+          orderId={movingId}
+          freeTables={freeTables}
+          onReassigned={onReassigned}
+          toast={toast}
+          labels={{
+            title: t('reassignTitle'),
+            description: t('reassignDescription'),
+            placeholder: t('reassignPlaceholder'),
+            noFreeTables: t('reassignNoFreeTables'),
+            confirm: t('reassignConfirm'),
+            cancel: tc('cancel'),
+            moving: t('reassignMoving'),
+            success: t('reassignSuccess'),
+            error: t('reassignError'),
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+function BillContent({ state, currency, onMove }: Props & { onMove: (orderId: string) => void }) {
+  const t = useTranslations('service');
+  const tc = useTranslations('common');
+  const { can } = usePermissions();
 
   // La base cache a un serveur les commandes suivies par un collegue: le reste
   // a payer affiche peut donc etre partiel, et l'ecran le dit.
@@ -67,7 +107,14 @@ export function ServiceTableBill({ state, currency, freeTables, onReassigned }: 
   return (
     <>
       <div className="flex items-baseline justify-between gap-3 rounded border border-app-border bg-app-elevated px-3 py-2.5 text-app-text">
-        <span className="text-sm font-medium">{t('billRemaining')}</span>
+        <span className="text-sm font-medium">
+          {t('billRemaining')}
+          {state.refreshing && (
+            <span className="ml-2 text-xs font-normal text-app-text-muted">
+              {t('billRefreshing')}
+            </span>
+          )}
+        </span>
         {remaining === null ? (
           <span className="text-right text-xs">{t('billUnknown')}</span>
         ) : (
@@ -87,7 +134,8 @@ export function ServiceTableBill({ state, currency, freeTables, onReassigned }: 
                 <Button
                   variant="outline"
                   className="min-h-[44px] w-full gap-2"
-                  onClick={() => setMovingId(order.id)}
+                  aria-label={`${t('moveTableBtn')} ${order.orderNumber ?? ''}`.trim()}
+                  onClick={() => onMove(order.id)}
                 >
                   <HugeiconsIcon
                     icon={ArrowDataTransferHorizontalIcon}
@@ -101,30 +149,6 @@ export function ServiceTableBill({ state, currency, freeTables, onReassigned }: 
           </li>
         ))}
       </ul>
-
-      {movingId && (
-        <ReassignTableDialog
-          open
-          onOpenChange={(open) => {
-            if (!open) setMovingId(null);
-          }}
-          orderId={movingId}
-          freeTables={freeTables}
-          onReassigned={onReassigned}
-          toast={toast}
-          labels={{
-            title: t('reassignTitle'),
-            description: t('reassignDescription'),
-            placeholder: t('reassignPlaceholder'),
-            noFreeTables: t('reassignNoFreeTables'),
-            confirm: t('reassignConfirm'),
-            cancel: tc('cancel'),
-            moving: t('reassignMoving'),
-            success: t('reassignSuccess'),
-            error: t('reassignError'),
-          }}
-        />
-      )}
     </>
   );
 }
@@ -150,6 +174,11 @@ function OrderBlock({ order, currency }: { order: TableBillOrder; currency: stri
         <Badge variant="outline" className="font-normal">
           {t(`billPayment.${order.paymentStatus}`)}
         </Badge>
+        {order.awaitingValidation && (
+          <Badge variant="outline" className="font-normal">
+            {t('billAwaitingValidation')}
+          </Badge>
+        )}
         {order.served && (
           <Badge variant="outline" className="font-normal">
             {t('billServed')}
@@ -159,7 +188,8 @@ function OrderBlock({ order, currency }: { order: TableBillOrder; currency: stri
       <ul className="px-3 py-2">
         {order.items.map((item) => (
           <li key={item.id} className="py-1 text-app-text">
-            <span className="font-mono text-app-text-muted">x{item.quantity}</span> {item.name}
+            <span className="font-mono text-app-text-muted">x{item.quantity}</span>{' '}
+            {item.name || t('billUnnamedItem')}
             {lineDetails(
               item.notes,
               item.modifiers.map((m) => ({ ...m, price: 0 })),

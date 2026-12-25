@@ -8,6 +8,7 @@ function order(id: string, over: Partial<TableOrderRow> = {}): TableOrderRow {
     created_at: '2026-12-24T12:00:00Z',
     service_type: 'dine_in',
     status: 'pending',
+    awaiting_validation: false,
     payment_status: 'pending',
     total: 5000,
     tip_amount: 0,
@@ -24,6 +25,12 @@ const pay = (order_id: string, amount: number, status = 'completed') => ({
 describe('buildTableBill', () => {
   it('table sans commande : rien, reste 0', () => {
     expect(buildTableBill([], [])).toEqual({ orders: [], remaining: 0 });
+  });
+
+  it('statut de paiement absent : due en entier, comme une commande a payer', () => {
+    const bill = buildTableBill([order('a', { payment_status: null, status: 'served' })], []);
+    expect(bill.orders[0].paymentStatus).toBe('pending');
+    expect(bill.remaining).toBe(5000);
   });
 
   it('servie et non payee : elle reste affichee et due', () => {

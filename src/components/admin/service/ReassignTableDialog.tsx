@@ -91,7 +91,8 @@ export function ReassignTableDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
+      {/* Au-dessus du panneau de la table (z-[51]), sinon masquee sur telephone. */}
+      <DialogContent className="z-[52] sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>{labels.title}</DialogTitle>
           <DialogDescription>{labels.description}</DialogDescription>
@@ -102,7 +103,7 @@ export function ReassignTableDialog({
             <SelectTrigger aria-label={labels.title} className="w-full">
               <SelectValue placeholder={labels.placeholder} />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="z-[53]">
               {freeTables.map((tbl) => (
                 <SelectItem key={tbl.tableNumber} value={tbl.tableNumber}>
                   {tbl.label}

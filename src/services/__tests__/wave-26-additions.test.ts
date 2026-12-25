@@ -241,25 +241,39 @@ describe('order.service Wave 26 additions', () => {
       method: 'in',
       args: ['session_id', ['s1']],
     });
+    expect(supabase._chains.table_sessions[0]._calls).toContainEqual({
+      method: 'eq',
+      args: ['status', 'open'],
+    });
+    expect(supabase._chains.orders[0]._calls).toContainEqual({
+      method: 'neq',
+      args: ['status', 'cancelled'],
+    });
     expect(bill.remaining).toBe(3000);
   });
 
-  it('getTableBill: free table reads no order, unreadable ledger is an error', async () => {
+  it.each(['table_sessions', 'orders', 'payments'])(
+    'getTableBill: %s unreadable is an error, never an empty table',
+    async (table) => {
+      const supabase = buildSupabase({
+        table_sessions: { data: [{ id: 's1' }], error: null },
+        orders: { data: [{ id: 'o1', payment_status: 'partial', total: 5000 }], error: null },
+        payments: { data: [], error: null },
+        [table]: { data: null, error: { message: 'down' } },
+      });
+      await expect(
+        createOrderService(asSupabase(supabase)).getTableBill('tenant-A', { table_number: 'T7' }),
+      ).rejects.toMatchObject({ code: 'INTERNAL' });
+    },
+  );
+
+  it('getTableBill: free table reads no order', async () => {
     const free = buildSupabase({ table_sessions: { data: [], error: null } });
     const bill = await createOrderService(asSupabase(free)).getTableBill('tenant-A', {
       table_number: 'T7',
     });
     expect(bill).toEqual({ orders: [], remaining: 0 });
     expect(free._chains.orders ?? []).toHaveLength(0);
-
-    const down = buildSupabase({
-      table_sessions: { data: [{ id: 's1' }], error: null },
-      orders: { data: [{ id: 'o1', payment_status: 'partial', total: 5000 }], error: null },
-      payments: { data: null, error: { message: 'down' } },
-    });
-    await expect(
-      createOrderService(asSupabase(down)).getTableBill('tenant-A', { table_number: 'T7' }),
-    ).rejects.toMatchObject({ code: 'INTERNAL' });
   });
 });
 

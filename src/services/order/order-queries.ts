@@ -121,7 +121,7 @@ export function createQueryMethods(supabase: SupabaseClient) {
         supabase
           .from('orders')
           .select(
-            'id, order_number, created_at, service_type, status, payment_status, total, tip_amount, order_items(id, item_name, quantity, modifiers, customer_notes)',
+            'id, order_number, created_at, service_type, status, awaiting_validation, payment_status, total, tip_amount, order_items(id, item_name, quantity, modifiers, customer_notes)',
           )
           .eq('tenant_id', tenantId)
           .in('session_id', sessionIds)
