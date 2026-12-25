@@ -29,7 +29,9 @@ async function executer(request: Request): Promise<Response> {
     }
     try {
       const result = await sendDailyStockDigests(new Date());
-      return NextResponse.json({ success: true, ...result });
+      // Un seul envoi rate suffit a marquer le passage en erreur dans le moniteur.
+      const success = result.failed === 0;
+      return NextResponse.json({ success, ...result }, { status: success ? 200 : 500 });
     } catch (error: unknown) {
       logger.error('stock-digest cron failed', error);
       return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });

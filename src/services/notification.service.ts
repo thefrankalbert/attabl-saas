@@ -177,13 +177,25 @@ export async function checkAndNotifyLowStock(
     return;
   }
 
-  // 4. Create in-app notifications so NotificationCenter picks them up via realtime
+  // 4. Ouvrir les alertes AVANT de prevenir : l'envoi du push prend du temps, et
+  // une seconde vente pendant ce temps previendrait une deuxieme fois.
+  const { error: openInsertError } = await supabase
+    .from('stock_alert_notifications')
+    .insert(newAlerts);
+  if (openInsertError) {
+    logger.error('checkAndNotifyLowStock: failed to open alerts', {
+      tenantId,
+      error: openInsertError,
+    });
+  }
+
+  // 5. Create in-app notifications so NotificationCenter picks them up via realtime
   // Batched into a single INSERT to avoid N+1 round-trips
   const notifRows = itemsToNotify.map((ingredient) => ({
     tenant_id: tenantId,
     user_id: null,
     type: 'stock_alert',
-    title: `Alerte stock: ${ingredient.name}`,
+    title: `${ingredient.current_stock <= 0 ? 'Rupture de stock' : 'Alerte stock'}: ${ingredient.name}`,
     body: `Stock bas: ${ingredient.current_stock} ${ingredient.unit} restant(s)`,
     // C-048 (mineur): l'alerte menait nulle part. Meme cible que l'alerte
     // "stock non deduit" (notifyDestockFailed).
@@ -199,7 +211,7 @@ export async function checkAndNotifyLowStock(
     });
   }
 
-  // 4bis. Push: reveiller les appareils.
+  // 5bis. Push: reveiller les appareils.
   //
   // C'EST LE CAS QUI COMPTE LE PLUS. Un ingredient en rupture en plein service
   // est l'urgence type: la ligne dans l'application ne se voit que si quelqu'un
@@ -209,7 +221,7 @@ export async function checkAndNotifyLowStock(
     const premier = itemsToNotify[0];
     const titre =
       itemsToNotify.length === 1
-        ? `Stock bas : ${premier.name}`
+        ? `${premier.current_stock <= 0 ? 'Rupture de stock' : 'Stock bas'} : ${premier.name}`
         : `Stock bas : ${itemsToNotify.length} articles`;
     const corps =
       itemsToNotify.length === 1
@@ -232,18 +244,6 @@ export async function checkAndNotifyLowStock(
   } catch (erreurPush) {
     // Une alerte de stock ne doit pas tomber parce qu'un push a echoue.
     logger.error('checkAndNotifyLowStock: envoi push impossible', { tenantId, erreurPush });
-  }
-
-  // 5. Ouvrir les alertes. Si l'ecriture echoue, la prochaine verification
-  // previendra de nouveau : on le journalise au lieu de l'avaler.
-  const { error: openInsertError } = await supabase
-    .from('stock_alert_notifications')
-    .insert(newAlerts);
-  if (openInsertError) {
-    logger.error('checkAndNotifyLowStock: failed to open alerts', {
-      tenantId,
-      error: openInsertError,
-    });
   }
 }
 

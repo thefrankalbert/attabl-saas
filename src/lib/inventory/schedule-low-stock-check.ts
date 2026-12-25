@@ -2,7 +2,7 @@ import { after } from 'next/server';
 import { logger } from '@/lib/logger';
 
 /**
- * Alerte de stock bas apres une ecriture manuelle (perte, ajustement, inventaire),
+ * Alerte de stock bas apres une ecriture manuelle (perte, ajustement, reception, inventaire),
  * comme apres une vente. Partie apres la reponse : elle ne retarde ni n'annule jamais
  * l'ecriture. `ingredientId` borne l'alerte au produit touche ; absent = tout le stock.
  */

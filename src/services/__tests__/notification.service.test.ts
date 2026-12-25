@@ -126,7 +126,19 @@ describe('checkAndNotifyLowStock', () => {
     db.ingredients[0].current_stock = -0.9;
     await checkAndNotifyLowStock('t1');
     await checkAndNotifyLowStock('t1');
-    expect(db.notifications).toHaveLength(2);
+    expect(db.notifications.map((n) => n.title)).toEqual([
+      'Alerte stock: riz',
+      'Rupture de stock: riz',
+    ]);
+  });
+
+  it('une seconde vente pendant l envoi du push ne previent pas deux fois', async () => {
+    const db = base();
+    useDb(db);
+    mockPush.mockImplementationOnce(() => checkAndNotifyLowStock('t1'));
+    await checkAndNotifyLowStock('t1');
+    expect(db.notifications).toHaveLength(1);
+    expect(mockPush).toHaveBeenCalledTimes(1);
   });
 
   it('un petit ajout qui reste sous le seuil ne previent pas', async () => {
@@ -156,10 +168,10 @@ describe('checkAndNotifyLowStock', () => {
     db.ingredients.push(ingredient('sel', 0, 1), ingredient('ble', 0, 1, 't2'));
     useDb(db);
     await checkAndNotifyLowStock('t1', 'sel');
-    expect(db.notifications.map((n) => n.title)).toEqual(['Alerte stock: sel']);
+    expect(db.notifications.map((n) => n.title)).toEqual(['Rupture de stock: sel']);
     await checkAndNotifyLowStock('t1');
     expect(db.notifications.map((n) => n.title)).toEqual([
-      'Alerte stock: sel',
+      'Rupture de stock: sel',
       'Alerte stock: riz',
     ]);
   });
@@ -274,12 +286,19 @@ describe('sendDailyStockDigests', () => {
     expect(mockSendStockAlertEmail).not.toHaveBeenCalled();
   });
 
+  it('aucune adresse joignable : ni envoye, ni en echec', async () => {
+    useDb(base());
+    await checkAndNotifyLowStock('t1');
+    mockSendStockAlertEmail.mockResolvedValueOnce(false);
+    expect(await digest()).toEqual({ sent: 0, failed: 0 });
+  });
+
   it('e-mail en echec : le resume part le lendemain', async () => {
     const db = base();
     useDb(db);
     await checkAndNotifyLowStock('t1');
-    mockSendStockAlertEmail.mockResolvedValueOnce(false);
-    expect(await digest()).toEqual({ sent: 0, failed: 0 });
+    mockSendStockAlertEmail.mockRejectedValueOnce(new Error('refus'));
+    expect(await digest()).toEqual({ sent: 0, failed: 1 });
     vi.setSystemTime(Date.now() + 24 * HOUR);
     expect(await digest()).toEqual({ sent: 1, failed: 0 });
   });

@@ -32,6 +32,13 @@ describe('GET /api/cron/stock-digest', () => {
     expect(await response.json()).toEqual({ success: true, sent: 2, failed: 0 });
   });
 
+  it('un envoi rate : 500, avec le compte', async () => {
+    digest.mockResolvedValue({ sent: 2, failed: 1 });
+    const response = await call('Bearer test-cron-secret');
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ success: false, sent: 2, failed: 1 });
+  });
+
   it('erreur de la base : 500, donc passage en erreur dans le moniteur', async () => {
     digest.mockRejectedValue(new Error('boom'));
     expect((await call('Bearer test-cron-secret')).status).toBe(500);
