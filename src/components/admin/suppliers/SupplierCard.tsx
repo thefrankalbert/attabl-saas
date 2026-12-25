@@ -59,6 +59,7 @@ export default function SupplierCard({
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-app-text-secondary">
         {supplier.phone && <span>{supplier.phone}</span>}
         {supplier.email && <span className="break-all">{supplier.email}</span>}
+        {supplier.address && <span className="w-full break-words">{supplier.address}</span>}
       </div>
 
       {/* Row 3: Actions */}

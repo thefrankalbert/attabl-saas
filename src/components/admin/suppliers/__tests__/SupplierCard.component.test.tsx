@@ -11,7 +11,7 @@ import type { Supplier } from '@/types/supplier.types';
 
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
 
-const supplier = { id: 's1', name: 'Grossiste', is_active: true } as Supplier;
+const supplier = { id: 's1', name: 'Grossiste', address: 'Zone 4', is_active: true } as Supplier;
 
 function Harness({ onDelete }: { onDelete: (id: string) => void }) {
   const [confirm, setConfirm] = useState<string | null>(null);
@@ -29,6 +29,11 @@ function Harness({ onDelete }: { onDelete: (id: string) => void }) {
 }
 
 describe('SupplierCard', () => {
+  it('montre l adresse', () => {
+    render(<Harness onDelete={vi.fn()} />);
+    expect(screen.getByText('Zone 4')).toBeInTheDocument();
+  });
+
   it('supprime seulement apres confirmation', () => {
     const onDelete = vi.fn();
     render(<Harness onDelete={onDelete} />);

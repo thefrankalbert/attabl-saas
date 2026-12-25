@@ -25,7 +25,7 @@ export interface ReportTable {
 }
 
 /**
- * Sans `locale`, "3.50" (ecran, CSV); avec, le format de la langue ("1 500", "3,50" en fr).
+ * Sans `locale`, "3.50" (CSV); avec, le format de la langue ("1 500", "3,50" en fr).
  * Le stock est a 3 decimales : 0,385 kg reste 0,385 (au moins 2 decimales hors entier).
  */
 function fmtQty(n: number, locale?: string): string {
@@ -39,7 +39,7 @@ function fmtQty(n: number, locale?: string): string {
 
 /**
  * @param labels caller-provided i18n column labels (keeps this file locale-free)
- * @param locale quand fourni (PDF), les quantites (milliers, decimales) suivent la langue
+ * @param locale quand fourni (ecran, PDF), les quantites (milliers, decimales) suivent la langue
  */
 export function buildStockReport(
   rows: StockStatus[],

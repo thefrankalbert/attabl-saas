@@ -144,6 +144,9 @@ export function PermissionsClient({ initialOverrides }: PermissionsClientProps) 
       </Button>
     );
 
+  // The legend shows the control the screen actually uses.
+  const LegendControl = belowLg ? Switch : Checkbox;
+
   // --- Render ---------------------------------------
 
   return (
@@ -358,11 +361,18 @@ export function PermissionsClient({ initialOverrides }: PermissionsClientProps) 
 
         {/* Legend */}
         <Card className="space-y-1.5 p-4 text-xs text-app-text-secondary">
-          <div>
-            <span className="inline-block w-3 h-3 rounded-full bg-accent align-middle mr-1.5" />={' '}
-            {t('legendAllowed')}
-            <span className="inline-block w-3 h-3 rounded-full bg-border-default align-middle ml-4 mr-1.5" />
-            = {t('legendDenied')}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            {[true, false].map((on) => (
+              <span key={String(on)} className="flex items-center gap-1.5">
+                <LegendControl
+                  checked={on}
+                  aria-hidden
+                  tabIndex={-1}
+                  className="pointer-events-none"
+                />
+                = {t(on ? 'legendAllowed' : 'legendDenied')}
+              </span>
+            ))}
           </div>
           <div>
             <Badge variant="warning" className="mr-1.5 align-middle">
