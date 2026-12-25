@@ -5,7 +5,6 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { useToast } from '@/components/ui/use-toast';
-import { ONBOARDING_LAUNCH_DEFAULTS } from '@/lib/onboarding/launch-defaults';
 import { withOnboardingSite } from '@/lib/onboarding/site-param';
 import { getSegmentFeatures } from '@/lib/segment-features';
 import { isReservedSiteSlug } from '@/lib/tenant-slugs';
@@ -96,13 +95,12 @@ export function useOnboarding() {
     establishmentType: 'restaurant',
     address: '',
     city: '',
-    // Marche de lancement (Burkina Faso, XOF): meme source que le serveur, qui
-    // ecrasait auparavant ces valeurs par les defauts de la base (XAF).
-    country: ONBOARDING_LAUNCH_DEFAULTS.country,
+    // Jamais preremplis : le pays se choisit, la devise le suit.
+    country: '',
     phone: '',
     tableCount: 10,
     language: 'fr-FR',
-    currency: ONBOARDING_LAUNCH_DEFAULTS.currency,
+    currency: '',
     starRating: undefined,
     hasRestaurant: undefined,
     hasTerrace: undefined,
@@ -156,7 +154,12 @@ export function useOnboarding() {
   const phaseIsComplete = (p: number): boolean => {
     switch (p) {
       case 1:
-        return !!data.tenantName && !!data.establishmentType && !!data.primaryColor;
+        return (
+          !!data.tenantName &&
+          !!data.establishmentType &&
+          !!data.primaryColor &&
+          stepBlockingError('details', data) === null
+        );
       case 2:
         return true;
       case 3:
@@ -164,6 +167,11 @@ export function useOnboarding() {
       default:
         return false;
     }
+  };
+
+  const showDetailsScreen = () => {
+    setPhase(1);
+    setSubScreen(phases[0].subScreens.indexOf('details'));
   };
 
   // --- Fetch saved state -----------------------------------------------------
@@ -202,15 +210,25 @@ export function useOnboarding() {
           }));
 
           // Restore exact position from draft metadata, or fall back to step-based mapping
-          if (savedPhase !== undefined && savedSubScreen !== undefined) {
-            setPhase(savedPhase);
-            setSubScreen(savedSubScreen);
+          const position =
+            savedPhase !== undefined && savedSubScreen !== undefined
+              ? { phase: savedPhase, subScreen: savedSubScreen }
+              : oldStepToPhaseScreen(state.step || 0);
+          // Brouillon deja au-dela de l'ecran Adresse sans pays choisi : on y
+          // revient pour le demander, le reste du brouillon est garde.
+          const missing = stepBlockingError('details', {
+            tableConfigMode: 'skip',
+            tableZones: [],
+            menuItems: [],
+            country: cleanData.country ?? '',
+            currency: cleanData.currency ?? '',
+          });
+          if (position.phase > 1 && missing) {
+            showDetailsScreen();
+            setError(t(missing));
           } else {
-            const { phase: restoredPhase, subScreen: restoredSub } = oldStepToPhaseScreen(
-              state.step || 0,
-            );
-            setPhase(restoredPhase);
-            setSubScreen(restoredSub);
+            setPhase(position.phase);
+            setSubScreen(position.subScreen);
           }
         } else {
           // Not a silent empty form: an empty form here gets auto-saved over
@@ -443,6 +461,13 @@ export function useOnboarding() {
     const blocage = screenKey ? stepBlockingError(screenKey, data) : null;
     if (blocage) {
       setError(t(blocage));
+      if (screenKey === 'details') {
+        const field =
+          blocage === 'currencyRequired'
+            ? document.getElementById('details-currency')
+            : (document.getElementById('country-other') ?? document.getElementById('country'));
+        field?.focus();
+      }
       return;
     }
 
@@ -551,8 +576,8 @@ export function useOnboarding() {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: goNext/goPrev are recreated each render but close over phase/subScreen which are already deps; listing them would re-bind the keydown listener on every render with no behavior change (2026-06-18)
-  }, [phase, subScreen, isLastScreen]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: goNext/goPrev are recreated each render; everything they read (data, position, menu warning) is listed instead (2026-12-24)
+  }, [data, emptyMenuWarned, phase, subScreen, isLastScreen]);
 
   const goToPhase = (targetPhase: number) => {
     if (targetPhase >= phase) return; // only allow going to completed phases
@@ -566,6 +591,13 @@ export function useOnboarding() {
   // --- Complete onboarding --------------------------------------------------
 
   const completeOnboarding = async () => {
+    // Le bouton "suivant" du navigateur saute les controles des ecrans.
+    const missing = stepBlockingError('details', data);
+    if (missing) {
+      showDetailsScreen();
+      setError(t(missing));
+      return;
+    }
     setSaving(true);
     setError(null);
     try {

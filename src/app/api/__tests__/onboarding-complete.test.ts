@@ -108,7 +108,9 @@ describe('POST /api/onboarding/complete', () => {
     });
 
     const { POST } = await import('@/app/api/onboarding/complete/route');
-    const response = await POST(createRequest({ data: { restaurantName: 'Demo' } }));
+    const response = await POST(
+      createRequest({ data: { country: 'Burkina Faso', currency: 'XOF' } }),
+    );
     const json = (await response.json()) as { error: string };
 
     expect(response.status).toBe(401);
@@ -123,7 +125,9 @@ describe('POST /api/onboarding/complete', () => {
     });
 
     const { POST } = await import('@/app/api/onboarding/complete/route');
-    const response = await POST(createRequest({ data: { restaurantName: 'Demo' } }));
+    const response = await POST(
+      createRequest({ data: { country: 'Burkina Faso', currency: 'XOF' } }),
+    );
     const json = (await response.json()) as { error: string };
 
     expect(response.status).toBe(403);
@@ -138,7 +142,9 @@ describe('POST /api/onboarding/complete', () => {
     });
 
     const { POST } = await import('@/app/api/onboarding/complete/route');
-    const response = await POST(createRequest({ data: { restaurantName: 'Demo' } }));
+    const response = await POST(
+      createRequest({ data: { country: 'Burkina Faso', currency: 'XOF' } }),
+    );
     const json = (await response.json()) as { error: string };
 
     expect(response.status).toBe(403);
@@ -151,6 +157,7 @@ describe('POST /api/onboarding/complete', () => {
     const response = await POST(
       createRequest({
         data: {
+          country: 'Burkina Faso',
           restaurantName: 'Demo Restaurant',
           venueType: 'restaurant',
           cuisineType: 'africaine',

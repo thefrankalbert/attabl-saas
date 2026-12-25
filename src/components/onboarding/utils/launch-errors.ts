@@ -14,6 +14,7 @@ const FIELD_TO_KEY: Record<string, LaunchFixKey> = {
   address: 'launchFixDetails',
   city: 'launchFixDetails',
   country: 'launchFixDetails',
+  currency: 'launchFixDetails',
   phone: 'launchFixDetails',
   primaryColor: 'launchFixBranding',
   secondaryColor: 'launchFixBranding',
