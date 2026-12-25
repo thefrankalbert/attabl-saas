@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import * as Sentry from '@sentry/nextjs';
 import { logger } from '@/lib/logger';
 import { attemptChunkReload } from '@/lib/utils/chunk-reload';
+import { useOfflineError } from '@/hooks/useOfflineError';
 
 // Erreur critique: remplace le layout racine, donc ni police, ni Tailwind, ni
 // i18n, ni composant. Tout est ici, en dur, pour qu'elle ne puisse pas planter
@@ -34,11 +35,14 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const offline = useOfflineError();
+
   useEffect(() => {
+    if (offline) return;
     if (attemptChunkReload(error)) return;
     Sentry.captureException(error);
     logger.error('Global error', error);
-  }, [error]);
+  }, [error, offline]);
 
   return (
     <html lang="fr">
@@ -56,11 +60,12 @@ export default function GlobalError({
           </header>
           <main>
             <div className="box">
-              <p className="eyebrow">Erreur 500</p>
-              <h1>Ça a coincé de notre côté.</h1>
+              <p className="eyebrow">{offline ? 'Hors ligne' : 'Erreur 500'}</p>
+              <h1>{offline ? "Pas de réseau pour l'instant." : 'Ça a coincé de notre côté.'}</h1>
               <p className="lead">
-                Ce n&apos;est pas vous. On a été prévenus automatiquement. Réessayez dans un
-                instant.
+                {offline
+                  ? 'Vérifiez votre Wi-Fi ou vos données mobiles. La page se recharge toute seule dès que le réseau revient.'
+                  : "Ce n'est pas vous. On a été prévenus automatiquement. Réessayez dans un instant."}
               </p>
               <div className="actions">
                 {/* eslint-disable-next-line react/forbid-elements -- erreur critique autonome: aucun composant importe (2026-12-05) */}

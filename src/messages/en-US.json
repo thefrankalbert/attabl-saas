@@ -187,6 +187,9 @@
     "errorPages": {
       "eyebrow404": "Error 404",
       "eyebrow500": "Error 500",
+      "offlineEyebrow": "Offline",
+      "offlineTitle": "No network right now",
+      "offlineBody": "Check your Wi-Fi or mobile data. This page reloads on its own as soon as the network is back.",
       "publicNotFoundTitle": "This page doesn't exist",
       "publicNotFoundBody": "The link may be old, or there's a typo in the address. The home page is still right here.",
       "publicErrorTitle": "Something went wrong on our end",
