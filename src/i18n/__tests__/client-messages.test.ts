@@ -165,7 +165,7 @@ describe('messages envoyes au navigateur', () => {
   it('le tableau de bord du restaurant re-fournit le catalogue complet', () => {
     const layout = readFileSync(path.join(APP, 'sites', '[site]', 'admin', 'layout.tsx'), 'utf8');
     // Sans prop messages : le fournisseur serveur herite de tout le catalogue.
-    expect(layout).toMatch(/<NextIntlClientProvider>/);
+    expect(layout).toMatch(/<NextIntlClientProvider(?![^>]*\bmessages=)[^>]*>/);
   });
 
   it('chaque zone de src/app a un layout qui fournit des messages', () => {

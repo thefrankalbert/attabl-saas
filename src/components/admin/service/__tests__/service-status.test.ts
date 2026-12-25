@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildTableVMs } from '../service-status';
+import { buildTableVMs, formatTimeHHMM } from '../service-status';
 import type { OpenTableSession } from '@/services/service-manager.service';
 import type { Table, TableAssignment, Zone } from '@/types/admin.types';
 
@@ -98,5 +98,13 @@ describe('buildTableVMs', () => {
     const t = table({ id: 't1', table_number: 'BAR-1', is_active: false });
     const vms = buildTableVMs([zoneWith([t])], [], [session('BAR-1', '2026-07-03T19:12:00.000Z')]);
     expect(vms).toHaveLength(0);
+  });
+});
+
+describe('formatTimeHHMM', () => {
+  it("donne l'heure du restaurant, pas celle de l'appareil", () => {
+    const iso = '2026-12-25T23:05:00Z';
+    expect(formatTimeHHMM(iso, 'Africa/Ouagadougou')).toBe('23:05');
+    expect(formatTimeHHMM(iso, 'Africa/Ndjamena')).toBe('00:05');
   });
 });

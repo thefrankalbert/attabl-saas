@@ -4,7 +4,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowRight02Icon } from '@hugeicons/core-free-icons';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useLocale, useTranslations } from 'next-intl';
+import { useLocale, useTimeZone, useTranslations } from 'next-intl';
 import { formatAmount, getCurrencySymbol } from '@/lib/utils/currency';
 import { grandTotal, type OrderRecord } from './types';
 import { useStorefrontHref } from '@/lib/storefront-href';
@@ -19,6 +19,7 @@ export function ActiveOrderCard({ order, tenantSlug, currency }: ActiveOrderCard
   const href = useStorefrontHref(tenantSlug);
   const t = useTranslations('tenant');
   const locale = useLocale();
+  const timeZone = useTimeZone();
 
   const activeStatusLabel: Record<string, string> = {
     pending: t('statusPending'),
@@ -46,6 +47,7 @@ export function ActiveOrderCard({ order, tenantSlug, currency }: ActiveOrderCard
               {new Date(order.created_at).toLocaleTimeString(locale, {
                 hour: '2-digit',
                 minute: '2-digit',
+                timeZone,
               })}
             </div>
             {!order.amountsHidden && (

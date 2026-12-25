@@ -20,7 +20,7 @@ import './globals.css';
 import '@/styles/keyboard-viewport.css';
 import { Suspense } from 'react';
 import { ThemeProvider } from '@/components/ThemeProvider';
-import { Toaster } from '@/components/ui/sonner';
+import { AppToaster } from '@/components/shared/AppToaster';
 import ScrollRestoration from '@/components/shared/ScrollRestoration';
 import { AgentationOverlay } from '@/components/shared/AgentationOverlay';
 import { RegisterSW } from '@/components/shared/RegisterSW';
@@ -117,12 +117,7 @@ export default async function RootLayout({
               <ScrollRestoration />
             </Suspense>
             {children}
-            {/* The admin shell raises toasts above its fixed bottom nav by setting
-                --toast-bottom-offset (see bottom-nav-context.tsx). */}
-            <Toaster
-              offset={{ bottom: 'var(--toast-bottom-offset, 24px)' }}
-              mobileOffset={{ bottom: 'var(--toast-bottom-offset, 16px)' }}
-            />
+            <AppToaster />
             <KeyboardViewportSync />
             <RegisterSW />
             <AgentationOverlay />

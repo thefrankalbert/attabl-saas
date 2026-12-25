@@ -22,7 +22,13 @@ vi.mock('@/lib/billing/assert-tenant-serving', () => ({
   TenantLockedError: class TenantLockedError extends Error {},
 }));
 const { orderRow, eqCalls } = vi.hoisted(() => ({
-  orderRow: { value: { payment_status: 'pending' } as { payment_status: string } | null },
+  orderRow: {
+    value: { payment_status: 'pending' } as {
+      payment_status: string;
+      total?: number;
+      tip_amount?: number;
+    } | null,
+  },
   eqCalls: [] as Array<[string, string, unknown]>,
 }));
 /**
@@ -231,5 +237,35 @@ describe('actionMarkOrderPaid: commande partiellement payee', () => {
     const res = await actionMarkOrderPaid(TENANT, ORDER, 'cash');
     expect(res).toEqual({ success: true, paid: true });
     expect(mockGetSummary).not.toHaveBeenCalled();
+  });
+
+  // Controle du lot C : l'ecran etait reste ouvert sur 5 000 pendant qu'un autre
+  // poste prenait 2 000 ; le registre inscrivait 3 000 pour 5 000 recus.
+  const pay = (expected: number, tip?: number) =>
+    actionMarkOrderPaid(TENANT, ORDER, 'cash', tip, undefined, undefined, undefined, expected);
+
+  it('montant perime sur une commande entamee: refuse, rien au registre', async () => {
+    orderRow.value = { payment_status: 'partial', total: 5000, tip_amount: 0 };
+    mockGetSummary.mockResolvedValue({ due: 5000, net: 2000, paymentStatus: 'partial' });
+    expect(await pay(5000)).toMatchObject({ code: 'VALIDATION' });
+    expect(mockRecordTender).not.toHaveBeenCalled();
+  });
+
+  it('montant perime sur une commande entiere (article ajoute): refuse', async () => {
+    orderRow.value = { payment_status: 'pending', total: 6500, tip_amount: 0 };
+    expect(await pay(5000)).toMatchObject({ code: 'VALIDATION' });
+    expect(mockMarkPaid).not.toHaveBeenCalled();
+  });
+
+  it('montant exact, pourboires compris: encaisse', async () => {
+    orderRow.value = { payment_status: 'pending', total: 5000, tip_amount: 500 };
+    mockMarkPaid.mockResolvedValue({ paid: true });
+    expect(await pay(6500, 1000)).toEqual({ success: true, paid: true });
+  });
+
+  it('rejeu apres reglement: deja reglee, jamais un refus', async () => {
+    orderRow.value = { payment_status: 'paid', total: 5000, tip_amount: 0 };
+    mockMarkPaid.mockResolvedValue({ paid: false });
+    expect(await pay(5000)).toEqual({ success: true, paid: false });
   });
 });

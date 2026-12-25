@@ -25,7 +25,6 @@ import RecipesToolbar from '@/components/admin/recipes/RecipesToolbar';
 import RecipeDishList from '@/components/admin/recipes/RecipeDishList';
 import RecipeEditorPanel from '@/components/admin/recipes/RecipeEditorPanel';
 import {
-  EMPTY_RECIPE_IDS,
   buildScopes,
   ingredientsByScope,
   linesFromRecipes,
@@ -42,6 +41,9 @@ interface RecipesClientProps {
   tenantId: string;
 }
 
+/** Un ancien cache de l'appareil peut contenir {} (Set ecrit en JSON) au lieu du tableau. */
+const recipeIdSet = (ids: unknown) => new Set<string>(Array.isArray(ids) ? ids : []);
+
 export default function RecipesClient({ tenantId }: RecipesClientProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterRecipe, setFilterRecipe] = useState<RecipeFilter[]>([]);
@@ -52,6 +54,9 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
   // Sections de la fiche: base du plat, puis une par taille et par supplement.
   const [scopes, setScopes] = useState<RecipeScope[]>([]);
   const [loadingRecipe, setLoadingRecipe] = useState(false);
+  // Plat dont la fiche affichee vient bien de la base. Sans elle, enregistrer
+  // enverrait une fiche vide (ou celle d'un autre plat) et effacerait la vraie.
+  const [loadedItemId, setLoadedItemId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const { toast } = useToast();
@@ -88,7 +93,9 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
     queryFn: async () => {
       const svc = createInventoryService(createClient());
       const { menuItems, recipeItemIds } = await svc.getRecipesOverview(tenantId);
-      return { menuItems: menuItems as MenuItem[], recipeIds: recipeItemIds };
+      // Un tableau, pas un Set: le cache de l'appareil est ecrit en JSON, ou un
+      // Set devient {} (page a 0 fiche des la deuxieme visite, D190).
+      return { menuItems: menuItems as MenuItem[], recipeIds: [...recipeItemIds] };
     },
     enabled: !!tenantId,
     // Une seule reprise: erreur + "Reessayer" plutot qu'un "Chargement..." sans fin.
@@ -98,19 +105,20 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
   const loading = !isMounted || isQueryLoading;
 
   const menuItems = recipeData?.menuItems ?? [];
-  const rawRecipeIds = recipeData?.recipeIds;
-  const itemsWithRecipes: Set<string> =
-    rawRecipeIds instanceof Set ? rawRecipeIds : EMPTY_RECIPE_IDS;
+  const itemsWithRecipes = recipeIdSet(recipeData?.recipeIds);
 
   // Guards against out-of-order responses: only the latest load may write state
   // (two quick clicks on different dishes would otherwise show dish A's recipe
   // under dish B's title when the slower request resolves last).
   const loadSeqRef = useRef(0);
+  // Plat choisi a l'instant, lu a la fin d'un enregistrement.
+  const selectedItemRef = useRef<string | null>(null);
 
   const loadRecipe = useCallback(
     async (menuItemId: string) => {
       const seq = ++loadSeqRef.current;
       setLoadingRecipe(true);
+      setLoadedItemId(null);
       try {
         const [recipes, itemScopes] = await Promise.all([
           inventoryService.getRecipesForItem(menuItemId, tenantId),
@@ -119,6 +127,7 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
         if (seq !== loadSeqRef.current) return;
         setScopes(buildScopes(itemScopes));
         setRecipeLines(linesFromRecipes(recipes, tc('unknown')));
+        setLoadedItemId(menuItemId);
       } catch (err) {
         if (seq !== loadSeqRef.current) return;
         // Jamais la fiche du plat precedent sous le titre de celui-ci.
@@ -137,13 +146,16 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
 
   const handleSelectItem = (itemId: string) => {
     if (selectedItemId === itemId) {
+      selectedItemRef.current = null;
       loadSeqRef.current += 1;
       setSelectedItemId(null);
       setRecipeLines([]);
       setScopes([]);
+      setLoadedItemId(null);
       setLoadingRecipe(false);
       return;
     }
+    selectedItemRef.current = itemId;
     setSelectedItemId(itemId);
     loadRecipe(itemId);
     // On stacked layouts (mobile/tablet) the editor panel sits below the list,
@@ -211,8 +223,10 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
     setRecipeLines((prev) => prev.filter((line) => line.lineId !== lineId));
   };
 
+  const recipeLoaded = selectedItemId !== null && loadedItemId === selectedItemId;
+
   const handleSave = async () => {
-    if (!selectedItemId || !canEdit) return;
+    if (!selectedItemId || !recipeLoaded || !canEdit) return;
 
     const linesToSave = recipeLines.filter((line) => parseQuantity(line.quantity_needed) > 0);
 
@@ -242,20 +256,22 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
 
       queryClient.setQueryData(
         ['recipes-data', tenantId],
-        (prev: { menuItems: MenuItem[]; recipeIds: Set<string> } | undefined) => {
+        (prev: { menuItems: MenuItem[]; recipeIds: string[] } | undefined) => {
           if (!prev) return prev;
-          const recipeIds = new Set(prev.recipeIds);
+          const recipeIds = recipeIdSet(prev.recipeIds);
           if (payload.length > 0) {
             recipeIds.add(selectedItemId);
           } else {
             recipeIds.delete(selectedItemId);
           }
-          return { ...prev, recipeIds };
+          return { ...prev, recipeIds: [...recipeIds] };
         },
       );
 
       await queryClient.invalidateQueries({ queryKey: ['recipes-data', tenantId] });
-      await loadRecipe(selectedItemId);
+      // Un autre plat choisi entre-temps garde sa propre fiche. Le meme plat,
+      // meme quitte puis repris, est relu: sa lecture a pu preceder l'ecriture.
+      if (selectedItemRef.current === selectedItemId) await loadRecipe(selectedItemId);
     } catch (err) {
       const message = err instanceof ServiceError ? err.message : t('recipeSaveError');
       toast({ title: message, variant: 'destructive' });
@@ -367,6 +383,7 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
                 canEdit={canEdit}
                 inventoryHref={inventoryHref}
                 saving={saving}
+                recipeLoaded={recipeLoaded}
                 onUpdateLine={updateLine}
                 onRemoveLine={removeLine}
                 onAddLine={addLine}

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTimeZone } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { CheckmarkCircle02Icon, Restaurant01Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
@@ -23,6 +24,7 @@ interface Props {
 }
 
 export function ServiceMobileOrders({ readyOrders, now, labels, onMarkDelivered }: Props) {
+  const timeZone = useTimeZone();
   return (
     <section className="shrink-0 border-b border-app-border/50 bg-app-card px-4 py-3 lg:hidden">
       <header className="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[1.2px] text-app-text-muted">
@@ -60,7 +62,8 @@ export function ServiceMobileOrders({ readyOrders, now, labels, onMarkDelivered 
                         : orderDisplayLabel(order)}
                     </span>
                     <span className="text-[10px] tabular-nums text-app-text-muted">
-                      {formatTimeHHMM(order.created_at)} - {labels.minutesAgoShort(minutes)}
+                      {formatTimeHHMM(order.created_at, timeZone)} -{' '}
+                      {labels.minutesAgoShort(minutes)}
                     </span>
                   </div>
                   <div className="text-[11px] text-app-text-secondary">

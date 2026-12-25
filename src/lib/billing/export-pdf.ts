@@ -1,4 +1,4 @@
-import { format } from 'date-fns';
+import { fileDay } from '@/lib/file-day';
 import { buildTablePdf } from '@/lib/pdf/table-pdf';
 import { formatCurrency } from '@/lib/utils/currency';
 
@@ -50,6 +50,8 @@ export async function buildBillingPdf(
   data: BillingTableResponse,
   labels: BillingPdfLabels,
   locale: string,
+  /** Fuseau du restaurant (useTimeZone). */
+  timeZone?: string,
 ) {
   const money = (v: string) => formatCurrency(Number(v), data.currency);
   const c = labels.columns;
@@ -87,7 +89,11 @@ export async function buildBillingPdf(
       orders
         ? [
             r[0],
-            new Date(r[1]).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' }),
+            new Date(r[1]).toLocaleString(locale, {
+              dateStyle: 'short',
+              timeStyle: 'short',
+              timeZone,
+            }),
             labels.status(r[2]),
             r[3] ? labels.payment(r[3]) : '-',
             r[4] ? labels.method(r[4]) : '-',
@@ -98,5 +104,5 @@ export async function buildBillingPdf(
         : [r[0], r[1] || '-', r[2], money(r[3]), r[4] === 'oui' ? labels.yes : labels.no],
     ),
   });
-  return { doc, filename: `${data.basename}-${format(new Date(), 'yyyyMMdd')}.pdf` };
+  return { doc, filename: `${data.basename}-${fileDay(timeZone)}.pdf` };
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useLocale, useTranslations } from 'next-intl';
+import { useLocale, useTimeZone, useTranslations } from 'next-intl';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -64,7 +64,12 @@ export function RejectedOrdersDialog({ open, onOpenChange, entries, onDone }: Pr
   const methodLabel = usePaymentMethodLabel();
   const noticeText = useSaleNoticeText();
   const locale = useLocale();
-  const time = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' });
+  const timeZone = useTimeZone();
+  const time = new Intl.DateTimeFormat(locale, {
+    dateStyle: 'short',
+    timeStyle: 'short',
+    timeZone,
+  });
 
   // Seules les ventes et les paiements se ressaisissent. Un statut ou un serveur de table
   // d'il y a plusieurs heures se verifie a l'ecran : une ligne suffit.
@@ -73,6 +78,7 @@ export function RejectedOrdersDialog({ open, onOpenChange, entries, onDone }: Pr
     return body.items || body.type === 'pay' ? [{ entry, body }] : [];
   });
   const updates = entries.length - sales.length;
+  const sendable = sales.some(({ entry }) => canResend(entry));
 
   // Annonce avant d'effacer. Une vente deja envoyee ne se perd pas : hors du total.
   // Un paiement seul ou une ancienne vente n'a pas de somme lisible : "au moins".
@@ -182,7 +188,10 @@ export function RejectedOrdersDialog({ open, onOpenChange, entries, onDone }: Pr
           </Button>
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button type="button">{t('done')}</Button>
+              {/* Tant qu'une vente peut partir, le geste mis en avant est "Renvoyer". */}
+              <Button type="button" variant={sendable ? 'outline' : 'default'}>
+                {t('done')}
+              </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>

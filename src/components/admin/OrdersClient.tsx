@@ -379,6 +379,8 @@ export default function OrdersClient({
             pageSize={PAGE_SIZE}
             totalCount={serverListPagination.total}
             onPageChange={handleOrdersPageChange}
+            // Le tableau a deja son cadre : ni second trait ni bandeau dessous.
+            className="border-t-0 bg-transparent px-0"
           />
         ) : (
           <div className="flex items-center justify-center gap-2 py-3">

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTranslations, useLocale } from 'next-intl';
+import { useTranslations, useLocale, useTimeZone } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Alert02Icon, PlusSignIcon, Task01Icon } from '@hugeicons/core-free-icons';
@@ -47,6 +47,7 @@ export default function StockCountClient({ tenantId }: StockCountClientProps) {
   const t = useTranslations('inventory');
   const tc = useTranslations('common');
   const locale = useLocale();
+  const timeZone = useTimeZone();
   const router = useRouter();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -86,6 +87,7 @@ export default function StockCountClient({ tenantId }: StockCountClientProps) {
             day: '2-digit',
             month: '2-digit',
             year: 'numeric',
+            timeZone,
           })}
         </span>
       ),

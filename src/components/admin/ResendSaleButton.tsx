@@ -109,7 +109,6 @@ export function ResendSaleButton({ entry, title }: Props) {
         <AlertDialogTrigger asChild>
           <Button
             type="button"
-            variant="outline"
             disabled={sending}
             aria-label={t('resendLabel', { title })}
             className="min-h-[44px]"

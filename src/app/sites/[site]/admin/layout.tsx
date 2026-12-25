@@ -23,10 +23,12 @@ import { OfflineIndicator } from '@/components/admin/OfflineIndicator';
 import { OutboxIdentity } from '@/components/shared/OutboxIdentity';
 import { OrderReadyAlert } from '@/components/admin/OrderReadyAlert';
 import { APP_VERSION } from '@/lib/app-version';
+import { resolveTenantTimezone } from '@/lib/timezones';
 import { CommandPalette } from '@/components/features/command-palette/CommandPalette';
 import { ShortcutsProvider } from '@/contexts/ShortcutsContext';
 import { AdminBreadcrumbs } from '@/components/admin/AdminBreadcrumbs';
 import { NotificationCenter } from '@/components/admin/NotificationCenter';
+import { SupportWhatsappButton } from '@/components/admin/SupportWhatsappButton';
 import { AdminContentWrapper } from '@/components/admin/AdminContentWrapper';
 import { OnboardingResumeDialog } from '@/components/admin/OnboardingResumeDialog';
 import { SoundProvider } from '@/contexts/SoundContext';
@@ -271,7 +273,9 @@ export default async function AdminLayout({
   );
 
   return (
-    <NextIntlClientProvider>
+    // Fuseau du RESTAURANT pour tout le tableau de bord (useTimeZone, useFormatter):
+    // sans lui, chaque ecran affichait l'heure de l'appareil ou celle du serveur (D051).
+    <NextIntlClientProvider timeZone={resolveTenantTimezone(tenant)}>
       <div>
         {/* Owner only: the onboarding (and its save/complete routes) is the
           owner's job; a waiter or a cook was offered a button leading to a
@@ -312,7 +316,10 @@ export default async function AdminLayout({
                   userEmail={user.email ?? undefined}
                   userTenants={userTenants}
                   notifications={
-                    <NotificationCenter tenantId={tenant.id} userId={adminUser?.user_id} />
+                    <>
+                      <SupportWhatsappButton />
+                      <NotificationCenter tenantId={tenant.id} userId={adminUser?.user_id} />
+                    </>
                   }
                   breadcrumbs={
                     <AdminBreadcrumbs establishmentType={tenant.establishment_type ?? undefined} />

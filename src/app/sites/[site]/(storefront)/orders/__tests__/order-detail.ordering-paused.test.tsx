@@ -17,6 +17,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
 }));
 vi.mock('next-intl', () => ({
+  useTimeZone: () => 'Africa/Abidjan',
   useTranslations: () => (key: string) => key,
   useLocale: () => 'fr-FR',
 }));

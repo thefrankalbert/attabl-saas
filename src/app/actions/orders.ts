@@ -14,6 +14,7 @@ import { resolveAdminPermission } from '@/lib/auth/resolve-admin-permission';
 import { createOrderService } from '@/services/order.service';
 import { CANCEL_NEEDS_MONEY_AUTHORITY } from '@/services/order/order-lifecycle';
 import { resolveKitchenTarget } from '@/services/order/kitchen-target';
+import { dueFor } from '@/services/payment.calc';
 import { createPaymentService, type PaymentSummary } from '@/services/payment.service';
 import { createInventoryService } from '@/services/inventory.service';
 import { createCouponService } from '@/services/coupon.service';
@@ -66,6 +67,9 @@ async function overrideRequiredError(): Promise<string> {
   return t('overrideRequired');
 }
 
+const AMOUNT_CHANGED_MESSAGE =
+  "Le montant de cette commande a changé depuis son ouverture. Rien n'est encaissé : fermez, puis rouvrez la commande pour voir le reste à payer.";
+
 const markOrderPaidSchema = z.object({
   tenantId: z.string().uuid(),
   orderId: z.string().uuid(),
@@ -74,6 +78,8 @@ const markOrderPaidSchema = z.object({
   // Ordre 2026-12-05 : numero de reference de la transaction (telephone ou
   // terminal). La regle "obligatoire hors especes" est appliquee APRES le
   // controle des droits (meme ordre que record_tender), voir l'action.
+  // Montant que l'ecran a fait payer (pourboire ajoute compris), unites mineures.
+  expectedMinor: z.number().int().nonnegative().optional(),
   reference: paymentReferenceField,
   // Integer MINOR units, ADDED to the tip already on the order. Coarse bound
   // here (the largest minor ceiling, 2-decimal currencies); markPaid applies
@@ -795,6 +801,7 @@ export async function actionMarkOrderPaid(
   clientRequestId?: string,
   reference?: string,
   cashTendered?: number,
+  expectedMinor?: number,
 ): Promise<{ success?: boolean; paid?: boolean; error?: string; code?: ServiceErrorCode }> {
   const parsed = markOrderPaidSchema.safeParse({
     tenantId,
@@ -804,6 +811,7 @@ export async function actionMarkOrderPaid(
     tipAmount,
     clientRequestId,
     cashTendered,
+    expectedMinor,
   });
   if (!parsed.success) {
     return { error: 'Donnees invalides' };
@@ -844,13 +852,36 @@ export async function actionMarkOrderPaid(
     // restaurant, AVANT tout appel a markPaid.
     const { data: current, error: currentError } = await supabase
       .from('orders')
-      .select('payment_status')
+      .select('payment_status, total, tip_amount')
       .eq('id', parsed.data.orderId)
       .eq('tenant_id', parsed.data.tenantId)
       .maybeSingle();
     if (currentError) {
       logger.error('actionMarkOrderPaid: order lookup failed', currentError, { tenantId, orderId });
       return { error: 'Erreur interne' };
+    }
+    // L'ecran a pu rester ouvert pendant qu'un autre poste prenait un acompte ou
+    // ajoutait un article : ne pas inscrire une autre somme que celle recue.
+    // Une commande deja reglee (rejeu du meme geste) n'est pas concernee.
+    if (
+      parsed.data.expectedMinor !== undefined &&
+      (current?.payment_status === 'pending' || current?.payment_status === 'partial')
+    ) {
+      let owed = dueFor({
+        total: Number(current.total ?? 0),
+        tip_amount: Number(current.tip_amount ?? 0),
+        display_currency: null,
+      });
+      if (current.payment_status === 'partial') {
+        const summary = await createPaymentService(supabase).getSummary(
+          parsed.data.orderId,
+          parsed.data.tenantId,
+        );
+        owed = summary.due - summary.net;
+      }
+      if (owed > 0 && owed + (parsed.data.tipAmount ?? 0) !== parsed.data.expectedMinor) {
+        return { error: AMOUNT_CHANGED_MESSAGE, code: 'VALIDATION' };
+      }
     }
     if (current?.payment_status === 'partial') {
       return await settlePartialBalance(
