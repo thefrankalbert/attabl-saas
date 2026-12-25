@@ -37,4 +37,16 @@ describe('EmailService - domaines reserves', () => {
     expect(result.success).toBe(true);
     expect(envoyer).toHaveBeenCalledTimes(1);
   });
+
+  it('alerte de stock : adresse injoignable = faux, envoi rate = erreur', async () => {
+    vi.stubEnv('RESEND_API_KEY', 're_cle_factice');
+    vi.resetModules();
+    const { sendStockAlertEmail } = await import('../email.service');
+    const data = { tenantName: 'Awa', items: [], dashboardUrl: 'https://attabl.com' };
+
+    expect(await sendStockAlertEmail(['a@resto.test'], data)).toBe(false);
+    expect(await sendStockAlertEmail(['a@resto-testeur.com'], data)).toBe(true);
+    envoyer.mockRejectedValueOnce(new Error('coupure'));
+    await expect(sendStockAlertEmail(['a@resto-testeur.com'], data)).rejects.toThrow('coupure');
+  });
 });

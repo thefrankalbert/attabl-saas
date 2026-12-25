@@ -37,7 +37,7 @@ SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY;
 WITH attendues(job, seuil_h, age_seul) AS (
   VALUES ('freeze-expired-trials', :seuil, false), ('reconcile-payments', :seuil, false),
          ('trial-idle-emails', :seuil, false), ('reminders', 1, true), ('mobile-money', 3, false),
-         ('stock-verification', :seuil, false)
+         ('stock-verification', :seuil, false), ('stock-digest', :seuil, false)
 )
 SELECT a.job || ' : ' || COALESCE(
          'dernier passage ' || to_char(h.last_run_at AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI') || ' UTC, statut ' || h.last_status,
