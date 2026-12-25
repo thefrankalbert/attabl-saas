@@ -36,7 +36,7 @@ export function useOrderDetails({
   const [loading, setLoading] = useState(false);
   const [showPayment, setShowPayment] = useState(false);
   const t = useTranslations('orders');
-  const tc = useTranslations('common');
+  const ta = useTranslations('admin');
   const seg = useSegmentTerms();
   const locale = useLocale();
   const timeZone = useTimeZone();
@@ -56,16 +56,17 @@ export function useOrderDetails({
   const fmt = (amount: number) => formatCurrencyMinor(amount, currency);
   const fmtMajor = (amount: number) => formatCurrency(amount, currency);
 
-  const handleStatusUpdate = async (status: OrderStatus) => {
+  const handleStatusUpdate = async (status: OrderStatus, closeWhenServed = true) => {
     setLoading(true);
     try {
       const result = await actionUpdateOrderStatus(order.tenant_id, order.id, status);
       if (result.error) throw new Error(result.error);
       toast({ title: t('statusUpdated') });
       onUpdate();
-      if (status === 'delivered') onClose();
+      if (status === 'delivered' && closeWhenServed) onClose();
     } catch {
-      toast({ title: tc('error'), variant: 'destructive' });
+      // "Erreur" seul, juste apres un encaissement, laissait croire au paiement rate.
+      toast({ title: ta('statusUpdateError'), variant: 'destructive' });
     } finally {
       setLoading(false);
     }
