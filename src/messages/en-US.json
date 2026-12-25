@@ -5665,7 +5665,7 @@
     "price": "Price *",
     "category": "Category *",
     "selectCategory": "Select",
-    "imageUrl": "Image URL",
+    "imageUrl": "Main photo",
     "galleryPhotos": "Additional photos",
     "galleryPhotosDesc": "Add other angles or platings. They scroll in the item detail sheet, after the primary photo.",
     "available": "Available",
