@@ -10,6 +10,7 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/sites/resto/orders/o1',
 }));
 vi.mock('next-intl', () => ({
+  useTimeZone: () => 'Africa/Abidjan',
   useTranslations: () => (key: string) => key,
   useLocale: () => 'fr',
 }));

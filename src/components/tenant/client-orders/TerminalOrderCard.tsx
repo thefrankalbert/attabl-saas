@@ -2,10 +2,8 @@
 
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Tick02Icon } from '@hugeicons/core-free-icons';
-import { format } from 'date-fns';
-import { fr } from 'date-fns/locale';
 import Link from 'next/link';
-import { useTranslations, useLocale } from 'next-intl';
+import { useTranslations, useLocale, useTimeZone } from 'next-intl';
 import { useDisplayCurrency } from '@/contexts/CurrencyContext';
 import { useTenant } from '@/contexts/TenantContext';
 import { Button } from '@/components/ui/button';
@@ -28,13 +26,17 @@ export function TerminalOrderCard({
   const href = useStorefrontHref(tenantSlug);
   const t = useTranslations('tenant');
   const locale = useLocale();
-  const dateLocale = locale.startsWith('fr') ? fr : undefined;
+  const timeZone = useTimeZone();
   const { formatDisplayPrice } = useDisplayCurrency();
   // Commandes en pause (fin d'essai): pas de "recommander".
   const { orderingPaused } = useTenant();
 
-  const dateStr = format(new Date(order.created_at), 'dd MMM, HH:mm', {
-    locale: dateLocale,
+  const dateStr = new Date(order.created_at).toLocaleString(locale, {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone,
   });
   const statusStr = order.status === 'cancelled' ? t('statusCancelled') : t('statusServed');
 

@@ -5,6 +5,7 @@ import { CurrencyProvider } from '@/contexts/CurrencyContext';
 import { TenantBrandProvider } from '@/components/theme/TenantBrandProvider';
 import { ThemeProvider as NextThemesProvider } from 'next-themes';
 import { toPublicTenant } from '@/lib/cache';
+import { resolveTenantTimezone } from '@/lib/timezones';
 import { canAccessFeature } from '@/lib/plans/features';
 import { getStorefrontTenant } from '@/lib/billing/storefront-tenant';
 import type { SubscriptionPlan, SubscriptionStatus } from '@/types/billing';
@@ -128,7 +129,7 @@ export default async function StorefrontLayout({
     : [defaultCurrency];
 
   return (
-    <NextIntlClientProvider messages={messages}>
+    <NextIntlClientProvider messages={messages} timeZone={resolveTenantTimezone(tenant)}>
       <NextThemesProvider attribute="class" forcedTheme="light" nonce={nonce}>
         <TenantProvider
           slug={site}

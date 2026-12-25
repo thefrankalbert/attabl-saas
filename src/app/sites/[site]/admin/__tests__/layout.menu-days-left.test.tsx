@@ -298,3 +298,16 @@ describe('AdminLayout - double authentification (K6.13)', () => {
     ).rejects.toThrow('REDIRECT:/auth/mfa');
   });
 });
+
+// D051: tout le tableau de bord lit l'heure du RESTAURANT (useTimeZone).
+describe('AdminLayout - fuseau du restaurant', () => {
+  it.each([
+    ['Burkina Faso', 'Africa/Ouagadougou'],
+    ['Cameroun', 'Africa/Douala'],
+  ])('%s: %s', async (country, fuseau) => {
+    state.tenant = { id: 't1', slug: 'resto', name: 'Chez Awa', is_active: true, country };
+    const { default: AdminLayout } = await import('../layout');
+    const tree = await AdminLayout({ children: null, params: Promise.resolve({ site: 'resto' }) });
+    expect((tree as AnyElement).props.timeZone).toBe(fuseau);
+  });
+});

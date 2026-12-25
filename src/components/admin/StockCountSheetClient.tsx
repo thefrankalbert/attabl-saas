@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTranslations, useLocale } from 'next-intl';
+import { useTranslations, useLocale, useTimeZone } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Alert02Icon, ArrowLeft02Icon, Calendar03Icon } from '@hugeicons/core-free-icons';
@@ -74,6 +74,7 @@ function StatusBadge({ status }: { status: StockCountStatus }) {
 
 export default function StockCountSheetClient({ tenantId, countId }: StockCountSheetClientProps) {
   const locale = useLocale();
+  const timeZone = useTimeZone();
   const t = useTranslations('inventory');
   const tc = useTranslations('common');
   const router = useRouter();
@@ -250,7 +251,7 @@ export default function StockCountSheetClient({ tenantId, countId }: StockCountS
             <StatusBadge status={count.status} />
             <Badge variant="outline" className="gap-1.5 font-normal text-app-text-muted">
               <HugeiconsIcon icon={Calendar03Icon} size={14} strokeWidth={1.5} />
-              {new Date(count.created_at).toLocaleDateString(locale)}
+              {new Date(count.created_at).toLocaleDateString(locale, { timeZone })}
             </Badge>
           </div>
           {percent !== null && (
