@@ -20,7 +20,7 @@ import './globals.css';
 import '@/styles/keyboard-viewport.css';
 import { Suspense } from 'react';
 import { ThemeProvider } from '@/components/ThemeProvider';
-import { Toaster } from '@/components/ui/sonner';
+import { AppToaster } from '@/components/shared/AppToaster';
 import ScrollRestoration from '@/components/shared/ScrollRestoration';
 import { AgentationOverlay } from '@/components/shared/AgentationOverlay';
 import { RegisterSW } from '@/components/shared/RegisterSW';
@@ -117,14 +117,7 @@ export default async function RootLayout({
               <ScrollRestoration />
             </Suspense>
             {children}
-            {/* En haut au centre: en bas a droite, la notification couvrait le
-                bouton Encaisser de la caisse. */}
-            <Toaster
-              position="top-center"
-              style={{ '--width': '20rem' } as React.CSSProperties}
-              offset={{ top: 'calc(env(safe-area-inset-top, 0px) + 112px)' }}
-              mobileOffset={{ top: 'calc(env(safe-area-inset-top, 0px) + 112px)' }}
-            />
+            <AppToaster />
             <KeyboardViewportSync />
             <RegisterSW />
             <AgentationOverlay />
