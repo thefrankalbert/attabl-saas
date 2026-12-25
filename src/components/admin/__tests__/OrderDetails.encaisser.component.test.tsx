@@ -47,10 +47,10 @@ describe('OrderDetails: encaisser depuis la fiche', () => {
     },
   );
 
-  it('marque servie une commande prete, sans fermer la fiche deux fois', () => {
+  it('marque servie une commande prete et ferme la fiche une seule fois', () => {
     payer('ready');
-    expect(handleStatusUpdate).toHaveBeenCalledExactlyOnceWith('delivered');
-    expect(onClose).not.toHaveBeenCalled();
+    expect(handleStatusUpdate).toHaveBeenCalledExactlyOnceWith('delivered', false);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('ne resert pas une commande deja servie', () => {

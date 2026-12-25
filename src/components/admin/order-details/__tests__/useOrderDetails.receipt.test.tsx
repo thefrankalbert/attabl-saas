@@ -37,15 +37,16 @@ import { useOrderDetails } from '../useOrderDetails';
 
 const order = { id: 'o1', tenant_id: 't1', status: 'ready', items: [] } as unknown as Order;
 
+const onClose = vi.fn();
+
 function setup() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  return renderHook(
-    () => useOrderDetails({ order, onClose: vi.fn(), onUpdate: vi.fn(), currency: 'XAF' }),
-    { wrapper },
-  );
+  return renderHook(() => useOrderDetails({ order, onClose, onUpdate: vi.fn(), currency: 'XAF' }), {
+    wrapper,
+  });
 }
 
 describe('useOrderDetails: recu et registre des paiements', () => {
@@ -84,8 +85,21 @@ describe('useOrderDetails: recu et registre des paiements', () => {
   });
 });
 
-describe('useOrderDetails: changement de statut refuse', () => {
-  it('nomme le statut, pour ne pas faire croire a un paiement rate', async () => {
+describe('useOrderDetails: changement de statut', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])('servie, fermeture demandee %s : %i fermeture', async (close, times) => {
+    m.getSummary.mockReturnValue(new Promise(() => {}));
+    m.updateStatus.mockResolvedValue({ success: true });
+    const { result } = setup();
+    await act(() => result.current.handleStatusUpdate('delivered', close));
+    expect(onClose).toHaveBeenCalledTimes(times);
+  });
+
+  it('refus : nomme le statut, pour ne pas faire croire a un paiement rate', async () => {
     m.getSummary.mockReturnValue(new Promise(() => {}));
     m.updateStatus.mockResolvedValue({ error: 'coupure' });
     const { result } = setup();

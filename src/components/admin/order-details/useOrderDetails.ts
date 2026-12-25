@@ -55,14 +55,14 @@ export function useOrderDetails({
   const fmt = (amount: number) => formatCurrencyMinor(amount, currency);
   const fmtMajor = (amount: number) => formatCurrency(amount, currency);
 
-  const handleStatusUpdate = async (status: OrderStatus) => {
+  const handleStatusUpdate = async (status: OrderStatus, closeWhenServed = true) => {
     setLoading(true);
     try {
       const result = await actionUpdateOrderStatus(order.tenant_id, order.id, status);
       if (result.error) throw new Error(result.error);
       toast({ title: t('statusUpdated') });
       onUpdate();
-      if (status === 'delivered') onClose();
+      if (status === 'delivered' && closeWhenServed) onClose();
     } catch {
       // "Erreur" seul, juste apres un encaissement, laissait croire au paiement rate.
       toast({ title: t('statusUpdateError'), variant: 'destructive' });
