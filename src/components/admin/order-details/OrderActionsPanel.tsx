@@ -70,6 +70,12 @@ export function OrderActionsPanel({
   const paymentStatus = order.payment_status ?? 'pending';
   const open = order.status !== 'delivered' && order.status !== 'cancelled';
   // Un bouton de statut n'est rendu que si le serveur l'acceptera.
+  // Recu et facture : des que de l'argent est inscrit, ou que la commande est
+  // prete. Le client qui paie d'avance n'attend pas la cuisine pour son recu.
+  const canPrintProof =
+    order.status === 'ready' ||
+    order.status === 'delivered' ||
+    (order.payment_status ?? 'pending') !== 'pending';
   const stepStatuses = (['pending', 'preparing', 'ready'] as const).filter(canSetStatus);
   const canServe = canSetStatus('delivered');
   const showStatusButtons = open && (stepStatuses.length > 0 || canServe);
@@ -164,7 +170,7 @@ export function OrderActionsPanel({
             variant="secondary"
             size="sm"
             onClick={onPrintReceipt}
-            disabled={order.status !== 'ready' && order.status !== 'delivered'}
+            disabled={!canPrintProof}
             className="h-8 text-xs"
           >
             <HugeiconsIcon size={14} icon={ReceiptTextIcon} strokeWidth={1.5} />
@@ -174,7 +180,7 @@ export function OrderActionsPanel({
             variant="secondary"
             size="sm"
             onClick={onPrintInvoice}
-            disabled={order.status !== 'ready' && order.status !== 'delivered'}
+            disabled={!canPrintProof}
             className="h-8 text-xs"
           >
             <HugeiconsIcon size={14} icon={File02Icon} strokeWidth={1.5} />

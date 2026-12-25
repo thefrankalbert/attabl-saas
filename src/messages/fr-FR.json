@@ -386,6 +386,8 @@
     "kitchenTicketPrinted": "Impression ticket cuisine lancée",
     "clientReceiptPrinted": "Impression reçu client lancée",
     "invoicePrinted": "Impression facture lancée",
+    "receiptOffer": "Reçu du client",
+    "receiptOfferAction": "Imprimer le reçu",
     "receiptPaymentsUnavailable": "Impossible de charger les paiements. Réessayez l'impression.",
     "printWindowBlocked": "La fenêtre d'impression a été bloquée par le navigateur. Autorisez les fenêtres surgissantes pour ce site, puis réessayez.",
     "statusUpdated": "Statut mis à jour",
