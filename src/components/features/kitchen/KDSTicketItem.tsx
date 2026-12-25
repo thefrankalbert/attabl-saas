@@ -50,7 +50,10 @@ export default function KDSTicketItem({
       {hasMods &&
         item.modifiers!.map((mod, modIdx) => (
           <div key={modIdx} className="ml-5 flex items-start gap-1.5">
-            <span className="text-xs text-app-text-muted tabular-nums shrink-0">1</span>
+            {/* L'option vaut pour chaque plat de la ligne : 2 plats, 2 options a preparer. */}
+            <span className="text-xs text-app-text-muted tabular-nums shrink-0">
+              {item.quantity}
+            </span>
             <span className="min-w-0 break-words text-xs text-app-text-muted">{mod.name}</span>
           </div>
         ))}
