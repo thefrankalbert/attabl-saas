@@ -69,6 +69,7 @@ export default function OrderDetails({
             hasBreakdown={hasBreakdown}
             displayTotal={displayTotal}
             tipAmount={tipAmount}
+            currency={currency}
             fmt={fmt}
             fmtMajor={fmtMajor}
           />

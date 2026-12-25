@@ -119,6 +119,11 @@ vi.mock('@/services/inventory.service', () => ({
   createInventoryService: vi.fn(() => ({ restockOrder: mockRestockOrder })),
 }));
 
+const mockLowStockCheck = vi.fn();
+vi.mock('@/lib/inventory/schedule-low-stock-check', () => ({
+  scheduleLowStockCheck: (...args: unknown[]) => mockLowStockCheck(...args),
+}));
+
 const mockNotifyDestockFailed = vi.fn<() => Promise<void>>();
 vi.mock('@/services/notification.service', () => ({
   notifyDestockFailed: mockNotifyDestockFailed,
@@ -228,6 +233,8 @@ describe('actionUpdateOrderStatus - cancel auto-restock wiring', () => {
     await runScheduled();
 
     expect(mockRestockOrder).toHaveBeenCalledWith(ORDER_ID, TENANT_ID, 'user-9');
+    // Le stock rendu referme les alertes des produits remontes.
+    expect(mockLowStockCheck).toHaveBeenCalledWith(TENANT_ID);
   });
 
   it('B67: asks the database to give back the coupon FROM THE ORDER (service role)', async () => {

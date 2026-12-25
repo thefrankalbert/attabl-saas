@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { act, render, screen, fireEvent, cleanup } from '@testing-library/react';
 
 // B102: l'enregistrement automatique relisait admin_users par user_id avec
 // maybeSingle(): un compte rattache a deux restaurants restait bloque sur
@@ -9,10 +9,17 @@ import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 
 const saveConfig = vi.fn();
 const getUser = vi.fn();
-const { toast, logError } = vi.hoisted(() => ({ toast: vi.fn(), logError: vi.fn() }));
-vi.mock('@/components/ui/use-toast', () => ({ useToast: () => ({ toast }) }));
+const { toast, logError } = vi.hoisted(() => ({
+  toast: { success: vi.fn(), error: vi.fn() },
+  logError: vi.fn(),
+}));
+// Le vrai useToast : sa fonction doit rester la meme d'un affichage a l'autre.
+vi.mock('sonner', () => ({ toast }));
 vi.mock('@/lib/logger', () => ({ logger: { error: logError, warn: vi.fn(), info: vi.fn() } }));
-vi.mock('next-intl', () => ({ useTranslations: () => (k: string) => k }));
+vi.mock('next-intl', () => {
+  const t = (k: string) => k;
+  return { useTranslations: () => t };
+});
 vi.mock('@/lib/supabase/client', () => ({
   createClient: () => ({
     auth: { getUser },
@@ -52,11 +59,13 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+const attendre = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
 async function modifierEtAttendreSauvegarde() {
   render(<ChevaletEditor tenant={tenant} savedConfig={null} />);
   vi.useFakeTimers();
   fireEvent.click(screen.getByRole('button', { name: 'modifier' }));
-  await vi.advanceTimersByTimeAsync(2100);
+  await attendre(2100);
 }
 
 describe('ChevaletEditor: enregistrement automatique', () => {
@@ -65,7 +74,7 @@ describe('ChevaletEditor: enregistrement automatique', () => {
     await modifierEtAttendreSauvegarde();
     expect(saveConfig).toHaveBeenCalledWith('tenant-page', expect.any(Object));
     expect(screen.queryByText('saving')).toBeNull();
-    await vi.advanceTimersByTimeAsync(2100);
+    await attendre(2100);
     expect(screen.queryByText('saved')).toBeNull();
   });
 
@@ -75,14 +84,27 @@ describe('ChevaletEditor: enregistrement automatique', () => {
     expect(saveConfig).toHaveBeenCalledTimes(1);
     expect(screen.queryByText('saving')).toBeNull();
     expect(screen.queryByText('saved')).toBeNull();
-    expect(toast).toHaveBeenCalledWith({ title: 'saveError', variant: 'destructive' });
+    expect(toast.error).toHaveBeenCalledWith('saveError', { description: undefined });
     expect(logError).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['reussi', () => saveConfig.mockResolvedValue(undefined)],
+    ['refuse', () => saveConfig.mockRejectedValue(new Error('boom'))],
+  ])('un changement, un seul enregistrement en une minute (%s)', async (_, repondre) => {
+    repondre();
+    await modifierEtAttendreSauvegarde();
+    await attendre(60_000);
+    expect(saveConfig).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'modifier' }));
+    await attendre(60_000);
+    expect(saveConfig).toHaveBeenCalledTimes(2);
   });
 
   it('temoin: un enregistrement reussi n affiche pas d erreur', async () => {
     saveConfig.mockResolvedValue(undefined);
     await modifierEtAttendreSauvegarde();
-    expect(toast).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
     expect(logError).not.toHaveBeenCalled();
   });
 });

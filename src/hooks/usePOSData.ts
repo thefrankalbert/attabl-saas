@@ -20,6 +20,7 @@ import {
 import { useRealtimeSubscription } from '@/hooks/useRealtimeSubscription';
 import { useToast } from '@/components/ui/use-toast';
 import { toast as sonnerToast } from 'sonner';
+import { useOfferReceipt } from '@/hooks/useOfferReceipt';
 import { useSessionState } from '@/hooks/useSessionState';
 import { ALL_PAYMENT_METHOD_IDS } from '@/lib/payments/methods';
 import { calculateOrderTotal } from '@/lib/pricing/tax';
@@ -69,6 +70,8 @@ export function usePOSData(
     retryExtras,
   } = usePosExtras(tenantId);
   const { occupiedTableNumbers, loadOccupancy } = usePosOccupancy(tenantId);
+
+  const offerReceipt = useOfferReceipt();
 
   // --- Filters --------------------------------------------
   const [searchQuery, setSearchQuery] = useSessionState('pos:searchQuery', '');
@@ -393,6 +396,7 @@ export function usePOSData(
           title: options?.paymentData ? t('saleRecorded') : t('sentToKitchen'),
           description: order.orderNumber ? `#${order.orderNumber}` : undefined,
         });
+        if (options?.paymentData) void offerReceipt(tenantId, order.orderId);
         options?.onCreated?.();
         // The server bills current prices: say so when it differs from the
         // amount the till announced (price changed while the till was open).
