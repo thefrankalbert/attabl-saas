@@ -28,6 +28,7 @@ import {
   actionSetCourseHeld,
 } from '@/app/actions/orders';
 import { actionAssignServer, actionReleaseAssignment } from '@/app/actions/assignments';
+import { restaurantUnknownResponse } from '@/lib/auth/restaurant-inconnu';
 import type { ServiceErrorCode } from '@/services/errors';
 
 // Single idempotent endpoint for offline-replayable order mutations (status
@@ -62,6 +63,20 @@ const KITCHEN_MUTATIONS: ReadonlySet<OrderMutationInput['type']> = new Set([
   'item_status',
   'course_held',
 ]);
+
+/** PostgREST: aucune ligne. Toute autre erreur de lecture est une panne. */
+const NO_ROW = 'PGRST116';
+
+/**
+ * Lecture en panne: 503, l'entree reste en file. Un 404 y est classe definitif,
+ * un encaissement en sortait pour une simple panne passagere.
+ */
+function unavailable(): NextResponse {
+  return NextResponse.json(
+    { error: 'Service momentanément indisponible, nouvel essai automatique' },
+    { status: 503 },
+  );
+}
 
 /** Runs the mutation for a given (already tenant-derived) request. */
 async function dispatch(
@@ -149,25 +164,26 @@ export async function POST(request: Request) {
     }
 
     // Derive the tenant server-side - never trust a client-supplied tenant id.
-    // Primary: the middleware-injected slug (subdomain or /sites path). Fallback:
-    // a Background Sync replay fired by the service worker carries no tenant
-    // Referer, so on main-domain access the header is absent - derive from the
-    // session instead when the user is an active member of exactly ONE tenant
-    // (the common case for restaurant staff). Ambiguous membership -> 400, and
-    // the outbox retries from a page context that does carry the slug.
+    // Primary: the middleware-injected slug (subdomain or /sites path; a replay
+    // carries the one of the page where the gesture was made). Fallback for an
+    // entry queued before that: the session, when the user is an active member
+    // of exactly ONE tenant. Several -> 409 with a code: the outbox keeps the
+    // entry until a page of the restaurant sends it. (A 400 here was classified
+    // definitive: the payment left the queue.)
     const tenantSlug = readTenantSlug(await headers()).slug;
     let tenantId: string | null = null;
     if (tenantSlug) {
-      const { data: tenant } = await supabase
+      const { data: tenant, error: tenantError } = await supabase
         .from('tenants')
         .select('id')
         .eq('slug', tenantSlug)
         .is('deleted_at', null)
         .single();
+      if (tenantError && tenantError.code !== NO_ROW) return unavailable();
       if (!tenant) return NextResponse.json({ error: 'Tenant non trouvé' }, { status: 404 });
       // Verify the caller belongs to this tenant before touching the idempotency
       // table (RLS also enforces this, but fail fast with a clear 403).
-      const { data: adminUser } = await supabase
+      const { data: adminUser, error: memberError } = await supabase
         .from('admin_users')
         .select('id')
         .eq('user_id', user.id)
@@ -176,16 +192,19 @@ export async function POST(request: Request) {
         // S11 (audit securite 2026-12-04): un membre retire n'est plus membre.
         .is('deleted_at', null)
         .maybeSingle();
+      if (memberError) return unavailable();
       if (!adminUser) return NextResponse.json({ error: 'Accès refusé' }, { status: 403 });
       tenantId = tenant.id;
     } else {
-      const { data: memberships } = await supabase
+      const { data: memberships, error: membershipsError } = await supabase
         .from('admin_users')
         .select('tenant_id')
         .eq('user_id', user.id)
         .eq('is_active', true)
         .is('deleted_at', null)
         .limit(2);
+      if (membershipsError) return unavailable();
+      if (memberships && memberships.length > 1) return restaurantUnknownResponse();
       if (memberships?.length === 1) {
         tenantId = memberships[0].tenant_id;
       }
@@ -216,6 +235,7 @@ export async function POST(request: Request) {
       .is('deleted_at', null)
       .single();
 
+    if (lockError && lockError.code !== NO_ROW) return unavailable();
     if (lockError || !lockRow) {
       return NextResponse.json({ error: 'Tenant non trouvé' }, { status: 404 });
     }
