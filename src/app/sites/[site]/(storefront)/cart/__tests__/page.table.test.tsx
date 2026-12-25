@@ -170,4 +170,50 @@ describe('cart - table attached to the order', () => {
     expect(screen.getByText('orderingPaused')).toBeInTheDocument();
     expect(screen.queryByText('emptyCartDesc')).toBeNull();
   });
+
+  // Wi-Fi d'une salle: tous les clients partagent la limite des apercus.
+  describe('refus de l apercu', () => {
+    const apercu = (status: number, corps: unknown) =>
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => new Response(JSON.stringify(corps), { status })),
+      );
+
+    it('limite de debit (429): la commande part quand meme', async () => {
+      apercu(429, { error: 'trop' });
+      render(<CartPage />);
+      fireEvent.click(screen.getByText('confirmOrder'));
+      await waitFor(() => expect(submitOrder).toHaveBeenCalledTimes(1));
+      expect(screen.queryByText('trop')).toBeNull();
+    });
+
+    it('429 a l apercu puis refus a la creation: le message s affiche', async () => {
+      apercu(429, { error: 'trop' });
+      submitOrder.mockResolvedValue({ status: 'rejected', error: 'refus creation' });
+      render(<CartPage />);
+      fireEvent.click(screen.getByText('confirmOrder'));
+      expect(await screen.findByText('refus creation')).toBeInTheDocument();
+    });
+
+    it.each([
+      ['donnees invalides (400)', 400, { error: 'invalide' }, 'invalide'],
+      ['article retire de la carte', 200, { valid: false }, 'cartStaleItems'],
+    ])('%s: rien ne part, le message s affiche', async (_nom, status, corps, message) => {
+      apercu(status, corps);
+      render(<CartPage />);
+      fireEvent.click(screen.getByText('confirmOrder'));
+      expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(submitOrder).not.toHaveBeenCalled();
+    });
+
+    it('chaque apercu du panier porte l identifiant de l appareil', async () => {
+      render(<CartPage />);
+      await waitFor(() => expect(fetch).toHaveBeenCalled(), { timeout: 2000 });
+      const [, init] = vi.mocked(fetch).mock.calls[0];
+      expect(JSON.parse(String(init?.body)).device_id).toBe(
+        localStorage.getItem('attabl_device_id'),
+      );
+      expect(localStorage.getItem('attabl_device_id')).toBeTruthy();
+    });
+  });
 });
