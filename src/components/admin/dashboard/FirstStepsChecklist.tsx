@@ -1,11 +1,10 @@
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
-import { Tick02Icon, WhatsappIcon } from '@hugeicons/core-free-icons';
+import { Tick02Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Progress, ProgressValue } from '@/components/shared/progress';
-import { WHATSAPP_LINK } from '@/components/marketing/home/whatsapp';
 import { cn } from '@/lib/utils';
 import { buildRoleConfig } from '@/lib/role-config';
 import type { StaffPoste } from '@/types/permission.types';
@@ -105,17 +104,6 @@ export function FirstStepsChecklist({ state, adminBase, teamPostes }: FirstSteps
           </li>
         ))}
       </ul>
-      <Button
-        asChild
-        variant="outline"
-        size="sm"
-        className="mt-3 h-auto min-h-9 w-full max-w-full justify-start whitespace-normal py-2 text-left sm:w-auto"
-      >
-        <a href={WHATSAPP_LINK} target="_blank" rel="noopener noreferrer">
-          <HugeiconsIcon icon={WhatsappIcon} size={16} strokeWidth={1.5} aria-hidden />
-          {t('help')}
-        </a>
-      </Button>
     </Card>
   );
 }

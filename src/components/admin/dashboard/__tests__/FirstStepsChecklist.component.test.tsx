@@ -37,7 +37,7 @@ describe('FirstStepsChecklist', () => {
     expect(screen.getByText(/1 sur 3, 33\s%/)).toBeInTheDocument();
   });
 
-  it('chaque geste mene a son ecran, et l aide ouvre WhatsApp', () => {
+  it('chaque geste mene a son ecran', () => {
     wrap({ qr: false, team: false, sale: false });
     expect(screen.getByRole('link', { name: /Imprimer vos QR codes/ })).toHaveAttribute(
       'href',
@@ -50,10 +50,6 @@ describe('FirstStepsChecklist', () => {
     expect(screen.getByRole('link', { name: /première vente test/ })).toHaveAttribute(
       'href',
       '/sites/demo/admin/pos',
-    );
-    expect(screen.getByRole('link', { name: /WhatsApp/ })).toHaveAttribute(
-      'href',
-      expect.stringContaining('wa.me/22665565411'),
     );
   });
 
