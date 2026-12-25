@@ -210,6 +210,7 @@ describe('createClient', () => {
         draft: {
           city: 'Ouagadougou',
           country: 'Cameroun',
+          countryConfirmed: true,
           currency: 'XAF',
           phone: INPUT.phone,
           _phase: 0,

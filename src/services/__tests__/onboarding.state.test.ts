@@ -66,11 +66,10 @@ beforeEach(() => {
 });
 
 describe('getOnboardingState', () => {
-  it('propose XOF / Burkina Faso, pas les defauts de la base, a un nouveau restaurant', async () => {
-    // Avant: le serveur renvoyait XAF/Cameroun et ecrasait le XOF de l'ecran.
+  it('ne propose ni pays ni devise a un nouveau restaurant, et surtout pas les defauts de la base', async () => {
     const s = await getOnboardingState(userClient(), 't1');
-    expect(s.data.currency).toBe('XOF');
-    expect(s.data.country).toBe('Burkina Faso');
+    expect(s.data.currency).toBe('');
+    expect(s.data.country).toBe('');
     expect(s.step).toBe(0);
     expect(s.completed).toBe(false);
   });
@@ -102,6 +101,62 @@ describe('getOnboardingState', () => {
     expect(s.data.country).toBe('Tchad');
     expect(s.step).toBe(1);
   });
+
+  it('ancien brouillon "Burkina Faso" jamais confirme: redemande, le reste est garde', async () => {
+    progressResult.data = {
+      step: 4,
+      completed: false,
+      draft: {
+        country: 'Burkina Faso',
+        currency: 'XOF',
+        city: 'Douala',
+        menuItems: [{ name: 'Ndole' }],
+      },
+    };
+    const { data } = await getOnboardingState(userClient(), 't1');
+    expect(data).toMatchObject({
+      country: '',
+      currency: '',
+      city: 'Douala',
+      menuItems: [{ name: 'Ndole' }],
+    });
+  });
+
+  it.each([
+    // [pays, devise, confirme] -> [pays, devise]
+    ['Burkina Faso', 'XOF', true, 'Burkina Faso', 'XOF'],
+    ['Burkina Faso', 'EUR', undefined, '', 'EUR'],
+    ['cameroun', 'XOF', undefined, 'Cameroun', 'XAF'],
+    ["Cote d'Ivoire", 'XOF', undefined, "C\u00f4te d'Ivoire", 'XOF'],
+    ['Mauritanie', 'XOF', undefined, 'Mauritanie', ''],
+    ['Mali', 'XOF', undefined, 'Mali', 'XOF'],
+    ['Congo', 'XAF', undefined, 'Congo', 'XAF'],
+    ['Congo Brazzaville', 'XOF', undefined, 'Congo-Brazzaville', 'XAF'],
+    ['Cameroun', 'XOF', true, 'Cameroun', 'XOF'],
+  ])('brouillon %s / %s (confirme: %s) -> %s / %s', async (country, currency, ok, pays, devise) => {
+    progressResult.data = {
+      step: 1,
+      completed: false,
+      draft: { country, currency, countryConfirmed: ok },
+    };
+    const { data } = await getOnboardingState(userClient(), 't1');
+    expect([data.country, data.currency]).toEqual([pays, devise]);
+  });
+
+  it.each([
+    ['Burkina Faso', 'XOF'],
+    ['Cameroun', 'XOF'],
+  ])(
+    'ancien brouillon de la console (%s, %s): garde, la devise du restaurant le prouve',
+    async (country, currency) => {
+      tenantResult.data = tenant({ country, currency });
+      progressResult.data = { step: 1, completed: false, draft: { country, currency } };
+      expect((await getOnboardingState(userClient(), 't1')).data).toMatchObject({
+        country,
+        currency,
+      });
+    },
+  );
 
   it('client cree par la console: etape 1 mais position d accueil transmise a l ecran', async () => {
     progressResult.data = {

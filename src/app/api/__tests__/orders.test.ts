@@ -504,7 +504,7 @@ describe('POST /api/orders', () => {
 
   // -- 2. Missing tenant slug → 400 --------------------------
 
-  it('should return 400 when x-tenant-slug header is missing', async () => {
+  it('repond 409 avec un code sans restaurant: la file hors ligne garde la commande', async () => {
     mockHeaders.mockResolvedValue(new Headers({}));
 
     const { POST } = await import('@/app/api/orders/route');
@@ -512,8 +512,8 @@ describe('POST /api/orders', () => {
     const response = await POST(request);
     const { status, body } = await parseResponse(response);
 
-    expect(status).toBe(400);
-    expect(body.error).toBe('tenantNotIdentified');
+    expect(status).toBe(409);
+    expect(body).toEqual({ error: 'tenantNotIdentified', code: 'restaurant_inconnu' });
   });
 
   // -- 3. Malformed JSON → 400 --------------------------------

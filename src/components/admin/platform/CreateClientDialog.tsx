@@ -210,7 +210,7 @@ export function CreateClientDialog({
                             <SelectValue />
                           </SelectTrigger>
                         </FormControl>
-                        <SelectContent>
+                        <SelectContent className="max-h-[var(--radix-select-content-available-height)]">
                           {CLIENT_COUNTRIES.map((c) => (
                             <SelectItem key={c.name} value={c.name}>
                               {c.name}

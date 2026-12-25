@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 import { parseSettingsTab } from '@/lib/settings-tabs';
 import { requireAdminPermission } from '@/lib/auth/require-admin-permission';
-import { DEFAULT_PAYMENT_METHODS } from '@/lib/payments/methods';
+import { DEFAULT_PAYMENT_METHODS, paymentCountryOf } from '@/lib/payments/methods';
 import { parseEstablishmentDetails } from '@/lib/validations/establishment-details.schema';
 import { teamSizeSchema } from '@/lib/validations/establishment.schema';
 import { getTranslations } from 'next-intl/server';
@@ -101,6 +101,7 @@ export default async function SettingsPage({ params, searchParams }: SettingsPag
         initialTab={initialTab}
         initialReminderSettings={parseReminderSettings(reminderRow?.config)}
         initialPaymentMethods={tenant.enabled_payment_methods ?? DEFAULT_PAYMENT_METHODS}
+        paymentCountry={paymentCountryOf(tenant)}
         tenant={{
           id: tenant.id,
           slug: tenant.slug,

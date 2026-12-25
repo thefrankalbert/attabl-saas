@@ -26,6 +26,8 @@ interface SettingsBillingProps {
   form: UseFormReturn<SettingsFormValues>;
   t: (key: string) => string;
   initialPaymentMethods: string[];
+  /** Pays enregistre du restaurant: il decide des moyens de paiement listes. */
+  country?: string | null;
   /** D7: des commandes existent, la base refuse tout changement de devise. */
   currencyLocked: boolean;
 }
@@ -46,6 +48,7 @@ export default function SettingsBilling({
   form,
   t,
   initialPaymentMethods,
+  country,
   currencyLocked,
 }: SettingsBillingProps) {
   const {
@@ -271,7 +274,7 @@ export default function SettingsBilling({
           </SettingRow>
         </SettingsGroup>
 
-        <PaymentMethodsSettings initialMethods={initialPaymentMethods} />
+        <PaymentMethodsSettings initialMethods={initialPaymentMethods} country={country} />
         <ExportDataSettings />
       </div>
     </TabsContent>
