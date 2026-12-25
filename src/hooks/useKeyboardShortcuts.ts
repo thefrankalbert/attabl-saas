@@ -66,6 +66,9 @@ export function useKeyboardShortcuts({ shortcuts, onOpenHelp }: UseKeyboardShort
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
+      // Touche deja prise par une fenetre ou une liste ouverte (Echap surtout).
+      if (e.defaultPrevented) return;
+
       // Cmd+K guard - let CommandPalette handle it
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') return;
 

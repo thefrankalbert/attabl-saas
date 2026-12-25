@@ -69,6 +69,20 @@ describe('useKeyboardShortcuts', () => {
     document.body.removeChild(textarea);
   });
 
+  it('leaves alone a key already taken by an open dialog or list', () => {
+    const action = vi.fn();
+    const shortcut = { ...makeShortcut({ id: 'close', keys: ['Escape'] }), action };
+    shortcut.section = 'contextual';
+    renderHook(() => useKeyboardShortcuts({ shortcuts: [shortcut], onOpenHelp }));
+
+    fireKey('Escape');
+    expect(action).toHaveBeenCalledOnce();
+    const take = (e: Event) => e.preventDefault();
+    document.addEventListener('keydown', take, { capture: true, once: true });
+    fireKey('Escape', { cancelable: true });
+    expect(action).toHaveBeenCalledOnce();
+  });
+
   it('does NOT intercept Cmd+K (lets CommandPalette handle it)', () => {
     const action = vi.fn();
     const shortcut = makeShortcut({ id: 'test', keys: ['k'], modifier: true });
