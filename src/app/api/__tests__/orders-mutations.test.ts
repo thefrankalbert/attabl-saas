@@ -17,8 +17,14 @@ vi.mock('@/lib/rate-limit', () => ({
 
 vi.mock('@/lib/csrf', () => ({ verifyOrigin: () => null }));
 
+/** Restaurant porte par la requete; vide = rejeu sans page d'origine. */
+let entetes = new Map([['x-tenant-slug', 'demo']]);
+let appartenances: { data: { tenant_id: string }[] | null; error: unknown } = {
+  data: [{ tenant_id: 't1' }],
+  error: null,
+};
 vi.mock('next/headers', () => ({
-  headers: () => Promise.resolve(new Map([['x-tenant-slug', 'demo']])),
+  headers: () => Promise.resolve(entetes),
 }));
 
 const mockActionStatus = vi.fn();
@@ -85,6 +91,9 @@ const MEMBRE_VIVANT = {
   is_active: true,
   deleted_at: null,
 };
+/** Tables dont la lecture tombe en panne passagere. */
+const PANNE = { code: '08006' };
+const pannes = new Set<string>();
 let memberRow: Record<string, unknown> = { ...MEMBRE_VIVANT };
 
 vi.mock('@/lib/supabase/server', () => ({
@@ -106,9 +115,11 @@ vi.mock('@/lib/supabase/server', () => ({
                 is: () => ({
                   single: () =>
                     Promise.resolve(
-                      colonnes.includes('stripe_subscription_id')
-                        ? { data: null, error: { code: '42501' } }
-                        : { data: tenantRow, error: null },
+                      pannes.has('tenants')
+                        ? { data: null, error: PANNE }
+                        : colonnes.includes('stripe_subscription_id')
+                          ? { data: null, error: { code: '42501' } }
+                          : { data: tenantRow, error: null },
                     ),
                 }),
               }),
@@ -121,12 +132,18 @@ vi.mock('@/lib/supabase/server', () => ({
           qb.select = () => qb;
           qb.eq = (col: string, val: unknown) => (filtres.push([col, val]), qb);
           qb.is = (col: string, val: unknown) => (filtres.push([col, val]), qb);
+          qb.limit = () => Promise.resolve(appartenances);
           qb.maybeSingle = () =>
-            Promise.resolve({
-              data: filtres.every(([col, val]) => memberRow[col] === val)
-                ? { id: memberRow.id }
-                : null,
-            });
+            Promise.resolve(
+              pannes.has('admin_users')
+                ? { data: null, error: PANNE }
+                : {
+                    data: filtres.every(([col, val]) => memberRow[col] === val)
+                      ? { id: memberRow.id }
+                      : null,
+                    error: null,
+                  },
+            );
           return qb;
         }
         // order_mutation_requests
@@ -151,7 +168,12 @@ vi.mock('@/lib/supabase/admin', () => ({
       select: () => ({
         eq: () => ({
           is: () => ({
-            single: () => Promise.resolve({ data: tenantRow, error: null }),
+            single: () =>
+              Promise.resolve(
+                pannes.has('verrou')
+                  ? { data: null, error: PANNE }
+                  : { data: tenantRow, error: null },
+              ),
           }),
         }),
       }),
@@ -221,6 +243,57 @@ describe('POST /api/orders/mutations (idempotency)', () => {
     );
     expect(res.status).toBe(403);
     expect(mockActionStatus).not.toHaveBeenCalled();
+  });
+
+  it.each(['tenants', 'admin_users', 'verrou'])(
+    'lecture en panne (%s) : 503, le geste reste en file au lieu d en sortir',
+    async (table) => {
+      pannes.add(table);
+      const { POST } = await import('@/app/api/orders/mutations/route');
+      const res = await POST(
+        post({ type: 'status', client_request_id: rid, orderId: oid, status: 'delivered' }),
+      );
+      pannes.clear();
+      expect(res.status).toBe(503);
+      expect(mockInsert).not.toHaveBeenCalled();
+      expect(mockActionStatus).not.toHaveBeenCalled();
+    },
+  );
+
+  describe('rejeu sans page d origine (service worker)', () => {
+    const status = { type: 'status', client_request_id: rid, orderId: oid, status: 'delivered' };
+    const send = async () => {
+      const { POST } = await import('@/app/api/orders/mutations/route');
+      return POST(post(status));
+    };
+    beforeEach(() => {
+      entetes = new Map();
+      appartenances = { data: [{ tenant_id: 't1' }], error: null };
+      mockActionStatus.mockResolvedValue({ success: true });
+    });
+    afterEach(() => {
+      entetes = new Map([['x-tenant-slug', 'demo']]);
+    });
+
+    it('plusieurs restaurants : 409 avec un code, la cle n est pas consommee', async () => {
+      appartenances = { data: [{ tenant_id: 't1' }, { tenant_id: 't2' }], error: null };
+      const res = await send();
+      expect(res.status).toBe(409);
+      expect((await res.json()).code).toBe('restaurant_inconnu');
+      expect(mockInsert).not.toHaveBeenCalled();
+      expect(mockActionStatus).not.toHaveBeenCalled();
+    });
+
+    it('un seul restaurant : le geste part', async () => {
+      expect((await send()).status).toBe(200);
+      expect(mockActionStatus).toHaveBeenCalledWith('t1', oid, 'delivered');
+    });
+
+    it('appartenances illisibles : 503, le geste reste en file', async () => {
+      appartenances = { data: null, error: { code: '08006' } };
+      expect((await send()).status).toBe(503);
+      expect(mockActionStatus).not.toHaveBeenCalled();
+    });
   });
 
   it('runs the action once on a fresh request', async () => {

@@ -12,6 +12,7 @@ import { ServiceError, serviceErrorToStatus } from '@/services/errors';
 import { assertOrderFeaturesAllowed } from '@/services/plan-enforcement.service';
 import { fetchMenuItemsByIds } from '@/lib/menu-items-query';
 import { scheduleDestock } from '../schedule-destock';
+import { refuseUnknownRestaurant } from '@/lib/auth/restaurant-inconnu';
 import { applyPosPayment, type PosPaymentResult } from './apply-pos-payment';
 import {
   paymentReferenceFor,
@@ -56,6 +57,8 @@ function orderResponse(
     // CODE, que la caisse traduit pour dire pourquoi la vente est partie en
     // cuisine sans etre payee. Jamais le message francais du serveur.
     ...(paymentErrorCode ? { paymentErrorCode } : {}),
+    // Vente deja payee avec un autre moyen : la caisse le dit au caissier.
+    ...(payment?.recordedMethod ? { recordedMethod: payment.recordedMethod } : {}),
   });
 }
 
@@ -63,6 +66,10 @@ export async function POST(request: Request) {
   try {
     const originErr = verifyOrigin(request);
     if (originErr) return originErr;
+
+    // 0. Vente rejouee sans page d'origine: refuser plutot que deviner.
+    const unknownRestaurant = await refuseUnknownRestaurant(request.headers);
+    if (unknownRestaurant) return unknownRestaurant;
 
     // 1. Authenticate user + derive tenant from session (IDOR prevention).
     // `orders.take` (prendre une commande) decide: postes cumules, reglages du

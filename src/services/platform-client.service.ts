@@ -198,6 +198,7 @@ export function createPlatformClientService(admin: SupabaseClient, deps: Platfor
         data: {
           city: input.city,
           country: input.country,
+          countryConfirmed: true,
           currency: input.currency,
           ...(input.phone ? { phone: input.phone } : {}),
           _phase: ACTIVATION_ENTRY_SCREEN.phase,
@@ -213,7 +214,7 @@ export function createPlatformClientService(admin: SupabaseClient, deps: Platfor
         },
         { onConflict: 'tenant_id' },
       );
-      // Sans brouillon, l'onboarding propose Burkina Faso / XOF: le super admin
+      // Sans brouillon, l'onboarding redemande le pays et la devise: le super admin
       // doit le savoir (avertissement dans la reponse), jamais en silence.
       const prefillSaved = !draftError;
       if (draftError) {

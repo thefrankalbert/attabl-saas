@@ -66,7 +66,7 @@ describe('useOnboarding - leave warning', () => {
             tenantSlug: 'chez-awa',
             tenantName: 'Chez Awa',
             step: 1,
-            data: restored,
+            data: { country: 'Mali', countryConfirmed: true, currency: 'XOF', ...restored },
           });
         }
         return saveStatus === 200
