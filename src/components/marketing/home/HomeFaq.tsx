@@ -1,4 +1,6 @@
 import { getTranslations } from 'next-intl/server';
+import { JsonLd } from '@/components/shared/JsonLd';
+import { faqLd } from '@/lib/seo';
 import { AnimatedWords } from './AnimatedWords';
 
 const FAQ_KEYS = ['q1', 'q2', 'q3', 'q4'] as const;
@@ -11,6 +13,11 @@ export async function HomeFaq() {
       className="mx-auto max-w-[1440px] px-5 py-20 text-encre lg:px-8 lg:py-28 dark:text-white"
       aria-labelledby="faq-titre"
     >
+      <JsonLd
+        data={faqLd(
+          FAQ_KEYS.map((k) => ({ question: t(`items.${k}.q`), answer: t(`items.${k}.a`) })),
+        )}
+      />
       <div className="grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:gap-20">
         <h2
           data-mots
