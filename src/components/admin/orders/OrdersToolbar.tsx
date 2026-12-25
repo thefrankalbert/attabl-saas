@@ -97,7 +97,7 @@ export default function OrdersToolbar({
       {/* Une seule rangee d'outils: recherche, puces de statut combinables,
           "Toutes" et "En cours" (raccourci des trois premiers). Les puces defilent
           seules (jamais la rangee), pour que Ardoises et le son restent visibles. */}
-      <div className="flex flex-wrap lg:flex-nowrap items-center gap-2 sm:gap-3">
+      <div className="flex flex-wrap xl:flex-nowrap items-center gap-2 sm:gap-3">
         <div className="relative w-full md:w-auto md:min-w-48 md:max-w-xs shrink-0">
           <HugeiconsIcon
             icon={Search01Icon}
@@ -116,7 +116,7 @@ export default function OrdersToolbar({
           <Kbd className="absolute right-2 top-2.5 hidden md:inline-flex">F</Kbd>
         </div>
 
-        <div className="flex w-full min-w-0 items-center gap-2 max-md:mb-2 md:order-last lg:order-none lg:w-auto lg:flex-1">
+        <div className="flex w-full min-w-0 items-center gap-2 max-md:mb-2 md:order-last xl:order-none xl:w-auto xl:flex-1">
           <Button
             variant="outline"
             size="sm"

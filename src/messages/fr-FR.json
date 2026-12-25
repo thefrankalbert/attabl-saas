@@ -5656,7 +5656,7 @@
     "price": "Prix *",
     "category": "Catégorie *",
     "selectCategory": "Sélectionner",
-    "imageUrl": "Adresse de l'image (URL)",
+    "imageUrl": "Photo principale",
     "galleryPhotos": "Photos supplémentaires",
     "galleryPhotosDesc": "Ajoutez d'autres angles ou dressages. Ils défilent dans la fiche de l'article, après la photo principale.",
     "available": "Disponible",

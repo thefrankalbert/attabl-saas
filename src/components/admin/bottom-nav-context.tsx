@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, type ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 
 /**
  * Whether the fixed mobile bottom nav (AdminBottomNav) is on screen. Decided ONCE
@@ -10,22 +10,7 @@ import { createContext, useContext, useEffect, type ReactNode } from 'react';
  */
 const BottomNavContext = createContext(false);
 
-/**
- * Also lifts toasts above the nav: the Toaster lives in the root layout, outside
- * this subtree, so the offset goes on <html> while the nav is on screen.
- */
 export function BottomNavProvider({ value, children }: { value: boolean; children: ReactNode }) {
-  useEffect(() => {
-    if (!value) return;
-    const root = document.documentElement;
-    root.style.setProperty(
-      '--toast-bottom-offset',
-      'calc(3.5rem + env(safe-area-inset-bottom, 0px) + 16px)',
-    );
-    return () => {
-      root.style.removeProperty('--toast-bottom-offset');
-    };
-  }, [value]);
   return <BottomNavContext.Provider value={value}>{children}</BottomNavContext.Provider>;
 }
 
