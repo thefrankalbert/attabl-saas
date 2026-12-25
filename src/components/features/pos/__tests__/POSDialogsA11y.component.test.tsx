@@ -11,6 +11,8 @@ vi.mock('@/components/admin/skeletons/ListRowsSkeleton', () => ({
   ListRowsSkeleton: () => null,
 }));
 
+const unpaidProps = { onSplit: () => {}, older: false, olderCount: 0, onShowOlder: () => {} };
+
 describe('POSUnpaidPanel a11y', () => {
   afterEach(cleanup);
 
@@ -24,6 +26,7 @@ describe('POSUnpaidPanel a11y', () => {
         loading={false}
         currency="XOF"
         onSelect={() => {}}
+        {...unpaidProps}
       />,
     );
     expect(screen.getByRole('dialog', { name: 'toSettle' })).toBeInTheDocument();
@@ -54,10 +57,49 @@ describe('POSUnpaidPanel montant', () => {
         loading={false}
         currency="XOF"
         onSelect={() => {}}
+        {...unpaidProps}
       />,
     );
     expect(screen.getByRole('dialog')).toHaveTextContent(/5\D?500/);
     expect(screen.getByRole('dialog')).not.toHaveTextContent(/5\D?000/);
+  });
+});
+
+describe('POSUnpaidPanel : payer en plusieurs fois et notes anciennes', () => {
+  afterEach(cleanup);
+  const order = (id: string, payment_status: string) =>
+    ({
+      id,
+      order_number: id,
+      table_number: null,
+      total_price: 5000,
+      items: [],
+      payment_status,
+    }) as unknown as Order;
+
+  it('propose le paiement fractionne sur une note entiere, pas sur une note entamee', () => {
+    const onSplit = vi.fn();
+    const onSelect = vi.fn();
+    const onShowOlder = vi.fn();
+    render(
+      <POSUnpaidPanel
+        open
+        onClose={() => {}}
+        orders={[order('A', 'pending'), order('B', 'partial')]}
+        loading={false}
+        currency="XOF"
+        onSelect={onSelect}
+        onSplit={onSplit}
+        older={false}
+        olderCount={3}
+        onShowOlder={onShowOlder}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'toSettleSplitLabel' }));
+    expect(onSplit).toHaveBeenCalledWith(expect.objectContaining({ id: 'A' }));
+    expect(onSelect).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'toSettleOlderShow' }));
+    expect(onShowOlder).toHaveBeenCalledWith(true);
   });
 });
 

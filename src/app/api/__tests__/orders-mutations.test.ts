@@ -413,7 +413,14 @@ describe('POST /api/orders/mutations (idempotency)', () => {
     mockActionMarkPaid.mockResolvedValue({ success: true, paid: true });
     const { POST } = await import('@/app/api/orders/mutations/route');
     const res = await POST(
-      post({ type: 'pay', client_request_id: rid, orderId: oid, method: 'cash', tipMinor: 500 }),
+      post({
+        type: 'pay',
+        client_request_id: rid,
+        orderId: oid,
+        method: 'cash',
+        tipMinor: 500,
+        expectedMinor: 5500,
+      }),
     );
     expect(res.status).toBe(200);
     // 't1' vient du lookup tenant serveur, JAMAIS du corps de la requete.
@@ -426,6 +433,7 @@ describe('POST /api/orders/mutations (idempotency)', () => {
       rid,
       undefined,
       undefined,
+      5500,
     );
   });
 
@@ -449,6 +457,7 @@ describe('POST /api/orders/mutations (idempotency)', () => {
       undefined,
       rid,
       'MP-2412',
+      undefined,
       undefined,
     );
   });
@@ -474,6 +483,7 @@ describe('POST /api/orders/mutations (idempotency)', () => {
       rid,
       undefined,
       10000,
+      undefined,
     );
     // Temoin negatif: une valeur invalide ne bloque jamais l encaissement.
     const bad = await POST(
@@ -492,6 +502,7 @@ describe('POST /api/orders/mutations (idempotency)', () => {
       'cash',
       undefined,
       rid,
+      undefined,
       undefined,
       undefined,
     );
