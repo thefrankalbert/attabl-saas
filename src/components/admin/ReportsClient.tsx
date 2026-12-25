@@ -162,7 +162,6 @@ export default function ReportsClient({
         withMoney={withMoney}
       />
 
-      {/* -- Scrollable content -- */}
       <div className="mt-4">
         <div className="space-y-4">
           {withMoney ? (
