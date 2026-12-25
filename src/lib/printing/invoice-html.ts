@@ -55,7 +55,7 @@ const INVOICE_CSS = `
  * Facture A4 app-generee (distincte des factures d'abonnement Stripe).
  * Une facture par commande, imprimable ou exportable en PDF via le navigateur.
  */
-function generateInvoiceHTML(order: Order, tenant: Tenant): string {
+function generateInvoiceHTML(order: Order, tenant: Tenant, timeZone?: string): string {
   const currency = tenant.currency || 'XAF';
   const currencySymbol = getCurrencySymbol(currency);
   const items = order.items || [];
@@ -65,6 +65,7 @@ function generateInvoiceHTML(order: Order, tenant: Tenant): string {
     day: '2-digit',
     month: 'long',
     year: 'numeric',
+    timeZone,
   });
   const serviceLabel = SERVICE_LABELS[order.service_type || 'dine_in'] || 'Sur place';
 
@@ -209,6 +210,9 @@ function generateInvoiceHTML(order: Order, tenant: Tenant): string {
  * Ouvre la facture et lance l'impression (ou l'export PDF) une fois la police
  * chargee. Voir `ouvrir-et-imprimer.ts` pour les deux defauts que cela ferme.
  */
-export function printInvoice(order: Order, tenant: Tenant): boolean {
-  return ouvrirEtImprimer(generateInvoiceHTML(order, tenant), { width: 900, height: 1000 });
+export function printInvoice(order: Order, tenant: Tenant, timeZone?: string): boolean {
+  return ouvrirEtImprimer(generateInvoiceHTML(order, tenant, timeZone), {
+    width: 900,
+    height: 1000,
+  });
 }

@@ -31,6 +31,8 @@ interface RecipeEditorPanelProps {
   canEdit: boolean;
   inventoryHref: string;
   saving: boolean;
+  /** Faux pendant le chargement ou apres un echec: rien a enregistrer. */
+  recipeLoaded: boolean;
   onUpdateLine: (lineId: string, field: string, value: string | number | '') => void;
   onRemoveLine: (lineId: string) => void;
   onAddLine: (scope: string) => void;
@@ -49,6 +51,7 @@ export default function RecipeEditorPanel({
   canEdit,
   inventoryHref,
   saving,
+  recipeLoaded,
   onUpdateLine,
   onRemoveLine,
   onAddLine,
@@ -147,7 +150,12 @@ export default function RecipeEditorPanel({
 
           {canEdit && (
             <div className="px-4 py-3 border-t border-app-border bg-app-bg">
-              <Button onClick={onSave} disabled={saving} variant="default" className="w-full">
+              <Button
+                onClick={onSave}
+                disabled={saving || !recipeLoaded}
+                variant="default"
+                className="w-full"
+              >
                 <HugeiconsIcon icon={Tick02Icon} size={16} strokeWidth={1.5} />
                 {saving ? t('saving') : tc('save')}
               </Button>

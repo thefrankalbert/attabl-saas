@@ -1,6 +1,6 @@
 'use client';
 
-import { useLocale, useTranslations } from 'next-intl';
+import { useLocale, useTimeZone, useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useCashHistory } from '@/hooks/queries/useCashRegister';
@@ -17,6 +17,7 @@ interface CashSessionHistoryProps {
 export default function CashSessionHistory({ tenantId, currency }: CashSessionHistoryProps) {
   const t = useTranslations('cashRegister');
   const locale = useLocale();
+  const timeZone = useTimeZone();
   const { data, isLoading, error } = useCashHistory(tenantId, true);
   const fmt = (minor: number | null) =>
     minor === null ? '-' : formatCurrencyMinor(minor, currency);
@@ -27,6 +28,7 @@ export default function CashSessionHistory({ tenantId, currency }: CashSessionHi
           month: '2-digit',
           hour: '2-digit',
           minute: '2-digit',
+          timeZone,
         })
       : '-';
 

@@ -1,12 +1,12 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useTimeZone, useTranslations } from 'next-intl';
 import { ArrowDown01Icon, ArrowUp01Icon, ReceiptTextIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { cn } from '@/lib/utils';
 import { csvCell } from '@/lib/utils/csv';
-import { format } from 'date-fns';
+import { fileDay } from '@/lib/file-day';
 import { toast } from 'sonner';
 import { logger } from '@/lib/logger';
 import { buildTablePdf } from '@/lib/pdf/table-pdf';
@@ -70,6 +70,7 @@ export function OrdersTable({
   const to = useTranslations('orders');
   const tPdf = useTranslations('pdfExport');
   const tc = useTranslations('common');
+  const timeZone = useTimeZone();
 
   const [tab, setTab] = useState<TabKey>('all');
   const [page, setPage] = useState(0);
@@ -183,7 +184,7 @@ export function OrdersTable({
       o.order_number || o.id.slice(0, 8),
       new Date(o.created_at).toLocaleString(
         locale,
-        pdf ? { dateStyle: 'short', timeStyle: 'short' } : undefined,
+        pdf ? { dateStyle: 'short', timeStyle: 'short', timeZone } : { timeZone },
       ),
       to((STATUS_META[o.status] ?? STATUS_META.pending).labelKey),
       o.payment_status ? t(PAYMENT_META[o.payment_status].labelKey) : '-',
@@ -228,13 +229,17 @@ export function OrdersTable({
         meta: [
           t('ordersPdfMeta', {
             count: lines.length,
-            date: new Date().toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' }),
+            date: new Date().toLocaleString(locale, {
+              dateStyle: 'short',
+              timeStyle: 'short',
+              timeZone,
+            }),
           }),
         ],
         columns: header.map((label, i) => ({ label, align: i >= 4 ? 'right' : 'left' })),
         rows: lines,
       });
-      doc.save(`commandes-${format(new Date(), 'yyyyMMdd')}.pdf`);
+      doc.save(`commandes-${fileDay(timeZone)}.pdf`);
     } catch (err: unknown) {
       logger.error('Failed to export orders PDF', err);
       toast.error(t('ordersPdfError'));

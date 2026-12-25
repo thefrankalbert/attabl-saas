@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useTranslations, useLocale } from 'next-intl';
+import { useTranslations, useLocale, useTimeZone } from 'next-intl';
 import type { PaymentSummary } from '@/services/payment.types';
 import { actionGetPaymentSummary, actionUpdateOrderStatus } from '@/app/actions/orders';
 import { useToast } from '@/components/ui/use-toast';
@@ -39,6 +39,7 @@ export function useOrderDetails({
   const tc = useTranslations('common');
   const seg = useSegmentTerms();
   const locale = useLocale();
+  const timeZone = useTimeZone();
   const { toast } = useToast();
   const { can } = usePermissions();
   // Memes regles que le serveur (lot 3) : encaisser = `orders.pay`, au moins
@@ -84,7 +85,7 @@ export function useOrderDetails({
     );
 
   const handlePrintKitchen = () => {
-    annoncerImpression(printKitchenTicket(order), seg.productionTicketPrinted);
+    annoncerImpression(printKitchenTicket(order, { timeZone }), seg.productionTicketPrinted);
   };
 
   const buildTenantForPrint = (): Tenant =>
@@ -130,13 +131,13 @@ export function useOrderDetails({
       return;
     }
     annoncerImpression(
-      printReceipt(order, buildTenantForPrint(), paymentSummary),
+      printReceipt(order, buildTenantForPrint(), paymentSummary, timeZone),
       t('clientReceiptPrinted'),
     );
   };
 
   const handlePrintInvoice = () => {
-    annoncerImpression(printInvoice(order, buildTenantForPrint()), t('invoicePrinted'));
+    annoncerImpression(printInvoice(order, buildTenantForPrint(), timeZone), t('invoicePrinted'));
   };
 
   const displayTotal = order.total || order.total_price || 0;

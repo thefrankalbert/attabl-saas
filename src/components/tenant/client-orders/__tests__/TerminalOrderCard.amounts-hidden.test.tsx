@@ -7,6 +7,7 @@ import { TerminalOrderCard } from '../TerminalOrderCard';
 import type { OrderRecord } from '../types';
 
 vi.mock('next-intl', () => ({
+  useTimeZone: () => 'Africa/Abidjan',
   useTranslations: () => (key: string) => key,
   useLocale: () => 'fr-FR',
 }));

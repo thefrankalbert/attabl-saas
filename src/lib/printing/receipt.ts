@@ -18,6 +18,7 @@ export function printReceipt(
   order: Order,
   tenant: Tenant,
   summary?: Pick<PaymentSummary, 'tenders' | 'due' | 'paymentStatus'>,
+  timeZone?: string,
 ): boolean {
-  return ouvrirEtImprimer(generateReceiptHTML(order, tenant, summary), FENETRE_THERMIQUE);
+  return ouvrirEtImprimer(generateReceiptHTML(order, tenant, summary, timeZone), FENETRE_THERMIQUE);
 }

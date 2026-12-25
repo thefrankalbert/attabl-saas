@@ -18,6 +18,7 @@ interface Tables {
   devices?: unknown[];
   currency?: string;
   operator?: string;
+  country?: string;
 }
 
 /** Faux client: chaque table rend ses lignes, les UPDATE sont enregistres. */
@@ -47,7 +48,12 @@ function fakeAdmin(due: unknown[], frozen: number, t: Tables) {
       data:
         table === 'subscription_mm_payments'
           ? { operator: t.operator ?? 'orange_money' }
-          : { name: 'Le Jardin', slug: 'jardin', currency: t.currency ?? 'XOF' },
+          : {
+              name: 'Le Jardin',
+              slug: 'jardin',
+              currency: t.currency ?? 'XOF',
+              country: t.country,
+            },
       error: null,
     }));
     q.update = vi.fn((values: Record<string, unknown>) => {
@@ -89,6 +95,15 @@ describe('createMobileMoneyRenewalService', () => {
 
   afterEach(() => {
     vi.unstubAllEnvs();
+  });
+
+  it('echeance au jour du restaurant: 23:30 UTC est deja le lendemain au Tchad', async () => {
+    const tard = { ...due, period_end: '2026-12-15T23:30:00.000Z' };
+    const { client } = fakeAdmin([tard], 0, { owners: [{ email: 'o@x.com' }], country: 'Tchad' });
+    await createMobileMoneyRenewalService(client, deps()).run(NOW);
+    expect(sendRenewalReminderEmail.mock.calls[0]?.[1]).toMatchObject({
+      periodEndLabel: '16/12/2026',
+    });
   });
 
   it('rappel J-3 au proprietaire avec le montant et la page abonnement, puis memorise', async () => {

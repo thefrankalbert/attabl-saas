@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { VolumeOffIcon, WifiDisconnected01Icon } from '@hugeicons/core-free-icons';
-import { useTranslations } from 'next-intl';
+import { useTimeZone, useTranslations } from 'next-intl';
 import { useKitchenData } from '@/hooks/useKitchenData';
 import { KDS_SOUND_UNLOCKED_KEY, useKitchenAutoReload } from '@/hooks/useKitchenAutoReload';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -33,6 +33,7 @@ export default function KitchenClient({
 }: KitchenClientProps) {
   const t = useTranslations('kitchen');
   const tc = useTranslations('common');
+  const timeZone = useTimeZone();
   const { can } = usePermissions();
 
   const ts = useTranslations('shortcuts');
@@ -304,6 +305,7 @@ export default function KitchenClient({
             time: kitchen.lastUpdate.toLocaleTimeString([], {
               hour: '2-digit',
               minute: '2-digit',
+              timeZone,
             }),
           })}
         </div>

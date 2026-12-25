@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { useTranslations, useLocale } from 'next-intl';
+import { useTranslations, useLocale, useTimeZone } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Alert02Icon,
@@ -47,6 +47,7 @@ interface InvoiceHistoryClientProps {
 export default function InvoiceHistoryClient({ hasStripeCustomer }: InvoiceHistoryClientProps) {
   const t = useTranslations('invoices');
   const locale = useLocale();
+  const timeZone = useTimeZone();
   const [invoices, setInvoices] = useState<StripeInvoice[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -82,6 +83,7 @@ export default function InvoiceHistoryClient({ hasStripeCustomer }: InvoiceHisto
       year: 'numeric',
       month: 'short',
       day: 'numeric',
+      timeZone,
     });
   };
 
