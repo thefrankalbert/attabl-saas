@@ -7909,6 +7909,8 @@
     "variance": "Variance",
     "notCountedYet": "not yet",
     "cashAfterCount": "{amount} in cash arrived after the count (sales sent late). It is not included in the expected amount.",
+    "offShiftCashIn": "{amount} in cash was taken too late for the register counted on {date}. It is not included in the expected amount of any register.",
+    "offShiftCashOut": "{amount} in cash was refunded too late for the register counted on {date}. It is not deducted from the expected amount of any register.",
     "recountLabel": "Ask for a recount",
     "recountPlaceholder": "Why? (e.g. notes miscounted)",
     "recountButton": "Ask for a recount",

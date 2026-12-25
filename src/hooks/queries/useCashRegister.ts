@@ -37,6 +37,8 @@ export function useCashPreview(tenantId: string, sessionId: string | null, enabl
   return useQuery<CashPreview>({
     queryKey: cashKeys.preview(tenantId, sessionId ?? 'none'),
     enabled: enabled && !!sessionId,
+    // Une vente change l'attendu sans invalider ce cache : toujours relire.
+    staleTime: 0,
     queryFn: async () => {
       const res = await actionPreviewCash(tenantId, sessionId as string);
       if (!res.success) throw new Error(res.error);
@@ -50,6 +52,7 @@ export function useCashHistory(tenantId: string, enabled: boolean) {
   return useQuery<CashSessionRow[]>({
     queryKey: cashKeys.history(tenantId),
     enabled,
+    staleTime: 0,
     queryFn: async () => {
       const res = await actionListCashSessions(tenantId);
       if (!res.success) throw new Error(res.error);

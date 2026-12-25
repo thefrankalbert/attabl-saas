@@ -19,6 +19,7 @@ import { cashKeys, useCashPreview, useMyCash } from '@/hooks/queries/useCashRegi
 import { formatCurrencyMinor, toMinorUnits } from '@/lib/utils/money';
 import { cn } from '@/lib/utils';
 import type { CurrencyCode } from '@/types/admin.types';
+import OffShiftCashNote from './OffShiftCashNote';
 
 interface ManagerCashPanelProps {
   tenantId: string;
@@ -168,6 +169,12 @@ export default function ManagerCashPanel({ tenantId, currency }: ManagerCashPane
                 {t('cashAfterCount', { amount: fmt(preview.cashAfterCount) })}
               </p>
             )}
+
+            <OffShiftCashNote
+              offShiftCash={preview.offShiftCash}
+              offShiftSince={preview.offShiftSince}
+              currency={currency}
+            />
 
             {session.counted && (
               <div className="space-y-1.5">
