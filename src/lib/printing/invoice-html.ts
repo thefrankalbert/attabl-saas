@@ -1,7 +1,13 @@
 import type { Order, Tenant } from '@/types/admin.types';
-import { formatAmount, getCurrencySymbol } from '@/lib/utils/currency';
+import { getCurrencySymbol } from '@/lib/utils/currency';
 import { formatAmountMinor } from '@/lib/utils/money';
-import { renderDocumentShell, renderBrandHeader, escapeHtml } from './document-shell';
+import { lineUnitMinor } from '@/lib/utils/order-line-display';
+import {
+  renderDocumentShell,
+  renderBrandHeader,
+  escapeHtml,
+  paidOptionLabel,
+} from './document-shell';
 import { ouvrirEtImprimer } from './ouvrir-et-imprimer';
 
 const SERVICE_LABELS: Record<string, string> = {
@@ -55,7 +61,7 @@ const INVOICE_CSS = `
  * Facture A4 app-generee (distincte des factures d'abonnement Stripe).
  * Une facture par commande, imprimable ou exportable en PDF via le navigateur.
  */
-function generateInvoiceHTML(order: Order, tenant: Tenant, timeZone?: string): string {
+export function generateInvoiceHTML(order: Order, tenant: Tenant, timeZone?: string): string {
   const currency = tenant.currency || 'XAF';
   const currencySymbol = getCurrencySymbol(currency);
   const items = order.items || [];
@@ -72,11 +78,11 @@ function generateInvoiceHTML(order: Order, tenant: Tenant, timeZone?: string): s
   // --- Items table (item.price is price_at_order, integer MINOR units) ---
   const rowsHTML = items
     .map((item) => {
-      const lineTotal = item.price * item.quantity;
+      const unitPrice = lineUnitMinor(item, currency);
       const modifiers =
         item.modifiers && Array.isArray(item.modifiers) && item.modifiers.length > 0
           ? `<div style="font-size:11px;color:var(--muted);margin-top:2px;">${item.modifiers
-              .map((m) => `${escapeHtml(m.name)} (${formatAmount(m.price, currency)})`)
+              .map((m) => paidOptionLabel(m, currency))
               .join(', ')}</div>`
           : '';
       const note = item.customer_notes
@@ -85,8 +91,8 @@ function generateInvoiceHTML(order: Order, tenant: Tenant, timeZone?: string): s
       return `<tr>
         <td><strong style="color:var(--ink);font-weight:600;">${escapeHtml(item.name)}</strong>${modifiers}${note}</td>
         <td class="num">${item.quantity}</td>
-        <td class="num">${formatAmountMinor(item.price, currency)}</td>
-        <td class="num">${formatAmountMinor(lineTotal, currency)}</td>
+        <td class="num">${formatAmountMinor(unitPrice, currency)}</td>
+        <td class="num">${formatAmountMinor(unitPrice * item.quantity, currency)}</td>
       </tr>`;
     })
     .join('');

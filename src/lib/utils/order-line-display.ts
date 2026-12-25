@@ -9,6 +9,8 @@
  * de 12 600 (audit d'equipe du 2026-11-27, convive C15).
  */
 
+import { minorOrderAmounts } from '@/services/order/minor-order-amounts';
+
 export interface TrackedLineModifier {
   id?: string;
   name: string;
@@ -35,6 +37,16 @@ export function parseLineModifiers(raw: unknown): TrackedLineModifier[] {
 /** Prix d'UNE unite de la ligne, supplements compris (unites majeures). */
 export function lineUnitTotal(unitPrice: number, modifiers: TrackedLineModifier[]): number {
   return modifiers.reduce((sum, m) => sum + m.price, unitPrice);
+}
+
+/** Prix d'UNE unite, supplements compris (unites mineures) : calcul de la commande elle-meme. */
+export function lineUnitMinor(
+  item: { price: number; modifiers?: unknown },
+  currency: string | null | undefined,
+): number {
+  const modifiers = parseLineModifiers(item.modifiers);
+  const line = { quantity: 1, price_at_order: item.price, modifiers };
+  return minorOrderAmounts([line], {}, currency ?? 'XAF').subtotal;
 }
 
 /** Lignes de detail a afficher sous le nom du plat: note puis supplements. */

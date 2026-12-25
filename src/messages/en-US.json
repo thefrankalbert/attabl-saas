@@ -363,6 +363,7 @@
     "vat": "VAT",
     "serviceCharge": "Service",
     "discountLabel": "Discount",
+    "optionIncluded": "incl. {name}: {amount} each",
     "totalLabel": "Total",
     "statusButtonPending": "Pending",
     "statusButtonPreparing": "Preparing",

@@ -363,6 +363,7 @@
     "vat": "TVA",
     "serviceCharge": "Service",
     "discountLabel": "Réduction",
+    "optionIncluded": "dont {name} : {amount} l'unité",
     "totalLabel": "Total",
     "statusButtonPending": "En attente",
     "statusButtonPreparing": "En préparation",

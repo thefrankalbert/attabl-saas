@@ -1,5 +1,6 @@
 'use client';
 
+import { parseLineModifiers } from '@/lib/utils/order-line-display';
 import { useQuery } from '@tanstack/react-query';
 import { createClient } from '@/lib/supabase/client';
 import type { Order, ItemStatus, Course } from '@/types/admin.types';
@@ -28,7 +29,7 @@ export function useOrders(
       let query = supabase
         .from('orders')
         .select(
-          '*, order_items(id, quantity, price_at_order, item_name, menu_item_id, customer_notes, item_status, course), server:admin_users!orders_server_id_fkey(id, full_name)',
+          '*, order_items(id, quantity, price_at_order, item_name, menu_item_id, customer_notes, item_status, course, modifiers), server:admin_users!orders_server_id_fkey(id, full_name)',
         )
         .eq('tenant_id', tenantId)
         .order('created_at', { ascending: false })
@@ -59,6 +60,7 @@ export function useOrders(
           customer_notes: oi.customer_notes as string | undefined,
           item_status: oi.item_status as ItemStatus | undefined,
           course: oi.course as Course | undefined,
+          modifiers: parseLineModifiers(oi.modifiers),
         })),
       }));
     },
