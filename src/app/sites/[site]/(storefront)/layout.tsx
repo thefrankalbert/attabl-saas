@@ -161,7 +161,7 @@ export default async function StorefrontLayout({
                     ...storefrontBrandStyle(tenant?.primary_color),
                   }}
                 >
-                  <StorefrontOfflineIndicator />
+                  <StorefrontOfflineIndicator slug={site} />
                   <OrderingPausedNotice />
                   {tenantId && <AnnouncementBanner tenantId={tenantId} />}
                   <AppMain>{children}</AppMain>

@@ -36,15 +36,20 @@ export function sumLedgerNet(rows: LedgerRow[]): number {
 }
 
 /**
- * Average ticket = net received / number of distinct orders that received a
- * payment in the rows (minor units, rounded). A table that pays in two
- * tenders is one ticket, not two.
+ * Average ticket = net received / number of orders whose net over the rows is
+ * positive (minor units, rounded). A table that pays in two tenders is one
+ * ticket; an order refunded in full, or settled at 0, is none. Same rule as the
+ * reporting RPCs (migration 20261230090000).
  */
 export function averageLedgerTicket(rows: Array<LedgerRow & { order_id?: string | null }>): number {
-  const paidOrders = new Set(
-    rows.filter((r) => r.status !== 'refunded' && r.order_id).map((r) => r.order_id),
-  );
-  return paidOrders.size > 0 ? Math.round(sumLedgerNet(rows) / paidOrders.size) : 0;
+  const netByOrder = new Map<string, number>();
+  for (const row of rows) {
+    if (row.order_id) {
+      netByOrder.set(row.order_id, (netByOrder.get(row.order_id) ?? 0) + ledgerValue(row));
+    }
+  }
+  const tickets = [...netByOrder.values()].filter((net) => net > 0).length;
+  return tickets > 0 ? Math.round(sumLedgerNet(rows) / tickets) : 0;
 }
 
 /**

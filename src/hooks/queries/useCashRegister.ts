@@ -24,6 +24,8 @@ export function useMyCash(tenantId: string, enabled: boolean) {
   return useQuery<CashierView>({
     queryKey: cashKeys.mine(tenantId),
     enabled,
+    // Un autre appareil a pu cloturer puis rouvrir : relu a chaque ouverture.
+    staleTime: 0,
     queryFn: async () => {
       const res = await actionGetMyCash(tenantId);
       if (!res.success) throw new Error(res.error);
@@ -37,6 +39,8 @@ export function useCashPreview(tenantId: string, sessionId: string | null, enabl
   return useQuery<CashPreview>({
     queryKey: cashKeys.preview(tenantId, sessionId ?? 'none'),
     enabled: enabled && !!sessionId,
+    // Une vente change l'attendu sans invalider ce cache : relu a chaque ouverture.
+    staleTime: 0,
     queryFn: async () => {
       const res = await actionPreviewCash(tenantId, sessionId as string);
       if (!res.success) throw new Error(res.error);
@@ -50,6 +54,7 @@ export function useCashHistory(tenantId: string, enabled: boolean) {
   return useQuery<CashSessionRow[]>({
     queryKey: cashKeys.history(tenantId),
     enabled,
+    staleTime: 0,
     queryFn: async () => {
       const res = await actionListCashSessions(tenantId);
       if (!res.success) throw new Error(res.error);

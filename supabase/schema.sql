@@ -606,6 +606,26 @@ $$;
 ALTER FUNCTION "private"."egal_temps_constant"("a" "bytea", "b" "bytea") OWNER TO "postgres";
 
 --
+-- Name: especes_hors_service("uuid", timestamp with time zone); Type: FUNCTION; Schema: private; Owner: postgres
+--
+
+CREATE FUNCTION "private"."especes_hors_service"("p_tenant" "uuid", "p_ouverte" timestamp with time zone) RETURNS TABLE("montant" bigint, "depuis" timestamp with time zone)
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  SELECT private.especes_nettes(p_tenant, v.opened_at, greatest(p_ouverte, v.counted_at))
+           - (v.expected_amount - v.opening_float),
+         v.counted_at
+    FROM public.cash_sessions v
+   WHERE v.tenant_id = p_tenant AND v.status = 'closed' AND v.opened_at < p_ouverte
+   ORDER BY v.opened_at DESC
+   LIMIT 1;
+$$;
+
+
+ALTER FUNCTION "private"."especes_hors_service"("p_tenant" "uuid", "p_ouverte" timestamp with time zone) OWNER TO "postgres";
+
+--
 -- Name: especes_nettes("uuid", timestamp with time zone, timestamp with time zone); Type: FUNCTION; Schema: private; Owner: postgres
 --
 
@@ -619,7 +639,7 @@ CREATE FUNCTION "private"."especes_nettes"("p_tenant" "uuid", "p_depuis" timesta
    WHERE p.tenant_id = p_tenant
      AND p.method = 'cash'
      AND p.created_at >= p_depuis
-     AND (p_jusqu IS NULL OR p.created_at < p_jusqu);
+     AND p.created_at < coalesce(p_jusqu, 'infinity'::timestamptz);
 $$;
 
 
@@ -1063,6 +1083,30 @@ $$;
 
 
 ALTER FUNCTION "private"."mes_tables_servies"() OWNER TO "postgres";
+
+--
+-- Name: montant_ligne(integer, bigint, "jsonb", "text"); Type: FUNCTION; Schema: private; Owner: postgres
+--
+
+CREATE FUNCTION "private"."montant_ligne"("p_quantite" integer, "p_prix" bigint, "p_options" "jsonb", "p_devise" "text") RETURNS bigint
+    LANGUAGE "sql" IMMUTABLE PARALLEL SAFE
+    SET "search_path" TO ''
+    AS $$
+  -- Meme formule que create_order_with_items : quantite x (prix + options).
+  -- Prix de la ligne en unites mineures, prix des options en unites majeures.
+  -- Une option sans prix numerique vaut 0. Commande sans devise (avant le
+  -- 2026-08-09) : enregistree sans decimale, donc facteur 1.
+  SELECT p_quantite * (p_prix + CASE
+    WHEN p_options IS NULL OR jsonb_typeof(p_options) <> 'array' OR p_options = '[]'::jsonb THEN 0
+    ELSE (SELECT round(coalesce(sum(CASE WHEN jsonb_typeof(m -> 'price') = 'number'
+                                         THEN (m ->> 'price')::numeric ELSE 0 END), 0)
+                       * CASE WHEN p_devise IN ('EUR', 'USD') THEN 100 ELSE 1 END)::bigint
+            FROM jsonb_array_elements(p_options) m)
+  END);
+$$;
+
+
+ALTER FUNCTION "private"."montant_ligne"("p_quantite" integer, "p_prix" bigint, "p_options" "jsonb", "p_devise" "text") OWNER TO "postgres";
 
 --
 -- Name: montants_visibles("uuid"); Type: FUNCTION; Schema: private; Owner: postgres
@@ -2000,14 +2044,19 @@ CREATE FUNCTION "public"."apercu_caisse"("p_session" "uuid") RETURNS "jsonb"
 DECLARE
   v_s public.cash_sessions%ROWTYPE;
   v_attendu bigint;
+  v_hors bigint;
+  v_hors_depuis timestamptz;
 BEGIN
   SELECT * INTO v_s FROM public.cash_sessions s WHERE s.id = p_session;
   IF NOT FOUND OR NOT public.has_tenant_write_permission(v_s.tenant_id, 'cash.close') THEN
     RAISE EXCEPTION 'Apercu reserve au gerant' USING ERRCODE = '42501';
   END IF;
+  SELECT h.montant, h.depuis INTO v_hors, v_hors_depuis
+    FROM private.especes_hors_service(v_s.tenant_id, v_s.opened_at) h;
   IF v_s.status = 'closed' THEN
     RETURN jsonb_build_object('attendu', v_s.expected_amount, 'compte', v_s.counted_amount,
-                              'ecart', v_s.variance, 'especes_apres_comptage', 0);
+                              'ecart', v_s.variance, 'especes_apres_comptage', 0,
+                              'hors_service', coalesce(v_hors, 0), 'hors_service_depuis', v_hors_depuis);
   END IF;
   v_attendu := v_s.opening_float
                + private.especes_nettes(v_s.tenant_id, v_s.opened_at, coalesce(v_s.counted_at, now()));
@@ -2017,7 +2066,9 @@ BEGIN
     'ecart', CASE WHEN v_s.counted_amount IS NOT NULL THEN v_s.counted_amount - v_attendu END,
     'especes_apres_comptage',
       CASE WHEN v_s.counted_at IS NULL THEN 0
-           ELSE private.especes_nettes(v_s.tenant_id, v_s.counted_at, NULL) END);
+           ELSE private.especes_nettes(v_s.tenant_id, v_s.counted_at, NULL) END,
+    'hors_service', coalesce(v_hors, 0),
+    'hors_service_depuis', v_hors_depuis);
 END;
 $$;
 
@@ -4934,7 +4985,7 @@ BEGIN
   RETURN QUERY
   SELECT
     c.name::TEXT AS category,
-    SUM(oi.quantity * oi.price_at_order)::NUMERIC AS revenue
+    SUM(private.montant_ligne(oi.quantity, oi.price_at_order, oi.modifiers, o.display_currency))::NUMERIC AS revenue
   FROM order_items oi
   JOIN orders o ON o.id = oi.order_id
   JOIN menu_items mi ON mi.id = oi.menu_item_id
@@ -5024,12 +5075,15 @@ BEGIN
   SELECT t.timezone, t.service_day_start_hour INTO v_tz, v_heure
     FROM public.tenants t WHERE t.id = p_tenant_id;
   RETURN QUERY
-  SELECT private.jour_de_service(v_tz, v_heure, p.created_at) AS day,
-    COALESCE(SUM(CASE WHEN p.status = 'refunded' THEN -p.amount ELSE p.amount END), 0)::NUMERIC AS revenue,
-    COUNT(DISTINCT p.order_id) FILTER (WHERE p.status = 'completed')::BIGINT AS order_count
-  FROM payments p
-  WHERE p.tenant_id = p_tenant_id AND p.created_at >= p_start_date AND p.created_at <= p_end_date
-  GROUP BY 1 ORDER BY 1 ASC;
+  SELECT n.jour, COALESCE(SUM(n.net), 0)::NUMERIC, COUNT(*) FILTER (WHERE n.net > 0)::BIGINT
+  FROM (
+    SELECT private.jour_de_service(v_tz, v_heure, p.created_at) AS jour,
+      SUM(CASE WHEN p.status = 'refunded' THEN -p.amount ELSE p.amount END) AS net
+    FROM payments p
+    WHERE p.tenant_id = p_tenant_id AND p.created_at >= p_start_date AND p.created_at <= p_end_date
+    GROUP BY 1, p.order_id
+  ) n
+  GROUP BY n.jour ORDER BY n.jour ASC;
 END;
 $$;
 
@@ -5061,11 +5115,12 @@ BEGIN
            oi.menu_item_id AS plat,
            oi.item_name,
            oi.quantity,
-           (oi.quantity * oi.price_at_order)::numeric AS brut,
+           m.montant::numeric AS brut,
            COALESCE(o.discount_amount, 0)::numeric AS remise,
-           SUM(oi.quantity * oi.price_at_order) OVER (PARTITION BY oi.order_id)::numeric AS total_lignes
+           SUM(m.montant) OVER (PARTITION BY oi.order_id)::numeric AS total_lignes
       FROM order_items oi
       JOIN orders o ON o.id = oi.order_id
+     CROSS JOIN LATERAL (SELECT private.montant_ligne(oi.quantity, oi.price_at_order, oi.modifiers, o.display_currency) AS montant) m
      WHERE o.tenant_id = p_tenant_id
        AND o.created_at >= p_start_date
        AND o.created_at <= p_end_date
@@ -5337,11 +5392,16 @@ DECLARE
 BEGIN
   PERFORM public.assert_tenant_member(p_tenant_id);
 
-  SELECT COALESCE(SUM(CASE WHEN p.status = 'refunded' THEN -p.amount ELSE p.amount END), 0),
-         COUNT(DISTINCT p.order_id) FILTER (WHERE p.status = 'completed')
+  -- Une commande compte si son net sur la periode est positif : une note
+  -- entierement remboursee, ou reglee a 0, n'est pas un ticket (constat D10).
+  SELECT COALESCE(SUM(n.net), 0), COUNT(*) FILTER (WHERE n.net > 0)
     INTO v_revenue, v_orders
-  FROM payments p
-  WHERE p.tenant_id = p_tenant_id AND p.created_at >= p_start_date AND p.created_at <= p_end_date;
+  FROM (
+    SELECT SUM(CASE WHEN p.status = 'refunded' THEN -p.amount ELSE p.amount END) AS net
+    FROM payments p
+    WHERE p.tenant_id = p_tenant_id AND p.created_at >= p_start_date AND p.created_at <= p_end_date
+    GROUP BY p.order_id
+  ) n;
 
   -- Pourboires ENCAISSES sur la periode: commandes reglees (ou reglees puis
   -- remboursees en partie, statut 'partial') dont l'encaissement tombe dans la
@@ -5623,18 +5683,22 @@ CREATE FUNCTION "public"."get_server_performance_brut"("p_tenant_id" "uuid", "p_
 BEGIN
   PERFORM public.assert_tenant_member(p_tenant_id);
   RETURN QUERY
-  WITH encaisse AS (
+  WITH par_commande AS (
     SELECT
       o.server_id AS sid,
-      COUNT(DISTINCT o.id) FILTER (WHERE p.status = 'completed')::BIGINT AS nb,
-      SUM(CASE WHEN p.status = 'refunded' THEN -p.amount ELSE p.amount END)::NUMERIC AS ca
+      SUM(CASE WHEN p.status = 'refunded' THEN -p.amount ELSE p.amount END) AS net
     FROM payments p
     JOIN orders o ON o.id = p.order_id AND o.tenant_id = p.tenant_id
     WHERE p.tenant_id = p_tenant_id
       AND p.created_at >= p_start_date
       AND p.created_at <= p_end_date
       AND o.server_id IS NOT NULL
-    GROUP BY o.server_id
+    GROUP BY o.server_id, o.id
+  ),
+  encaisse AS (
+    SELECT c.sid, COUNT(*) FILTER (WHERE c.net > 0)::BIGINT AS nb, SUM(c.net)::NUMERIC AS ca
+    FROM par_commande c
+    GROUP BY c.sid
   ),
   pourboires AS (
     -- Meme regle que get_order_summary.total_tips.
@@ -5957,7 +6021,7 @@ BEGIN
   RETURN QUERY
   SELECT oi.menu_item_id AS item_id, MAX(oi.item_name)::TEXT AS item_name,
     SUM(oi.quantity)::BIGINT AS quantity_sold,
-    SUM(oi.quantity * oi.price_at_order)::NUMERIC AS revenue
+    SUM(private.montant_ligne(oi.quantity, oi.price_at_order, oi.modifiers, o.display_currency))::NUMERIC AS revenue
   FROM order_items oi JOIN orders o ON o.id = oi.order_id
   WHERE o.tenant_id = p_tenant_id AND o.created_at >= p_start_date AND o.created_at <= p_end_date
     AND o.status != 'cancelled' AND o.payment_status IN ('paid', 'partial')
@@ -5995,12 +6059,18 @@ BEGIN
        AND p.created_at >= p_start_date
        AND p.created_at <= p_end_date
   ),
-  par_espace AS (
+  par_commande AS (
     SELECT r.espace,
-           SUM(CASE WHEN r.status = 'refunded' THEN -r.amount ELSE r.amount END)::bigint AS ca,
-           (COUNT(DISTINCT r.order_id) FILTER (WHERE r.status = 'completed'))::bigint AS nb
+           SUM(CASE WHEN r.status = 'refunded' THEN -r.amount ELSE r.amount END) AS net
       FROM registre r
-     GROUP BY r.espace
+     GROUP BY r.espace, r.order_id
+  ),
+  par_espace AS (
+    SELECT c.espace,
+           SUM(c.net)::bigint AS ca,
+           (COUNT(*) FILTER (WHERE c.net > 0))::bigint AS nb
+      FROM par_commande c
+     GROUP BY c.espace
   ),
   lignes AS (
     SELECT v.id AS l_id, v.name::text AS l_nom, COALESCE(a.ca, 0)::bigint AS l_ca, COALESCE(a.nb, 0)::bigint AS l_nb
@@ -6050,7 +6120,7 @@ BEGIN
            oi.menu_item_id AS plat,
            MAX(oi.item_name)::text AS nom,
            SUM(oi.quantity)::bigint AS qte,
-           SUM(oi.quantity * oi.price_at_order)::bigint AS ca
+           SUM(private.montant_ligne(oi.quantity, oi.price_at_order, oi.modifiers, o.display_currency))::bigint AS ca
       FROM order_items oi
       JOIN orders o ON o.id = oi.order_id
       -- Commandes anterieures a la migration (venue_id vide): zone de leur table.
@@ -9996,7 +10066,7 @@ ALTER FUNCTION "public"."save_stock_count_lines"("p_tenant_id" "uuid", "p_count_
 -- Name: sessions_caisse("uuid", integer); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
-CREATE FUNCTION "public"."sessions_caisse"("p_tenant" "uuid", "p_limite" integer DEFAULT 30) RETURNS TABLE("id" "uuid", "status" "text", "opened_at" timestamp with time zone, "opened_by_nom" "text", "opening_float" bigint, "counted_at" timestamp with time zone, "counted_by_nom" "text", "counted_amount" bigint, "closed_at" timestamp with time zone, "closed_by_nom" "text", "expected_amount" bigint, "variance" bigint, "close_note" "text")
+CREATE FUNCTION "public"."sessions_caisse"("p_tenant" "uuid", "p_limite" integer DEFAULT 30) RETURNS TABLE("id" "uuid", "status" "text", "opened_at" timestamp with time zone, "opened_by_nom" "text", "opening_float" bigint, "counted_at" timestamp with time zone, "counted_by_nom" "text", "counted_amount" bigint, "closed_at" timestamp with time zone, "closed_by_nom" "text", "expected_amount" bigint, "variance" bigint, "close_note" "text", "hors_service" bigint, "hors_service_depuis" timestamp with time zone)
     LANGUAGE "plpgsql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
@@ -10007,11 +10077,15 @@ BEGIN
   RETURN QUERY
   SELECT s.id, s.status, s.opened_at, private.nom_membre(s.opened_by), s.opening_float,
          s.counted_at, private.nom_membre(s.counted_by), s.counted_amount,
-         s.closed_at, private.nom_membre(s.closed_by), s.expected_amount, s.variance, s.close_note
-    FROM public.cash_sessions s
-   WHERE s.tenant_id = p_tenant
-   ORDER BY s.opened_at DESC
-   LIMIT least(greatest(coalesce(p_limite, 30), 1), 100);
+         s.closed_at, private.nom_membre(s.closed_by), s.expected_amount, s.variance, s.close_note,
+         coalesce(h.montant, 0), h.depuis
+    FROM (SELECT c.*
+            FROM public.cash_sessions c
+           WHERE c.tenant_id = p_tenant
+           ORDER BY c.opened_at DESC
+           LIMIT least(greatest(coalesce(p_limite, 30), 1), 100)) s
+    LEFT JOIN LATERAL private.especes_hors_service(s.tenant_id, s.opened_at) h ON true
+   ORDER BY s.opened_at DESC;
 END;
 $$;
 
@@ -18901,6 +18975,13 @@ REVOKE ALL ON FUNCTION "private"."egal_temps_constant"("a" "bytea", "b" "bytea")
 
 
 --
+-- Name: FUNCTION "especes_hors_service"("p_tenant" "uuid", "p_ouverte" timestamp with time zone); Type: ACL; Schema: private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "private"."especes_hors_service"("p_tenant" "uuid", "p_ouverte" timestamp with time zone) FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION "especes_nettes"("p_tenant" "uuid", "p_depuis" timestamp with time zone, "p_jusqu" timestamp with time zone); Type: ACL; Schema: private; Owner: postgres
 --
 
@@ -19018,6 +19099,14 @@ GRANT ALL ON FUNCTION "private"."mes_lignes_membre"() TO "service_role";
 REVOKE ALL ON FUNCTION "private"."mes_tables_servies"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "private"."mes_tables_servies"() TO "authenticated";
 GRANT ALL ON FUNCTION "private"."mes_tables_servies"() TO "service_role";
+
+
+--
+-- Name: FUNCTION "montant_ligne"("p_quantite" integer, "p_prix" bigint, "p_options" "jsonb", "p_devise" "text"); Type: ACL; Schema: private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "private"."montant_ligne"("p_quantite" integer, "p_prix" bigint, "p_options" "jsonb", "p_devise" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "private"."montant_ligne"("p_quantite" integer, "p_prix" bigint, "p_options" "jsonb", "p_devise" "text") TO "service_role";
 
 
 --

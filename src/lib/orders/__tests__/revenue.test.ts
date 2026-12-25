@@ -30,4 +30,22 @@ describe('revenue (payments ledger)', () => {
     expect(averageLedgerTicket(rows)).toBe(3000);
     expect(averageLedgerTicket([])).toBe(0);
   });
+
+  // Same figures as the pgTAP test of migration 20261230090000: 11 000 / 3.
+  it('leaves fully refunded and zero orders out of the average', () => {
+    const rows = [
+      { order_id: 'paid', amount: 7500, status: 'completed' },
+      { order_id: 'refunded', amount: 5000, status: 'completed' },
+      { order_id: 'refunded', amount: 5000, status: 'refunded' },
+      { order_id: 'zero', amount: 0, status: 'completed' },
+      { order_id: 'deposit', amount: 1500, status: 'completed' },
+      { order_id: 'partly', amount: 3000, status: 'completed' },
+      { order_id: 'partly', amount: 1000, status: 'refunded' },
+    ];
+    expect(averageLedgerTicket(rows)).toBe(3667);
+  });
+
+  it('refund of another day alone: no ticket, no division by zero', () => {
+    expect(averageLedgerTicket([{ order_id: 'a', amount: 2000, status: 'refunded' }])).toBe(0);
+  });
 });

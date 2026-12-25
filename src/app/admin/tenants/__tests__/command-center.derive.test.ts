@@ -118,6 +118,9 @@ describe('buildOverview', () => {
         pay('2026-06-15T09:00:00Z', 3000, { order_id: 'x' }),
         pay('2026-06-15T09:30:00Z', 1000, { order_id: 'x' }),
         pay('2026-06-15T09:30:00Z', 2000, { order_id: 'y' }),
+        // Remboursee en entier : ni montant, ni ticket (2 000 si elle comptait).
+        pay('2026-06-15T09:30:00Z', 5000, { order_id: 'z' }),
+        pay('2026-06-15T10:00:00Z', 5000, { order_id: 'z', status: 'refunded' }),
       ],
       NOW,
     );
