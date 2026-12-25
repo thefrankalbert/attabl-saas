@@ -180,11 +180,11 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
   }
 
   // Verify the user is an admin for the tenant(s) of these orders.
-  // Pull the financial fields too: paid orders may not be hard-deleted (they are
-  // the financial record), and any deletion is snapshotted into the audit log.
+  // Pull the payment status too: paid orders may not be hard-deleted (they are
+  // the financial record).
   const { data: orders, error: fetchError } = await supabase
     .from('orders')
-    .select('id, tenant_id, order_number, status, payment_status, total, tip_amount, paid_at')
+    .select('id, tenant_id, payment_status')
     .in('id', orderIds);
 
   if (fetchError) {
@@ -216,17 +216,8 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
   // la RLS ne leve aucune erreur).
   // `resolveAdminPermission` ne retient que les membres VIVANTS (actifs, non
   // retires) du restaurant, ou un super-administrateur de la plateforme.
-  // Postes de l'auteur par restaurant, pour le journal : ecrit par service_role,
-  // le declencheur d'auteur ne remplit plus user_role (C1).
-  const postesByTenant = new Map<string, string>();
   for (const tid of tenantIds) {
-    const { allowed, postes } = await resolveAdminPermission(
-      supabase,
-      user.id,
-      tid,
-      'orders.cancel',
-    );
-    if (postes) postesByTenant.set(tid, postes.join('+'));
+    const { allowed } = await resolveAdminPermission(supabase, user.id, tid, 'orders.cancel');
     if (!allowed) {
       const t = await getTranslations('orders');
       return { error: t('deleteNeedsCancelFull') };
@@ -286,15 +277,15 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
   }
 
   // Un DELETE refuse par la RLS ne leve aucune erreur: on relit ce qui reste
-  // pour ne journaliser que les commandes vraiment supprimees.
+  // pour annoncer le nombre de commandes vraiment supprimees.
   let deletedOrders = orders;
   if (deletedCount !== foundIds.length) {
     const { data: remaining, error: remainingError } = await supabase
       .from('orders')
       .select('id')
       .in('id', foundIds);
-    // Sans relecture fiable, on ne sait pas lesquelles sont parties: rien de
-    // journalise d'incertain, et une reponse honnete (troisieme contre-audit).
+    // Sans relecture fiable, on ne sait pas lesquelles sont parties: la reponse
+    // le dit (troisieme contre-audit).
     if (remainingError) {
       logger.error('Orders deletion incomplete and re-read failed', remainingError, {
         requested: foundIds.length,
@@ -315,35 +306,9 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
     orderIds: deletedOrders.map((o) => o.id),
   });
 
-  // Fire-and-forget audit log for each tenant. Snapshot the financial fields of
-  // each deleted order so the record is reconstructable (audit C7) - the row is
-  // gone but its totals survive in the audit trail.
-  for (const tid of tenantIds) {
-    const ordersForTenant = deletedOrders.filter((o) => o.tenant_id === tid);
-    if (ordersForTenant.length === 0) continue;
-    const audit = createAuditService(createAdminClient(), {
-      tenantId: tid,
-      userId: user.id,
-      userEmail: user.email ?? undefined,
-      userRole: postesByTenant.get(tid),
-    });
-    audit.log({
-      action: 'delete',
-      entityType: 'order',
-      oldData: {
-        orderIds: ordersForTenant.map((o) => o.id),
-        orders: ordersForTenant.map((o) => ({
-          id: o.id,
-          order_number: o.order_number,
-          status: o.status,
-          payment_status: o.payment_status,
-          total: o.total,
-          tip_amount: o.tip_amount,
-          paid_at: o.paid_at,
-        })),
-      },
-    });
-  }
+  // Le journal d'audit est ecrit par la base, dans la meme transaction que la
+  // suppression (declencheur trg_journal_commandes_supprimees). Ne pas l'ecrire
+  // aussi ici : la ligne serait en double.
 
   if (deletedOrders.length !== foundIds.length) {
     return {
