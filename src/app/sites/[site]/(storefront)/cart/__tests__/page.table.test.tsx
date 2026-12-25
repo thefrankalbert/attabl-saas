@@ -10,6 +10,9 @@ import CartPage from '../page';
 // QR entry writes with, or a key drift silently sends the order without table.
 
 const submitOrder = vi.fn();
+const push = vi.hoisted(() => vi.fn());
+const replace = vi.hoisted(() => vi.fn());
+const path = vi.hoisted(() => ({ value: '/sites/resto/cart' }));
 const tenantCtx = vi.hoisted(() => ({ orderingPaused: false }));
 const cartState = vi.hoisted(() => ({ empty: false }));
 
@@ -17,7 +20,8 @@ vi.mock('@/lib/offline/submit-order', () => ({
   submitOrder: (...args: unknown[]) => submitOrder(...args),
 }));
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
+  useRouter: () => ({ push, replace, back: vi.fn() }),
+  usePathname: () => path.value,
 }));
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string, values?: Record<string, string>) =>
@@ -145,6 +149,54 @@ describe('cart - table attached to the order', () => {
     await waitFor(() => expect(submitOrder).toHaveBeenCalledTimes(1));
     const [{ body }] = submitOrder.mock.calls[0] as [{ body: { tableNumber?: string } }];
     expect(body.tableNumber).toBeUndefined();
+  });
+
+  // Reseau coupe: aucune page ne peut se charger, le panier montre l'attente
+  // lui-meme puis bascule quand la preuve d'arrivee est ecrite.
+  it('commande mise en file: attente affichee sans naviguer, puis bascule a l arrivee', async () => {
+    submitOrder.mockImplementation(async () => {
+      cartState.empty = true; // clearCart
+      return { status: 'queued' };
+    });
+    window.history.replaceState({ __appDepth: 2 }, '');
+    const replaceState = vi.spyOn(window.history, 'replaceState');
+    render(<CartPage />);
+    fireEvent.click(screen.getByText('confirmOrder'));
+    await screen.findByText('orderQueuedTitle');
+    expect(screen.queryByText('emptyCart')).toBeNull();
+    expect(push).not.toHaveBeenCalled();
+    const [{ clientRequestId }] = submitOrder.mock.calls[0] as [{ clientRequestId: string }];
+    expect(replaceState.mock.calls.at(-1)?.[2]).toContain(
+      `/order-confirmed?queued=1&ref=${clientRequestId}`,
+    );
+    // Le bouton retour garde sa profondeur.
+    expect(replaceState.mock.calls.at(-1)?.[0]).toEqual({ __appDepth: 2 });
+    window.history.replaceState(null, '', '/');
+
+    localStorage.setItem(
+      'attabl_queued_outcomes',
+      JSON.stringify([{ ref: clientRequestId, orderId: 'o9' }]),
+    );
+    await waitFor(() => expect(replace).toHaveBeenCalled(), { timeout: 3000 });
+    expect(replace.mock.calls[0][0]).toContain('/order-confirmed?orderId=o9');
+  });
+
+  it('retour arriere sur l attente: l ecran revient, puis l onglet Panier rouvre le panier', async () => {
+    cartState.empty = true;
+    path.value = '/sites/resto/order-confirmed';
+    window.history.replaceState(null, '', '/sites/resto/order-confirmed?queued=1&ref=r7&check=1');
+    try {
+      const { rerender } = render(<CartPage />);
+      expect(screen.getByText('orderCheckingTitle')).toBeInTheDocument();
+      expect(screen.queryByText('emptyCart')).toBeNull();
+      path.value = '/sites/resto/cart';
+      rerender(<CartPage />);
+      expect(await screen.findByText('emptyCart')).toBeInTheDocument();
+      expect(screen.queryByText('orderCheckingTitle')).toBeNull();
+    } finally {
+      path.value = '/sites/resto/cart';
+      window.history.replaceState(null, '', '/');
+    }
   });
 
   // Fin d'essai (decision produit du 2026-11-09): la carte reste visible, la

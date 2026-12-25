@@ -8,20 +8,23 @@ import { Button } from '@/components/ui/button';
 interface OrderDetailAmountsProps {
   /** Montants non rendus par la base (commande de plus de 24 heures). */
   amountsHidden: boolean;
-  /** Sous-total et total, deja mis en forme dans la devise affichee. */
+  /** Montants deja mis en forme dans la devise affichee. */
   subtotal: string;
+  /** Service, taxe, remise, pourboire : seulement ceux de cette commande. */
+  lines: { label: string; value: string }[];
   total: string;
   downloadingReceipt: boolean;
   onDownloadReceipt: () => void;
 }
 
 /**
- * Bloc "montants" de la fiche d'une commande du convive : sous-total, total et
- * recu. Quand la base ne rend plus les montants, une phrase, jamais un "0".
+ * Bloc "montants" de la fiche d'une commande du convive : sous-total, detail,
+ * total et recu. Quand la base ne rend plus les montants, une phrase, jamais un "0".
  */
 export function OrderDetailAmounts({
   amountsHidden,
   subtotal,
+  lines,
   total,
   downloadingReceipt,
   onDownloadReceipt,
@@ -44,6 +47,14 @@ export function OrderDetailAmounts({
                 {subtotal}
               </span>
             </div>
+            {lines.map(({ label, value }) => (
+              <div key={label} className="flex items-center justify-between py-[5px]">
+                <span className="text-[13px] text-[var(--color-ink-muted)]">{label}</span>
+                <span className="whitespace-nowrap tabular-nums text-[13px] font-medium text-[var(--color-ink-2)]">
+                  {value}
+                </span>
+              </div>
+            ))}
             <div className="mt-1 border-t border-[var(--color-divider)] pt-3">
               <div className="flex items-center justify-between">
                 <span className="text-[14px] font-semibold tracking-[-0.2px] text-[var(--color-ink)]">

@@ -153,6 +153,10 @@ export async function replayOrderEntry(
     if (body.success !== true) {
       return { kind: 'retry', reason: 'not_confirmed', countsAsAttempt: false };
     }
+    if (entry.endpoint === GUEST_ORDER_ENDPOINT && typeof body.orderId === 'string') {
+      const awaitingValidation = body.awaitingValidation === true || undefined;
+      return { kind: 'success', arrived: { orderId: body.orderId, awaitingValidation } };
+    }
     if (entry.endpoint !== POS_ORDER_ENDPOINT) return { kind: 'success' };
     return { kind: 'success', notice: saleNotice(body) };
   }
@@ -180,5 +184,14 @@ export async function replayOrderEntry(
     return { kind: 'retry', reason: `http_${response.status}`, countsAsAttempt: !later };
   }
   const errBody = await readJson(response);
-  return { kind: 'permanent', reason: errBody.error ?? `http_${response.status}` };
+  const reason = errBody.error ?? `http_${response.status}`;
+  // Convive : nommer ce qui ne passe plus (l'article retire), pas seulement le dire.
+  const named =
+    entry.endpoint === GUEST_ORDER_ENDPOINT && errBody.error && Array.isArray(errBody.details)
+      ? errBody.details
+          .filter((detail) => typeof detail === 'string')
+          .slice(0, 3)
+          .join(', ')
+      : '';
+  return { kind: 'permanent', reason: named ? `${reason} : ${named}` : reason };
 }

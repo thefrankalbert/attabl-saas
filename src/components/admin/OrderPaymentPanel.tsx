@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/use-toast';
+import { useOfferReceipt } from '@/hooks/useOfferReceipt';
 import { formatCurrencyMinor, toMinorUnits, fromMinorUnits } from '@/lib/utils/money';
 import {
   ALL_PAYMENT_METHOD_IDS,
@@ -102,6 +103,7 @@ function PaymentPanel({
   // Libelles des moyens de paiement: meme source que les reglages du restaurant.
   const tMethod = useTranslations('admin.settings.paymentMethod');
   const { toast } = useToast();
+  const offerReceipt = useOfferReceipt();
   // Memes regles que le serveur (lot 3) : encaisser = `orders.pay` (borne :
   // mobile money seulement, filtre par usePaymentMethodChoices) ; l'ardoise =
   // `orders.pay` entier ; rembourser = "Rembourser" (borne : avec le code d'un
@@ -294,13 +296,13 @@ function PaymentPanel({
     return false;
   };
 
-  /** Un geste d'argent : verifier, envoyer, puis relire la base quoi qu'il arrive. */
+  /** Un geste d'argent : envoyer, puis relire la base. Vrai s'il a abouti. */
   const submit = async (
     key: { current: string | null },
     clear: () => void,
     title: { done: string; failed: string },
     send: (requestId: string) => Promise<{ error?: string }>,
-  ) => {
+  ): Promise<boolean> => {
     // F5: la cle est frappee UNE FOIS par geste et conservee tant que la base
     // n'a pas dit ce qu'il est devenu. Un double-tap ou une tablette relancee
     // rejoue la MEME cle, et l'index unique refuse le second mouvement.
@@ -315,7 +317,7 @@ function PaymentPanel({
     if (error) {
       const now = await reread(key, clear);
       if (!now?.booked) toast({ title: title.failed, description: error, variant: 'destructive' });
-      return;
+      return false;
     }
     // Geste abouti: la prochaine saisie est un NOUVEAU mouvement de caisse.
     key.current = null;
@@ -323,6 +325,7 @@ function PaymentPanel({
     toast({ title: title.done });
     await load();
     onUpdate();
+    return true;
   };
 
   const clearTender = () => {
@@ -344,7 +347,7 @@ function PaymentPanel({
     setLoading(true);
     try {
       if (!(await stillCurrent(tenderKeyRef, clearTender))) return;
-      await submit(
+      const recorded = await submit(
         tenderKeyRef,
         clearTender,
         { done: t('tenderRecorded'), failed: t('paymentError') },
@@ -359,6 +362,7 @@ function PaymentPanel({
             cashTenderedMinor,
           ),
       );
+      if (recorded) void offerReceipt(tenantId, orderId);
     } finally {
       setLoading(false);
     }

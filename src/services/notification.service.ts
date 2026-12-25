@@ -8,6 +8,14 @@
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createPushService } from '@/services/push.service';
 import { sendStockAlertEmail } from '@/services/email.service';
+import { loadPosteOverrides } from '@/lib/auth/member-rights';
+import {
+  getEffectiveLevels,
+  getFailClosedLevels,
+  toPermissionMap,
+  toPostes,
+} from '@/lib/permissions';
+import { POSTE_CODES } from '@/types/permission.types';
 import { logger } from '@/lib/logger';
 
 interface StockAlertRow {
@@ -18,40 +26,57 @@ interface StockAlertRow {
   min_stock_alert: number;
 }
 
+type AlertType = 'low_stock' | 'out_of_stock';
+
+/** Seuils franchis par un produit : une rupture est aussi un stock bas. */
+const crossedLevels = (i: StockAlertRow): AlertType[] =>
+  i.current_stock <= 0
+    ? ['low_stock', 'out_of_stock']
+    : i.current_stock <= i.min_stock_alert
+      ? ['low_stock']
+      : [];
+
 /**
- * E-mails des membres du restaurant. Une erreur de lecture est journalisee et
- * vaut "aucun destinataire": elle ne doit pas faire taire les autres canaux (B57).
- *
- * B58: seulement les membres ACTIFS et non supprimes (un membre banni ou retire
- * recevait encore les ruptures de stock), en une seule lecture.
+ * Adresses de ceux qui gerent le stock : la meme regle que l'ecran et le serveur
+ * (`inventory.edit` en entier : proprietaire, gerant et tout poste ou personne a
+ * qui le restaurant l'a donne). Membres actifs et non supprimes seulement (B58).
+ * Une erreur de lecture est journalisee et vaut "aucun destinataire".
  */
-async function fetchAdminEmails(
+async function fetchStockManagerEmails(
   supabase: ReturnType<typeof createAdminClient>,
   tenantId: string,
 ): Promise<string[]> {
-  const { data: emailData, error: emailError } = await supabase
+  const { data: members, error } = await supabase
     .from('admin_users')
-    .select('email')
+    .select('email, postes, permission_overrides')
     .eq('tenant_id', tenantId)
     .eq('is_active', true)
     .is('deleted_at', null)
     .not('email', 'is', null);
 
-  if (emailError) {
-    logger.error('checkAndNotifyLowStock: failed to fetch admin emails', {
-      tenantId,
-      error: emailError,
-    });
+  if (error) {
+    logger.error('stock digest: failed to fetch members', { tenantId, error });
     return [];
   }
 
-  return [...new Set((emailData || []).map((u) => u.email).filter(Boolean) as string[])];
+  const { overrides, failed } = await loadPosteOverrides(supabase, tenantId, POSTE_CODES);
+  const emails = (members ?? []).flatMap((row) => {
+    const member = {
+      postes: toPostes(row.postes),
+      permission_overrides: toPermissionMap(row.permission_overrides),
+    };
+    const levels = failed ? getFailClosedLevels(member) : getEffectiveLevels(member, overrides);
+    return row.email && levels['inventory.edit'] === 'full' ? [row.email] : [];
+  });
+  return [...new Set(emails)];
 }
 
 /**
- * Check for low/out-of-stock ingredients and send email notifications.
- * Rate-limited: max 1 alert per ingredient per hour. In-app and push alerts go
- * out even when the email cannot (B57).
+ * Previent dans l'application (et par push) au moment ou un produit PASSE sous
+ * son seuil, puis en rupture. Une seule fois : la ligne de
+ * `stock_alert_notifications` reste ouverte tant que le produit n'est pas
+ * remonte, et sa remontee la referme. L'e-mail part a part, en un resume par jour
+ * (sendDailyStockDigests).
  */
 export async function checkAndNotifyLowStock(
   tenantId: string,
@@ -67,7 +92,7 @@ export async function checkAndNotifyLowStock(
     .select('id, name, unit, current_stock, min_stock_alert')
     .eq('tenant_id', tenantId)
     .eq('is_active', true);
-  const { data: ingredients, error: ingError } = await (ingredientId
+  const { data, error: ingError } = await (ingredientId
     ? activeIngredients.eq('id', ingredientId)
     : activeIngredients);
 
@@ -78,89 +103,99 @@ export async function checkAndNotifyLowStock(
     });
     return;
   }
-  if (!ingredients || ingredients.length === 0) return;
+  const ingredients = (data ?? []) as StockAlertRow[];
+  if (ingredients.length === 0) return;
 
-  // Filter to only genuinely low/out items
-  const alertItems = (ingredients as StockAlertRow[]).filter(
-    (ing) => ing.current_stock <= 0 || ing.current_stock <= ing.min_stock_alert,
-  );
-
-  if (alertItems.length === 0) return;
-
-  // 2. Rate-limit check: exclude ingredients already notified within the last hour
-  const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-  const ingredientIds = alertItems.map((i) => i.id);
-
-  const { data: recentAlerts, error: recentError } = await supabase
+  // 2. Alertes ouvertes. Une ligne sans destinataire = un seuil franchi ; une
+  // ligne avec destinataires = un resume par e-mail deja parti.
+  const openAlerts = supabase
     .from('stock_alert_notifications')
-    .select('ingredient_id')
+    .select('id, ingredient_id, alert_type')
     .eq('tenant_id', tenantId)
-    .in('ingredient_id', ingredientIds)
-    .gte('sent_at', oneHourAgo);
+    .eq('sent_to', '{}');
+  const { data: open, error: openError } = await (ingredientId
+    ? openAlerts.eq('ingredient_id', ingredientId)
+    : openAlerts);
 
-  // Fail-safe: if the rate-limit state is unknown, skip this run rather than
-  // risk re-sending the same alert emails.
-  if (recentError) {
-    logger.error('checkAndNotifyLowStock: failed to fetch recent alerts', {
+  // Fail-safe: if the open alerts are unknown, skip this run rather than
+  // risk repeating the same alerts.
+  if (openError) {
+    logger.error('checkAndNotifyLowStock: failed to fetch open alerts', {
       tenantId,
-      error: recentError,
+      error: openError,
     });
     return;
   }
 
-  const alreadyNotified = new Set((recentAlerts || []).map((a) => a.ingredient_id));
-  const itemsToNotify = alertItems.filter((i) => !alreadyNotified.has(i.id));
+  const levels = new Map(ingredients.map((i) => [i.id, crossedLevels(i)]));
 
-  if (itemsToNotify.length === 0) return;
+  // 3. Produit remonte : l'alerte se referme, le prochain passage previendra.
+  const recovered = (open ?? []).filter((a) => {
+    const crossed = levels.get(a.ingredient_id);
+    return crossed && !crossed.includes(a.alert_type as AlertType);
+  });
+  if (recovered.length > 0) {
+    const { error } = await supabase
+      .from('stock_alert_notifications')
+      .delete()
+      .eq('tenant_id', tenantId)
+      .in(
+        'id',
+        recovered.map((a) => a.id),
+      );
+    if (error) {
+      logger.error('checkAndNotifyLowStock: failed to close alerts', { tenantId, error });
+    }
+  }
 
-  // 3. Fetch admin emails for this tenant.
-  // B57: l'e-mail n'est qu'UN des canaux. Sans destinataire (ou si la lecture
-  // echoue), la notification dans l'application et le push partent quand meme.
-  const emails = await fetchAdminEmails(supabase, tenantId);
+  const alreadyOpen = new Set((open ?? []).map((a) => `${a.ingredient_id}|${a.alert_type}`));
+  const newAlerts = ingredients.flatMap((i) =>
+    crossedLevels(i)
+      .filter((type) => !alreadyOpen.has(`${i.id}|${type}`))
+      .map((type) => ({
+        tenant_id: tenantId,
+        ingredient_id: i.id,
+        alert_type: type,
+        sent_to: [] as string[],
+      })),
+  );
+  if (newAlerts.length === 0) return;
+  const toNotify = new Set(newAlerts.map((a) => a.ingredient_id));
+  const itemsToNotify = ingredients.filter((i) => toNotify.has(i.id));
 
-  // 4. Fetch tenant info for email
   const { data: tenant, error: tenantError } = await supabase
     .from('tenants')
-    .select('name, slug')
+    .select('slug')
     .eq('id', tenantId)
     .single();
 
-  if (tenantError) {
+  if (tenantError || !tenant) {
     logger.error('checkAndNotifyLowStock: failed to fetch tenant', {
       tenantId,
       error: tenantError,
     });
     return;
   }
-  if (!tenant) return;
 
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://attabl.com';
-  const dashboardUrl = `${appUrl}/sites/${tenant.slug}/admin/inventory`;
+  // 4. Ouvrir les alertes AVANT de prevenir : l'envoi du push prend du temps, et
+  // une seconde vente pendant ce temps previendrait une deuxieme fois.
+  const { error: openInsertError } = await supabase
+    .from('stock_alert_notifications')
+    .insert(newAlerts);
+  if (openInsertError) {
+    logger.error('checkAndNotifyLowStock: failed to open alerts', {
+      tenantId,
+      error: openInsertError,
+    });
+  }
 
-  // 5. Send email
-  const emailItems = itemsToNotify.map((i) => ({
-    name: i.name,
-    unit: i.unit,
-    current_stock: i.current_stock,
-    min_stock_alert: i.min_stock_alert,
-    is_out: i.current_stock <= 0,
-  }));
-
-  const sent =
-    emails.length > 0 &&
-    (await sendStockAlertEmail(emails, {
-      tenantName: tenant.name,
-      items: emailItems,
-      dashboardUrl,
-    }));
-
-  // 6. Create in-app notifications so NotificationCenter picks them up via realtime
+  // 5. Create in-app notifications so NotificationCenter picks them up via realtime
   // Batched into a single INSERT to avoid N+1 round-trips
   const notifRows = itemsToNotify.map((ingredient) => ({
     tenant_id: tenantId,
     user_id: null,
     type: 'stock_alert',
-    title: `Alerte stock: ${ingredient.name}`,
+    title: `${ingredient.current_stock <= 0 ? 'Rupture de stock' : 'Alerte stock'}: ${ingredient.name}`,
     body: `Stock bas: ${ingredient.current_stock} ${ingredient.unit} restant(s)`,
     // C-048 (mineur): l'alerte menait nulle part. Meme cible que l'alerte
     // "stock non deduit" (notifyDestockFailed).
@@ -176,7 +211,7 @@ export async function checkAndNotifyLowStock(
     });
   }
 
-  // 6bis. Push: reveiller les appareils.
+  // 5bis. Push: reveiller les appareils.
   //
   // C'EST LE CAS QUI COMPTE LE PLUS. Un ingredient en rupture en plein service
   // est l'urgence type: la ligne dans l'application ne se voit que si quelqu'un
@@ -186,7 +221,7 @@ export async function checkAndNotifyLowStock(
     const premier = itemsToNotify[0];
     const titre =
       itemsToNotify.length === 1
-        ? `Stock bas : ${premier.name}`
+        ? `${premier.current_stock <= 0 ? 'Rupture de stock' : 'Stock bas'} : ${premier.name}`
         : `Stock bas : ${itemsToNotify.length} articles`;
     const corps =
       itemsToNotify.length === 1
@@ -200,8 +235,7 @@ export async function checkAndNotifyLowStock(
       titre,
       corps,
       // Un tag par alerte: deux notifications de meme tag se remplacent, et
-      // sans `renotify` la seconde ne fait aucun bruit. La verification est
-      // limitee a une fois par heure et par ingredient, mais deux ingredients
+      // sans `renotify` la seconde ne fait aucun bruit. Deux ingredients
       // differents ne doivent pas s'effacer l'un l'autre.
       tag: `stock-${Date.now()}`,
       url: '/inventory',
@@ -211,28 +245,107 @@ export async function checkAndNotifyLowStock(
     // Une alerte de stock ne doit pas tomber parce qu'un push a echoue.
     logger.error('checkAndNotifyLowStock: envoi push impossible', { tenantId, erreurPush });
   }
+}
 
-  // 7. Record notifications for rate-limiting
-  const notificationRows = itemsToNotify.map((i) => ({
-    tenant_id: tenantId,
-    ingredient_id: i.id,
-    alert_type: i.current_stock <= 0 ? 'out_of_stock' : 'low_stock',
-    // B57: limite posee meme sans e-mail (l'alerte est partie dans l'application
-    // et par push); `sent_to` dit a qui l'e-mail est reellement parti.
-    sent_to: sent ? emails : [],
-  }));
+const HOUR_MS = 60 * 60 * 1000;
 
-  // If this insert fails, the rate-limit record is missing and the next check
-  // would re-send the same emails - surface it instead of swallowing it.
-  const { error: rateLimitInsertError } = await supabase
+/** Resume d'un restaurant. Rend vrai si l'e-mail est parti. */
+async function sendStockDigest(
+  supabase: ReturnType<typeof createAdminClient>,
+  tenantId: string,
+  lastCrossing: string,
+  now: Date,
+): Promise<boolean> {
+  const { data: lastDigest, error: digestError } = await supabase
     .from('stock_alert_notifications')
-    .insert(notificationRows);
-  if (rateLimitInsertError) {
-    logger.error('checkAndNotifyLowStock: failed to record sent alerts', {
-      tenantId,
-      error: rateLimitInsertError,
-    });
+    .select('sent_at')
+    .eq('tenant_id', tenantId)
+    .neq('sent_to', '{}')
+    .order('sent_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (digestError) throw digestError;
+  if (lastDigest) {
+    const last = Date.parse(lastDigest.sent_at);
+    // Deja envoye aujourd'hui (tache relancee), ou rien de nouveau depuis.
+    if (now.getTime() - last < 20 * HOUR_MS || Date.parse(lastCrossing) <= last) return false;
   }
+
+  const [ingredients, tenant] = await Promise.all([
+    supabase
+      .from('ingredients')
+      .select('id, name, unit, current_stock, min_stock_alert')
+      .eq('tenant_id', tenantId)
+      .eq('is_active', true),
+    supabase.from('tenants').select('name, slug, is_active').eq('id', tenantId).single(),
+  ]);
+  if (ingredients.error) throw ingredients.error;
+  if (tenant.error) throw tenant.error;
+  const items = (ingredients.data as StockAlertRow[]).filter((i) => crossedLevels(i).length > 0);
+  if (items.length === 0 || tenant.data.is_active === false) return false;
+
+  const emails = await fetchStockManagerEmails(supabase, tenantId);
+  if (emails.length === 0) return false;
+
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://attabl.com';
+  const sent = await sendStockAlertEmail(emails, {
+    tenantName: tenant.data.name,
+    items: items.map((i) => ({
+      name: i.name,
+      unit: i.unit,
+      current_stock: i.current_stock,
+      min_stock_alert: i.min_stock_alert,
+      is_out: i.current_stock <= 0,
+    })),
+    dashboardUrl: `${appUrl}/sites/${tenant.data.slug}/admin/inventory`,
+  });
+  if (!sent) return false;
+
+  const { error } = await supabase.from('stock_alert_notifications').insert(
+    items.map((i) => ({
+      tenant_id: tenantId,
+      ingredient_id: i.id,
+      alert_type: i.current_stock <= 0 ? 'out_of_stock' : 'low_stock',
+      sent_to: emails,
+    })),
+  );
+  if (error) logger.error('stock digest: failed to record the e-mail', { tenantId, error });
+  return true;
+}
+
+/**
+ * Un e-mail par restaurant et par jour au plus (tache planifiee), et seulement
+ * si un produit a passe un seuil depuis le precedent : un stock bas qui dure ne
+ * relance personne chaque matin. Un restaurant en echec n'arrete pas les autres.
+ */
+export async function sendDailyStockDigests(now: Date): Promise<{ sent: number; failed: number }> {
+  const supabase = createAdminClient();
+  // ponytail: 1000 lignes au plus par passage (limite PostgREST), les plus
+  // recentes d'abord ; paginer si une semaine depasse 1000 seuils franchis.
+  const { data, error } = await supabase
+    .from('stock_alert_notifications')
+    .select('tenant_id, sent_at')
+    .eq('sent_to', '{}')
+    .gte('sent_at', new Date(now.getTime() - 7 * 24 * HOUR_MS).toISOString())
+    .order('sent_at', { ascending: false })
+    .limit(1000);
+  if (error) throw error;
+
+  const lastCrossings = new Map<string, string>();
+  for (const row of data ?? []) {
+    if (!lastCrossings.has(row.tenant_id)) lastCrossings.set(row.tenant_id, row.sent_at);
+  }
+
+  const result = { sent: 0, failed: 0 };
+  for (const [tenantId, lastCrossing] of lastCrossings) {
+    try {
+      if (await sendStockDigest(supabase, tenantId, lastCrossing, now)) result.sent += 1;
+    } catch (err) {
+      result.failed += 1;
+      logger.error('stock digest failed for a restaurant', err, { tenantId });
+    }
+  }
+  return result;
 }
 
 /**
