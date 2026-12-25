@@ -65,6 +65,8 @@ export function ScreenLock({
   const [userEmail, setUserEmail] = useState('');
   const [sessionExpired, setSessionExpired] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  // Operations a verifier deja annoncees sur cet ecran verrouille.
+  const [lostSeen, setLostSeen] = useState(0);
   // Jeton Turnstile transmis au serveur Auth par la route de deverrouillage.
   // Il ne sert qu'une fois: remis a zero apres chaque reponse.
   const [captchaToken, setCaptchaToken] = useState('');
@@ -116,6 +118,7 @@ export function ScreenLock({
 
       if (response.ok) {
         setPassword('');
+        setLostSeen(0);
         onUnlock();
       } else {
         const data = (await response.json().catch(() => ({}))) as {
@@ -147,13 +150,18 @@ export function ScreenLock({
   // lie a l'ancienne session : la nouvelle connexion n'est pas bloquee.
   // Comme le menu du compte : pas de deconnexion tant que des commandes hors
   // ligne attendent d'etre envoyees (elles seraient perdues).
+  // Seule la liste des operations a verifier retient : elle reste sur l'appareil,
+  // et elle est cachee par le verrou. Le premier appui le dit, le second sort.
   const handleSignOut = async () => {
     setSigningOut(true);
     setError('');
     try {
-      const { blocked } = await prepareLogoutInBrowser({ force: false });
-      if (blocked) {
-        setError(t('signOutBlocked'));
+      const { blocked, pending, lost } = await prepareLogoutInBrowser({ force: false });
+      if (blocked && pending === 0 && lost <= lostSeen) {
+        await prepareLogoutInBrowser({ force: true });
+      } else if (blocked) {
+        setLostSeen(pending === 0 ? lost : 0);
+        setError(pending > 0 ? t('signOutBlocked') : t('signOutListLeft', { count: lost }));
         setSigningOut(false);
         return;
       }

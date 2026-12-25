@@ -10,6 +10,11 @@ import * as Sentry from '@sentry/nextjs';
 
 import { SENTRY_DATA_COLLECTION, scrubBreadcrumb, scrubEventUrls } from '@/lib/sentry-scrub';
 
+// zod essaie `new Function` au premier schema pour savoir s'il peut compiler. Notre
+// CSP le refuse, a raison, et chaque essai partait en alerte (SAAS-42). Reglage lu
+// par zod lui-meme ; l'importer pour appeler config() pese 5 Ko de plus par page.
+(globalThis as { __zod_globalConfig?: object }).__zod_globalConfig = { jitless: true };
+
 const dsn = process.env.NEXT_PUBLIC_SENTRY_DSN?.trim();
 
 Sentry.init({
@@ -22,16 +27,13 @@ Sentry.init({
   // longer land in the production view.
   environment: process.env.NEXT_PUBLIC_VERCEL_ENV || 'local',
 
-  // Performance Monitoring
-  // Capture 10% of transactions in production
-  tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.1 : 1.0,
+  // No performance tracing in the browser (2026-12-25): 24 KB on every page. Its
+  // code is removed at build time, see `bundleSizeOptimizations` in next.config.mjs.
 
   // Sentry v11 collecte par defaut identite, cookies, corps et requetes SQL:
   // on garde le comportement restrictif de la v10 (voir sentry-scrub.ts).
   dataCollection: SENTRY_DATA_COLLECTION,
-  // v11 envoie les spans en flux par defaut et ignore alors
-  // beforeSendTransaction : le nettoyage des jetons d'adresse ne tournait plus.
-  // 'static' garde les transactions et leur filtre, comme en v10.
+  // Meme reglage que le serveur (voir sentry.server.config.ts).
   traceLifecycle: 'static',
   // v11 attache par defaut une pile synthetique a captureMessage : tous les
   // messages du logger etaient regroupes sous le titre "sendToSentry".
@@ -62,14 +64,8 @@ Sentry.init({
     if (event.request?.data) {
       event.request.data = '[Filtered]';
     }
-    return scrubEventUrls(event);
-  },
-
-  // Les transactions portent aussi l'adresse de la page et celle des appels.
-  beforeSendTransaction(event) {
+    // La page de l'erreur : le SDK la tirait des mesures de vitesse, retirees.
+    event.transaction ??= globalThis.location?.pathname;
     return scrubEventUrls(event);
   },
 });
-
-// Traces client-side navigations (required by @sentry/nextjs with the App Router).
-export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;

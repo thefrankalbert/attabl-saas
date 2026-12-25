@@ -21,8 +21,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { logger } from '@/lib/logger';
 import type { OutboxEntry } from '@/lib/offline/outbox';
-import { ALL_PAYMENT_METHOD_IDS, type PaymentMethodId } from '@/lib/payments/methods';
+import { getOrderOutbox } from '@/lib/offline/outbox-idb';
+import { OUTBOX_CHANGED_EVENT } from '@/lib/offline/submit-order';
+import { canResend } from '@/lib/offline/resend-sale';
+import { formatCurrencyMinor } from '@/lib/utils/money';
+import { ResendSaleButton } from '@/components/admin/ResendSaleButton';
+import { usePaymentMethodLabel } from '@/hooks/usePaymentMethodLabel';
+import { useSaleNoticeText } from '@/hooks/useSaleNoticeText';
 
 /** Corps mis en file par la caisse (vente) ou l'ecran de paiement. */
 interface QueuedBody {
@@ -39,9 +46,6 @@ interface QueuedBody {
   reference?: string;
 }
 
-const isKnown = (method: string): method is PaymentMethodId =>
-  (ALL_PAYMENT_METHOD_IDS as string[]).includes(method);
-
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -57,7 +61,8 @@ interface Props {
 export function RejectedOrdersDialog({ open, onOpenChange, entries, onDone }: Props) {
   const t = useTranslations('common.rejectedOrders');
   const tc = useTranslations('common');
-  const tm = useTranslations('admin.settings.paymentMethod');
+  const methodLabel = usePaymentMethodLabel();
+  const noticeText = useSaleNoticeText();
   const locale = useLocale();
   const timeZone = useTimeZone();
   const time = new Intl.DateTimeFormat(locale, {
@@ -73,6 +78,22 @@ export function RejectedOrdersDialog({ open, onOpenChange, entries, onDone }: Pr
     return body.items || body.type === 'pay' ? [{ entry, body }] : [];
   });
   const updates = entries.length - sales.length;
+
+  // Annonce avant d'effacer. Une vente deja envoyee ne se perd pas : hors du total.
+  // Un paiement seul ou une ancienne vente n'a pas de somme lisible : "au moins".
+  const unsent = sales.filter(({ entry }) => !entry.notice);
+  const total = unsent.reduce((sum, { entry }) => sum + (entry.detail?.amountMinor ?? 0), 0);
+  const partialTotal = unsent.some(({ entry }) => entry.detail?.amountMinor === undefined);
+
+  // Vente deja envoyee : la retirer n'efface aucune vente, pas de confirmation.
+  const markSeen = async (id: string) => {
+    try {
+      await getOrderOutbox()?.clearRejected([id]);
+    } catch (err) {
+      logger.error('Read sale notice could not leave the list', { err });
+    }
+    window.dispatchEvent(new Event(OUTBOX_CHANGED_EVENT));
+  };
 
   const describe = ({ entry, body }: { entry: OutboxEntry; body: QueuedBody }) => {
     const place = body.table_number
@@ -94,10 +115,12 @@ export function RejectedOrdersDialog({ open, onOpenChange, entries, onDone }: Pr
         entry.detail?.tip && t('tip', { amount: entry.detail.tip }),
       ].filter(Boolean),
       // Deja encaissee ou pas : sinon le client pourrait payer deux fois.
-      paid: method
-        ? [isKnown(method) ? tm(`${method}.label`) : method, reference].filter(Boolean).join(' - ')
-        : t('unpaid'),
-      reason: entry.lastError === 'expired' ? t('expired') : t('refused'),
+      paid: method ? [methodLabel(method), reference].filter(Boolean).join(' - ') : t('unpaid'),
+      reason: entry.notice
+        ? [t('resendDone'), entry.notice.orderNumber].filter(Boolean).join(' ')
+        : entry.lastError === 'expired'
+          ? t('expired')
+          : t('refused'),
     };
   };
 
@@ -126,6 +149,31 @@ export function RejectedOrdersDialog({ open, onOpenChange, entries, onDone }: Pr
                 <p className="text-app-text-secondary">
                   {time.format(entry.createdAt)} - {reason}
                 </p>
+                {entry.notice && (
+                  <>
+                    <p className="break-words font-medium text-status-error">
+                      {noticeText(entry.notice, entry)}
+                    </p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-[44px]"
+                      aria-label={t('seenLabel', { title })}
+                      onClick={() => void markSeen(entry.id)}
+                    >
+                      {t('seen')}
+                    </Button>
+                  </>
+                )}
+                {canResend(entry) ? (
+                  <ResendSaleButton entry={entry} title={title} />
+                ) : (
+                  !entry.notice && (
+                    <p className="text-app-text-secondary">
+                      {t(body.items ? 'manualSale' : 'manualPayment')}
+                    </p>
+                  )
+                )}
               </li>
             );
           })}
@@ -146,6 +194,17 @@ export function RejectedOrdersDialog({ open, onOpenChange, entries, onDone }: Pr
                 <AlertDialogTitle>{t('confirmTitle')}</AlertDialogTitle>
                 <AlertDialogDescription>
                   {t('confirmDescription', { count: entries.length })}
+                  {total > 0 && (
+                    <span className="mt-2 block font-medium">
+                      {t(partialTotal ? 'confirmTotalAtLeast' : 'confirmTotal', {
+                        amount: formatCurrencyMinor(
+                          total,
+                          unsent.find(({ entry }) => entry.detail?.currency)?.entry.detail
+                            ?.currency,
+                        ),
+                      })}
+                    </span>
+                  )}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

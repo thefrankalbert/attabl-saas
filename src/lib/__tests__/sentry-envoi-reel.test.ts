@@ -64,7 +64,7 @@ const CONFIGURATIONS = {
 describe('envoi reel vers Sentry', () => {
   it.each(Object.entries(CONFIGURATIONS))(
     '%s : aucune donnee secrete',
-    async (_nom, charger) => {
+    async (nom, charger) => {
       await charger();
       const Sentry = await import('@sentry/nextjs');
       const adresse = `https://attabl.com/auth/confirm-email-change?token=${JETON}&x=1`;
@@ -124,8 +124,11 @@ describe('envoi reel vers Sentry', () => {
       await vi.waitFor(
         () => {
           const recu = recus.join('\n');
-          expect(recu).toContain('"type":"transaction"');
-          expect(recu).toContain('http.request.header.referer');
+          // Le navigateur n'envoie que ses erreurs (next.config.mjs, excludeTracing).
+          if (nom !== 'navigateur') {
+            expect(recu).toContain('"type":"transaction"');
+            expect(recu).toContain('http.request.header.referer');
+          }
           expect(recu).toContain('journal https://attabl.com/auth/confirm-email-change');
           expect(recu).toContain('echec https://attabl.com/auth/confirm-email-change');
           expect(recu).toContain('token=[Filtered]&x=1');
@@ -134,6 +137,7 @@ describe('envoi reel vers Sentry', () => {
       );
       await Sentry.close(1000);
       const tout = recus.join('\n');
+      if (nom === 'navigateur') expect(tout).not.toContain('"type":"transaction"');
 
       const partis = Object.entries(INTERDITS)
         .filter(([, valeur]) => tout.includes(valeur) || tout.includes(encodeURIComponent(valeur)))

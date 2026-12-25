@@ -11,6 +11,7 @@ import {
   type OutboxStore,
   type ReplayOutcome,
 } from '../outbox';
+import { replayOrderEntry } from '../outbox-replay';
 
 /** In-memory OutboxStore for testing the pure queue logic. */
 function memoryStore(seed: OutboxEntry[] = []): OutboxStore {
@@ -729,5 +730,42 @@ describe('OFF-09 reservation de rejeu', () => {
 
     expect(result.succeeded).toBe(1);
     expect(await ob.count()).toBe(0);
+  });
+});
+
+describe('vente envoyee en arriere-plan', () => {
+  const drainWith = async (body: object) => {
+    const store = journalingStore([{ ...entry('v1'), endpoint: '/api/orders/pos' }]);
+    const outbox = createOutbox(store);
+    const reply = (async () => new Response(JSON.stringify(body), { status: 200 })) as typeof fetch;
+    const result = await outbox.drain((e) => replayOrderEntry(e, reply), CLOCK);
+    return { result, store, left: await outbox.count() };
+  };
+
+  it('reste a encaisser : sort de la file et reste a verifier, une seule fois', async () => {
+    const { result, store, left } = await drainWith({ success: true, paid: false, due: 500 });
+    expect(left).toBe(0);
+    expect(result).toMatchObject({ succeeded: 1, permanentlyFailed: [] });
+    expect(store.rejected).toHaveLength(1);
+    expect(store.rejected[0].notice).toMatchObject({ due: 500 });
+    expect(store.rejected[0].notice?.unpaid).toBeUndefined();
+  });
+
+  it('paiement non inscrit : le dit', async () => {
+    const { store } = await drainWith({ success: true, paid: false });
+    expect(store.rejected[0].notice).toMatchObject({ unpaid: true });
+  });
+
+  it('portail wifi qui repond 200 sans rien enregistrer : la vente reste en file', async () => {
+    const { result, store, left } = await drainWith({ page: 'Bienvenue' });
+    expect(left).toBe(1);
+    expect(result.succeeded).toBe(0);
+    expect(store.rejected).toHaveLength(0);
+  });
+
+  it('temoin : tout est regle, rien a verifier', async () => {
+    const { store, left } = await drainWith({ success: true, paid: true });
+    expect(left).toBe(0);
+    expect(store.rejected).toHaveLength(0);
   });
 });

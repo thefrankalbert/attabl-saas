@@ -33,8 +33,9 @@ Sentry.init({
   // messages du logger etaient regroupes sous le titre "sendToSentry".
   attachStacktrace: false,
 
-  // SENTRY_DEBUG=1 (set on Vercel previews only) prints the SDK start-up and
-  // each send in the runtime logs: the way to check Sentry really runs there.
+  // SENTRY_DEBUG=1 (set on Vercel previews only) prints what @sentry/core and
+  // @sentry/node do in the runtime logs (the messages of @sentry/nextjs are
+  // removed at build time, see `excludeDebugStatements` in next.config.mjs).
   debug: process.env.SENTRY_DEBUG === '1',
 
   // Strip sensitive data and token URLs (token_hash, code) from events and

@@ -22,6 +22,8 @@ interface CreateOrderInput {
   payment_reference?: string;
   /** Cash handed over by the customer, integer minor units (cash only, receipt). */
   cash_tendered_minor?: number;
+  /** Received from the customer, tip included, minor units. Sent only if the sale is queued. */
+  collected_minor?: number;
   tip_amount?: number;
   notes?: string;
   coupon_code?: string;
@@ -110,6 +112,7 @@ export function useCreateOrder(tenantId: string) {
         endpoint: '/api/orders/pos',
         body: payload,
         clientRequestId: input.clientRequestId,
+        whenQueued: { collected_minor: input.collected_minor },
         detail: input.detail,
       });
 
