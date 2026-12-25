@@ -56,11 +56,12 @@ $titre
 cas "constat non accepte" 1 "$temoin
 $faille" "$bon"
 
-export DAST_TEMOIN=tls-version DAST_SANS_HTTP=1 DAST_MIN_DEMANDES=10
-cas "dns-tls: temoin trouve" 0 "$info" '{"requests":"40","errors":"0","total":"40"}'
-cas "dns-tls: temoin absent" 1 "" '{"requests":"40","errors":"0","total":"40"}'
+export DAST_TEMOIN=tls-version DAST_SANS_HTTP=1 DAST_MIN_DEMANDES=100
+cas "dns-tls: temoin trouve" 0 "$info" '{"requests":"166","errors":"0","total":"166"}'
+cas "dns-tls: quelques erreurs reseau" 0 "$info" '{"requests":"156","errors":"10","total":"166"}'
+cas "dns-tls: temoin absent" 1 "" '{"requests":"166","errors":"0","total":"166"}'
 cas "dns-tls: constat" 1 "$info
-$faille" '{"requests":"40","errors":"0","total":"40"}'
+$faille" '{"requests":"166","errors":"0","total":"166"}'
 
 zap "vraies pages" 0 '{"200":120,"404":400,"307":6}'
 zap "refus partout" 1 '{"200":60,"403":300}'

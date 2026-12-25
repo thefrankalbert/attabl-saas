@@ -28,8 +28,8 @@ read -r demandes total erreurs < <(jq -r '[.requests, .total, .errors] | @tsv' <
   echec "compteurs absents du journal"
 echo "dast: $demandes demandes sur $total prevues, $erreurs erreurs"
 [ "$demandes" -ge "$min" ] || echec "moins de $min demandes"
-# Une cible qui meurt en route est abandonnee sans compter d'erreur.
-[ $((demandes * 100)) -ge $((total * 95)) ] || echec "scan interrompu avant 95 % des demandes prevues"
+# Une cible qui meurt en route est abandonnee sans compter ni demande ni erreur.
+[ $(((demandes + erreurs) * 100)) -ge $((total * 95)) ] || echec "scan interrompu avant 95 % des demandes prevues"
 ! grep -qF "Skipped $cible from target list" "$journal" || echec "cible abandonnee en cours de scan"
 [ $((erreurs * 100)) -le $((demandes * max_erreurs)) ] || echec "plus de $max_erreurs % d'erreurs"
 

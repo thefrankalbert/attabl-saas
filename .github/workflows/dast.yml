@@ -172,7 +172,7 @@ jobs:
             -jsonl -output nuclei.jsonl -no-color > nuclei.log 2>&1
           tail -5 nuclei.log | cut -c1-400
           # Temoin: tls-version (information) sort toujours si le site repond.
-          DAST_TEMOIN=tls-version DAST_SANS_HTTP=1 DAST_MIN_DEMANDES=10 \
+          DAST_TEMOIN=tls-version DAST_SANS_HTTP=1 DAST_MIN_DEMANDES=100 \
             bash scripts/verifier-scan-dast.sh nuclei.jsonl nuclei.log attabl.com:443
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

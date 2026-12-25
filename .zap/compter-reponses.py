@@ -7,14 +7,20 @@ import json
 
 def zap_pre_shutdown(zap):
     codes = collections.Counter()
+    introuvables = []
     debut = 0
     while True:
         messages = zap.core.messages(start=debut, count=500)
         for m in messages:
             premiere_ligne = m["responseHeader"].split("\r\n", 1)[0].split(" ")
-            codes[premiere_ligne[1] if len(premiere_ligne) > 1 else "0"] += 1
+            code = premiere_ligne[1] if len(premiere_ligne) > 1 else "0"
+            codes[code] += 1
+            if code == "404":
+                introuvables.append(m["requestHeader"].split(" ", 2)[1])
         if len(messages) < 500:
             break
         debut += 500
     with open("/zap/wrk/zap-codes.json", "w") as f:
         json.dump(codes, f)
+    # Un vrai lien casse du site se voit ici, parmi les adresses devinees.
+    print("Exemples de 404:", *sorted(set(introuvables))[:40], sep="\n  ")
