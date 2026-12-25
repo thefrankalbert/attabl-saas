@@ -270,10 +270,9 @@ export async function actionAdjustStock(
       supplier_id: parsed.data.supplier_id,
       unit_cost: parsed.data.unit_cost,
     });
-    // Pas apres un ajout : prevenir d'un manque au moment ou l'on remplit est du bruit.
-    if (parsed.data.movement_type !== 'manual_add') {
-      scheduleLowStockCheck(tenantId, parsed.data.ingredient_id);
-    }
+    // Apres un ajout aussi : le produit remonte referme son alerte, sinon la
+    // prochaine baisse resterait muette. Une alerte deja ouverte ne se repete pas.
+    scheduleLowStockCheck(tenantId, parsed.data.ingredient_id);
     return { success: true };
   } catch (err) {
     if (err instanceof ServiceError) return { error: err.message };
@@ -310,6 +309,7 @@ export async function actionReceiveStock(
       notes: parsed.data.notes,
       unit_cost: parsed.data.unit_cost,
     });
+    scheduleLowStockCheck(tenantId, parsed.data.ingredient_id);
     return { success: true };
   } catch (err) {
     if (err instanceof ServiceError) return { error: err.message };

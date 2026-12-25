@@ -59,6 +59,8 @@ export interface OutboxEntry {
   detail?: OutboxDetail;
   /** Vente envoyee, mais a relire : elle ne se renvoie pas. */
   notice?: SaleNotice;
+  /** Commande convive confirmee par le serveur : preuve a lire, puis a retirer. */
+  arrived?: { orderId: string; awaitingValidation?: boolean };
 }
 
 /** Ce que le serveur a dit d'une vente ENVOYEE et que le caissier doit savoir. Unites mineures. */
@@ -132,7 +134,7 @@ export interface OutboxStore {
 export type ReplayOutcome =
   // 2xx - server accepted (or deduped); drop the entry. With a notice, the
   // cashier still has to read it: the entry moves to the list of operations to check.
-  | { kind: 'success'; notice?: SaleNotice }
+  | { kind: 'success'; notice?: SaleNotice; arrived?: OutboxEntry['arrived'] }
   | { kind: 'permanent'; reason: string } // 4xx business reject; drop + surface.
   // offline / 5xx / 429; keep for later. countsAsAttempt=false (default for a
   // pure network-unreachable failure) means "don't burn the attempt budget" -
@@ -461,8 +463,16 @@ export function createOutbox(store: OutboxStore) {
         // abort the rest of the batch (the entry just gets retried next drain).
         try {
           if (outcome.kind === 'success') {
-            if (outcome.notice && store.reject) {
-              await store.reject({ ...entry, claimedAt: undefined, notice: outcome.notice });
+            const { notice, arrived } = outcome;
+            if ((notice || arrived) && store.reject) {
+              try {
+                await store.reject({ ...entry, claimedAt: undefined, notice, arrived });
+              } catch (err) {
+                // Appareil plein: sans preuve, mais jamais rejouee puis declaree
+                // "non envoyee" alors que le serveur l'a.
+                if (!arrived) throw err;
+                await store.delete(entry.id);
+              }
             } else {
               await store.delete(entry.id);
             }

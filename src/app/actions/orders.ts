@@ -26,6 +26,7 @@ import { compOrderSchema, orderNoteSchema } from '@/lib/validations/house-accoun
 import { ALL_PAYMENT_METHOD_IDS } from '@/lib/payments/methods';
 import { MAX_TIP_AMOUNT } from '@/lib/validations/order.schema';
 import { isFeatureEntitled } from '@/lib/plans/assert-feature';
+import { scheduleLowStockCheck } from '@/lib/inventory/schedule-low-stock-check';
 import {
   assertTenantServing,
   assertTenantServingForKitchen,
@@ -493,6 +494,8 @@ export async function actionUpdateOrderStatus(
               cancelledTenantId,
               user.id,
             );
+            // Le stock rendu referme les alertes des produits remontes.
+            scheduleLowStockCheck(cancelledTenantId);
           } catch (err) {
             logger.error('Order cancel: auto-restock failed (non-blocking)', {
               err,

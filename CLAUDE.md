@@ -202,14 +202,14 @@ SEULE EXCEPTION : les fichiers Markdown (\*.md) et les documents generes (.docx,
 
 ## ZERO DETTE TECHNIQUE - REGLE ABSOLUE
 
-REGLE : aucune tache, refonte, fix, ou feature n'est consideree TERMINEE tant que 100 % des problemes identifies sont corriges. Laisser des items "non bloquants" pour plus tard = dette technique = INTERDIT.
+REGLE : aucune tache, refonte, fix, ou feature n'est consideree TERMINEE tant que chaque probleme identifie n'est pas corrige ou classe selon la phrase suivante. Avant le lancement, on corrige tout defaut qui bloque une etape du parcours, fausse l'argent ou expose des donnees. Les autres vont dans la liste "apres le lancement", avec une date. (Decision du proprietaire, 2026-12-25.)
 
 ### Definition d'une tache "terminee"
 
 Une tache est terminee si et seulement si :
 
 1. **Les 5 portes CI passent** : typecheck, lint (`--max-warnings 0`), prettier, tests, build. Un seul warning laisse la tache non terminee.
-2. **Aucun item d'audit n'est reporte** : chaque finding d'un audit (critical, high, medium, low, info) est soit corrige, soit explicitement marque "N/A" avec justification ecrite dans le PR/commit.
+2. **Aucun item d'audit n'est oublie** : chaque finding d'un audit (critical, high, medium, low, info) est corrige, ou inscrit dans la liste "apres le lancement" avec une date s'il ne bloque pas le parcours, ne fausse pas l'argent et n'expose pas de donnees, ou marque "N/A" avec justification ecrite dans le PR/commit.
 3. **Aucun fichier mort** : aucun composant, fonction, import, hook, ou asset non reference. Si quelque chose n'est plus utilise, il est SUPPRIME dans le meme commit.
 4. **Aucun placeholder** : pas de `// TODO`, `// FIXME`, `// XXX`, `throw new Error('not implemented')`, `return null` fake, ni console.log de debug. Si la feature n'est pas finie, elle n'est pas shippee.
 5. **Aucun `eslint-disable`** non justifie en commentaire (pourquoi + date + issue) - voir section ESLint ci-dessus.
@@ -244,7 +244,7 @@ Les formulations suivantes sont BANNIES comme excuses pour laisser du code dans 
 - "acceptable pour le MVP"
 - "assez bon pour l'instant"
 
-Si un probleme est identifie il est corrige maintenant, ou il est explicitement retire de la tache (scope reel, demande utilisateur ecrite, justification de regression assumee).
+Si un probleme identifie bloque une etape du parcours, fausse l'argent ou expose des donnees, il est corrige maintenant. Sinon il va dans la liste "apres le lancement", avec une date, ou il est explicitement retire de la tache (scope reel, demande utilisateur ecrite, justification de regression assumee).
 
 ### Exceptions documentees
 
