@@ -124,6 +124,7 @@ jobs:
           path: |
             nuclei.jsonl
             nuclei.log
+            /tmp/journeys-dev.log
           if-no-files-found: ignore
 
   production-dns-tls:
@@ -133,8 +134,15 @@ jobs:
     timeout-minutes: 15
     steps:
       # Sans reponse du site, Nuclei sortirait sans constat: faux vert.
-      - name: Site joignable (DNS et TLS)
-        run: curl -fsS -o /dev/null --max-time 30 https://attabl.com
+      # La copie en http ne dit rien des en-tetes que seule la production envoie.
+      - name: Site joignable, en-tetes de securite presents
+        run: |
+          curl -fsS -D entetes.txt -o /dev/null --max-time 30 --retry 3 https://attabl.com
+          manquants=0
+          for motif in '^strict-transport-security: *max-age=[1-9]' '^content-security-policy:.*frame-ancestors' '^x-frame-options: *(deny|sameorigin)'; do
+            grep -qiE "$motif" entetes.txt || { echo "en-tete absent ou faible: $motif"; manquants=1; }
+          done
+          exit "$manquants"
       - uses: projectdiscovery/nuclei-action@cc153d0541e1adf8a42bbe31c0a4fb2376147538 # v3.1.1
         with:
           args: -version
@@ -147,5 +155,8 @@ jobs:
             -jsonl -output nuclei.jsonl -no-color > nuclei.log 2>&1
           demandes="$(grep -E '^\{.*"requests"' nuclei.log | tail -1 | jq -r '.requests')"
           echo "dns-tls: ${demandes:-0} demandes"
-          [[ "$demandes" =~ ^[1-9][0-9]*$ ]] || { tail -20 nuclei.log; exit 1; }
+          erreurs="$(grep -E '^\{.*"requests"' nuclei.log | tail -1 | jq -r '.errors')"
+          echo "dns-tls: ${erreurs:-?} erreurs"
+          [[ "$demandes" =~ ^[1-9][0-9]*$ && "$erreurs" =~ ^[0-9]+$ ]] || { tail -20 nuclei.log; exit 1; }
+          [ $((erreurs * 100)) -le $((demandes * 10)) ] || { echo "dns-tls: plus de 10 % d'erreurs"; exit 1; }
           [ ! -s nuclei.jsonl ] || { jq -r '"\(.info.severity) \(.["template-id"])"' nuclei.jsonl; exit 1; }
