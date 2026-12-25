@@ -207,10 +207,10 @@ describe('stock battery, lot A (real Postgres)', () => {
       (r) => r.item_id === p.dish,
     );
     // Petit: 64 + 270 + 120 = 454. Grand + fromage: 64 + 270 + 210 + 225 = 769.
-    // Average cost (454 + 769) / 2 = 611.5. Revenue as the report counts it
-    // today: price_at_order only, 3 000 + 4 500 = 7 500, so 1 223 / 7 500 = 16.3 %.
+    // Average cost (454 + 769) / 2 = 611.5. Revenue counts the paid option:
+    // 3 000 + 4 500 + 500 = 8 000, so 1 223 / 8 000 = 15.3 %.
     expect(Number(row?.unit_cost)).toBe(611.5);
-    expect(Number(row?.food_cost_pct)).toBe(16.3);
+    expect(Number(row?.food_cost_pct)).toBe(15.3);
   });
 
   it('a supplement without a cost hides the margin only of the sales that took it', async () => {
