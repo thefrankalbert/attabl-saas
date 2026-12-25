@@ -203,7 +203,10 @@ export default function CartPage() {
         const response = await fetch('/api/orders/preview', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ items: mapCartItemsForOrderApi(items) }),
+          body: JSON.stringify({
+            items: mapCartItemsForOrderApi(items),
+            device_id: getDeviceId(),
+          }),
           signal: controller.signal,
         });
         const data = await response.json();
@@ -329,14 +332,17 @@ export default function CartPage() {
             body: JSON.stringify({ items: orderItems, device_id: getDeviceId() }),
           });
           const previewData = await previewResponse.json();
-          if (!previewResponse.ok) {
+          // 429: la salle partage l'adresse du Wi-Fi, et les apercus des autres
+          // clients peuvent avoir epuise la limite. L'apercu n'est qu'une aide:
+          // la creation revalide tout et garde ses propres limites.
+          if (!previewResponse.ok && previewResponse.status !== 429) {
             setError(serverMessage(previewData.error));
             if (previewData.details && Array.isArray(previewData.details)) {
               setPreviewErrors(previewData.details);
             }
             return;
           }
-          if (!applyPreviewResult(previewData)) {
+          if (previewResponse.ok && !applyPreviewResult(previewData)) {
             setError(t('cartStaleItems'));
             return;
           }

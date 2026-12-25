@@ -962,6 +962,10 @@
       }
     },
     "home": {
+      "meta": {
+        "title": "ATTABL : logiciel de caisse pour restaurants et hôtels",
+        "description": "Caisse, menu digital, commandes et stock pour les restaurants, hôtels et fast-foods du Burkina Faso, du Cameroun et du Tchad. 14 jours sans carte."
+      },
       "hero": {
         "title": "Votre restaurant,\nsous contrôle",
         "subtitle": "Caisse, commandes, cuisine et stock dans une seule application. La caisse continue même quand internet coupe.",
@@ -1561,7 +1565,6 @@
           "title": "Gestion de stock en restauration : le guide pratique",
           "excerpt": "Comment suivre vos stocks sur le téléphone pour éviter les ruptures et commander au bon moment chez vos fournisseurs.",
           "metaDescription": "Comment suivre vos stocks en cuisine pour éviter les ruptures et commander au bon moment. Guide pratique pour restaurants, hôtels et fast-foods en Afrique.",
-          "ogDescription": "Guide pratique pour suivre vos stocks en restauration en Afrique.",
           "ctaLead": "Prêt à essayer ATTABL ?",
           "body": {
             "b01": {
@@ -1647,7 +1650,6 @@
           "title": "Menu QR code : pourquoi chaque restaurant devrait en avoir un",
           "excerpt": "Du papier au digital : comment le menu QR change l'expérience de vos clients et allège votre quotidien.",
           "metaDescription": "Du papier au digital : comment le menu QR change l'expérience des clients et allège le quotidien des restaurants en Afrique.",
-          "ogDescription": "Comment le menu QR code change l'expérience des clients et allège le quotidien en restauration.",
           "ctaLead": "Prêt à créer votre menu QR code ?",
           "body": {
             "b01": {
@@ -1725,7 +1727,6 @@
           "title": "Caisse et mobile money : encaisser simplement en Afrique",
           "excerpt": "Espèces, carte, mobile money : ce qu'une bonne caisse doit savoir encaisser, et où en est ATTABL.",
           "metaDescription": "Cash, carte, mobile money : ce qu'un bon POS doit savoir encaisser pour les restaurants, hôtels et fast-foods d'Afrique, et où en est ATTABL.",
-          "ogDescription": "Guide pratique sur la caisse en ligne et le mobile money pour les restaurants, hôtels et fast-foods d'Afrique.",
           "ctaLead": "Prêt à moderniser votre encaissement ?",
           "body": {
             "b01": {
@@ -1803,7 +1804,6 @@
           "title": "Combien vous coûte vraiment ce plat ?",
           "excerpt": "Additionnez ce qui entre dans l'assiette, comptez ce que vous jetez, comparez au prix de vente. Une balance et une feuille suffisent.",
           "metaDescription": "Calculez ce que coûte un plat, en FCFA : ingrédients, pertes à la préparation, prix de vente. Une méthode simple pour restaurants, hôtels et fast-foods.",
-          "ogDescription": "Comment calculer le coût d'un plat en FCFA, pertes à la préparation comprises.",
           "ctaLead": "Prêt à essayer ATTABL ?",
           "body": {
             "b01": {
@@ -1975,7 +1975,6 @@
           "title": "Ouverture et fermeture : la liste à cocher",
           "excerpt": "Écrivez ce qui doit être fait, affichez la liste, et faites signer celui qui ouvre et celui qui ferme.",
           "metaDescription": "La liste à cocher du matin et du soir pour un restaurant ou un hôtel : salle, cuisine, caisse, froid, gaz, clés. Une page à afficher et à signer.",
-          "ogDescription": "La liste à cocher d'ouverture et de fermeture d'un restaurant : salle, cuisine, caisse, froid, gaz, clés.",
           "ctaLead": "Prêt à essayer ATTABL ?",
           "body": {
             "b01": {
@@ -2134,7 +2133,6 @@
           "title": "Préparer votre Ramadan trois semaines avant",
           "excerpt": "Horaires, équipe, carte de rupture du jeûne, achats : ce qu'il faut décider, et dans quel ordre.",
           "metaDescription": "Préparer son restaurant au Ramadan : horaires, équipe, carte de rupture du jeûne et achats, avec un calendrier sur trois semaines.",
-          "ogDescription": "Un calendrier sur trois semaines pour préparer son restaurant au Ramadan : horaires, équipe, carte, achats.",
           "ctaLead": "Prêt à essayer ATTABL ?",
           "body": {
             "b01": {
@@ -2236,7 +2234,6 @@
           "title": "La caisse ne tombe pas juste : où chercher",
           "excerpt": "Il manque de l'argent le soir ? Comptez d'abord, comparez ensuite, puis cherchez dans l'ordre.",
           "metaDescription": "Il manque de l'argent dans la caisse le soir ? Le calcul de l'écart et les sept endroits où chercher, pour un restaurant, un hôtel ou un fast-food.",
-          "ogDescription": "Écart de caisse en restauration : le calcul, et les sept endroits où chercher.",
           "ctaLead": "Prêt à essayer la caisse ATTABL ?",
           "body": {
             "b01": {
@@ -3559,12 +3556,12 @@
     "kpiAvgFlat": "Pas encore de tendance",
     "kpiVsYesterdayValue": "Comparé à {value} hier",
     "kpiOrdersYesterday": "{value} hier à la même heure",
-    "kpiAvgFoot": "CA du jour / commandes payées",
+    "kpiAvgFoot": "CA du jour / commandes encaissées, hors remboursées en entier",
     "revenuePeriod": "Chiffre d'affaires",
     "ordersPeriod": "Commandes",
     "kpiRevenuePeriodFoot": "Total encaissé sur la période",
     "kpiOrdersPeriodFoot": "Commandes reçues sur la période",
-    "kpiAvgPeriodFoot": "CA encaissé / commandes payées",
+    "kpiAvgPeriodFoot": "CA encaissé / commandes encaissées, hors remboursées en entier",
     "kpiAvgUp": "Hausse du ticket moyen",
     "kpiAvgDown": "Recul du ticket moyen",
     "kpiTablesActive": "Service en cours",
@@ -5106,7 +5103,7 @@
       "methodRefunded": "{amount} remboursés",
       "marginsTitle": "Marge par {item}",
       "marginsTotal": "Marge : {margin} sur {coverage} % des ventes",
-      "marginsHint": "Ventes = prix x quantité, remise de la commande déduite au prorata des {items}. Un remboursement partiel n'est pas réparti sur les {items} (on ne sait pas ce qu'il concerne) : il reste visible dans le chiffre d'affaires. Coût matière = quantités de la fiche technique x coût actuel des articles en stock. Sans fiche, ou avec un article en stock sans coût, aucune marge n'est calculée : complétez les fiches dans Fiches techniques et Inventaire.",
+      "marginsHint": "Ventes = (prix + options) x quantité, remise de la commande déduite au prorata des {items}. Un remboursement partiel n'est pas réparti sur les {items} (on ne sait pas ce qu'il concerne) : il reste visible dans le chiffre d'affaires. Coût matière = quantités de la fiche technique x coût actuel des articles en stock. Sans fiche, ou avec un article en stock sans coût, aucune marge n'est calculée : complétez les fiches dans Fiches techniques et Inventaire. Une option payante sans fiche compte pour un coût de 0 : la marge est alors trop haute.",
       "noRecipe": "Pas de fiche technique",
       "costIncomplete": "Coût incomplet",
       "colSold": "Vendus",
@@ -5126,7 +5123,7 @@
       "lossesHint": "Pertes déclarées dans l'inventaire (péremption, casse, vol...), valorisées au coût actuel des articles en stock. Un article sans coût porte le badge Coût manquant : sa valeur n'est pas comptée.",
       "noLosses": "Aucune perte déclarée sur la période.",
       "colFoodCostPct": "Coût matière en %",
-      "marginsHintMenu": "Par {item} : la quantité vendue, la part du coût matière et la marge, en pourcentage du prix de vente. Coût matière = quantités de la fiche technique x coût actuel des articles en stock. Sans fiche, ou avec un article en stock sans coût, aucun pourcentage n'est calculé."
+      "marginsHintMenu": "Par {item} : la quantité vendue, la part du coût matière et la marge, en pourcentage du prix de vente. Coût matière = quantités de la fiche technique x coût actuel des articles en stock. Sans fiche, ou avec un article en stock sans coût, aucun pourcentage n'est calculé. Une option payante sans fiche compte pour un coût de 0 : la marge est alors trop haute."
     },
     "venueReport": {
       "title": "Rapports par espace",
@@ -5226,7 +5223,7 @@
     "thisYear": "Cette année",
     "vsLastPeriod": "par rapport à la période précédente",
     "categoryBreakdown": "Répartition par catégorie",
-    "categoryBreakdownBasis": "Compté à la date de la commande. Le chiffre d'affaires compte les paiements reçus : une commande payée le lendemain explique un petit écart entre les deux.",
+    "categoryBreakdownBasis": "Prix de la carte, options comprises, à la date de la commande. Hors remises, taxes, service, pourboires et remboursements partiels : le total peut différer du chiffre d'affaires, qui compte les paiements reçus.",
     "noCategories": "Aucune donnée de catégorie disponible",
     "csvDownloaded": "CSV téléchargé",
     "exportCsvError": "L'export CSV a échoué. Réessayez.",
@@ -6484,7 +6481,7 @@
     "orderQueuedFailed": "{count, plural, one {# commande refusée. Touchez pour fermer.} other {# commandes refusées. Touchez pour fermer.}}",
     "orderExpiredCallWaiter": "Commande non confirmée, appelez un serveur.",
     "orderQueuedTitle": "Commande en attente d'envoi",
-    "orderQueuedSub": "Elle n'est pas encore arrivée en cuisine. Elle partira dès que le réseau revient. Gardez cette page ouverte : on vous préviendra si elle est refusée.",
+    "orderQueuedSub": "Elle n'est pas encore arrivée en cuisine. On la renvoie automatiquement. Gardez cette page ouverte : on vous préviendra si elle est refusée.",
     "pageTitleWelcome": "Bienvenue",
     "orderCheckingTitle": "On vérifie votre commande...",
     "orderCheckingSub": "Le réseau est lent : elle est peut-être déjà arrivée en cuisine. Gardez cette page ouverte, on la confirme dès que possible. En cas de doute, demandez au personnel.",
@@ -6722,7 +6719,9 @@
     "noPastOrders": "Aucune commande terminée pour le moment",
     "noPastOrdersHint": "Vos commandes terminées apparaîtront ici.",
     "seoDescription": "Menu de {name}{details}. Commandez en ligne.",
-    "seoDescriptionWithCategories": "Menu de {name}{details} : {categories}. Commandez en ligne."
+    "seoDescriptionWithCategories": "Menu de {name}{details} : {categories}. Commandez en ligne.",
+    "seoMenuDescription": "La carte de {name}{details}, plats et prix. Commandez en ligne.",
+    "seoMenuDescriptionWithCategories": "La carte et les prix de {name}{details} : {categories}. Commandez en ligne."
   },
   "shared": {
     "fileMustBeImage": "Le fichier doit être une image",
@@ -7918,6 +7917,9 @@
     "variance": "Écart",
     "notCountedYet": "pas encore",
     "cashAfterCount": "{amount} en espèces sont arrivés après le comptage (ventes envoyées en retard). Ils ne sont pas dans l'attendu.",
+    "cashRefundedAfterCount": "{amount} en espèces ont été rendus après le comptage. Ils ne sont pas déduits de l'attendu.",
+    "offShiftCashIn": "{amount} en espèces ont été encaissés trop tard pour la caisse comptée le {date}. Ils ne sont dans l'attendu d'aucune caisse.",
+    "offShiftCashOut": "{amount} en espèces ont été rendus trop tard pour la caisse comptée le {date}. Ils ne sont déduits de l'attendu d'aucune caisse.",
     "recountLabel": "Demander un nouveau comptage",
     "recountPlaceholder": "Pourquoi ? (ex : billets mal comptés)",
     "recountButton": "Faire recompter",

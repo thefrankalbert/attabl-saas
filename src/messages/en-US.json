@@ -962,6 +962,10 @@
       }
     },
     "home": {
+      "meta": {
+        "title": "ATTABL: point of sale software for restaurants and hotels",
+        "description": "POS, digital menu, orders and stock for restaurants, hotels and fast food outlets in Burkina Faso, Cameroon and Chad. 14 days, no card needed."
+      },
       "hero": {
         "title": "Your restaurant,\nunder control",
         "subtitle": "Register, orders, kitchen and stock in one app. The register keeps going even when the internet drops.",
@@ -1561,7 +1565,6 @@
           "title": "Stock management for restaurants: the practical guide",
           "excerpt": "How to track your stock on your phone, avoid shortages and order from your suppliers at the right time.",
           "metaDescription": "How to track your kitchen stock, avoid shortages and order at the right time. A practical guide for restaurants, hotels and fast food outlets in Africa.",
-          "ogDescription": "A practical guide to tracking restaurant stock in Africa.",
           "ctaLead": "Ready to try ATTABL?",
           "body": {
             "b01": {
@@ -1647,7 +1650,6 @@
           "title": "QR code menus: why every restaurant should have one",
           "excerpt": "From paper to digital: how a QR menu changes your guests' experience and lightens your day-to-day work.",
           "metaDescription": "From paper to digital: how a QR menu changes the guest experience and lightens the daily work of restaurants in Africa.",
-          "ogDescription": "How a QR code menu changes the guest experience and lightens daily work in restaurants.",
           "ctaLead": "Ready to create your QR code menu?",
           "body": {
             "b01": {
@@ -1725,7 +1727,6 @@
           "title": "POS and Mobile Money: taking payments without friction in Africa",
           "excerpt": "Cash, card, mobile money: what a good POS should be able to take, and where ATTABL stands.",
           "metaDescription": "Cash, card, mobile money: what a good POS should be able to take for restaurants, hotels and fast food outlets in Africa, and where ATTABL stands.",
-          "ogDescription": "A practical guide to cloud-based registers and mobile money for restaurants, hotels and fast food outlets in Africa.",
           "ctaLead": "Ready to modernize how you take payments?",
           "body": {
             "b01": {
@@ -1803,7 +1804,6 @@
           "title": "What does this dish really cost you?",
           "excerpt": "Add up what goes on the plate, count what you throw away, compare with the selling price. A scale and a sheet of paper are enough.",
           "metaDescription": "Work out what a dish costs, in FCFA: ingredients, preparation waste, selling price. A simple method for restaurants, hotels and fast-food places.",
-          "ogDescription": "How to calculate the cost of a dish in FCFA, preparation waste included.",
           "ctaLead": "Ready to try ATTABL?",
           "body": {
             "b01": {
@@ -1975,7 +1975,6 @@
           "title": "Opening and closing: the checklist",
           "excerpt": "Write down what has to be done, put the list on the wall, and have the person who opens and the person who closes sign it.",
           "metaDescription": "The morning and evening checklist for a restaurant or hotel: dining room, kitchen, till, fridges, gas, keys. One page to put up and sign.",
-          "ogDescription": "The opening and closing checklist for a restaurant: dining room, kitchen, till, fridges, gas, keys.",
           "ctaLead": "Ready to try ATTABL?",
           "body": {
             "b01": {
@@ -2134,7 +2133,6 @@
           "title": "Getting ready for Ramadan three weeks ahead",
           "excerpt": "Opening hours, team, iftar menu, purchases: what to decide, and in which order.",
           "metaDescription": "Getting your restaurant ready for Ramadan: opening hours, team, iftar menu and purchases, with a three-week calendar.",
-          "ogDescription": "A three-week calendar to get your restaurant ready for Ramadan: opening hours, team, menu, purchases.",
           "ctaLead": "Ready to try ATTABL?",
           "body": {
             "b01": {
@@ -2236,7 +2234,6 @@
           "title": "The till does not balance: where to look",
           "excerpt": "Money missing in the evening? Count first, compare afterwards, then look in order.",
           "metaDescription": "Money missing from the till in the evening? How to work out the gap and the seven places to look, for a restaurant, hotel or fast-food place.",
-          "ogDescription": "Till gaps in food service: the calculation, and the seven places to look.",
           "ctaLead": "Ready to try the ATTABL till?",
           "body": {
             "b01": {
@@ -3559,12 +3556,12 @@
     "kpiAvgFlat": "No trend yet",
     "kpiVsYesterdayValue": "vs {value} yesterday",
     "kpiOrdersYesterday": "{value} at the same time yesterday",
-    "kpiAvgFoot": "Daily revenue / paid orders",
+    "kpiAvgFoot": "Daily revenue / paid orders, full refunds excluded",
     "revenuePeriod": "Revenue",
     "ordersPeriod": "Orders",
     "kpiRevenuePeriodFoot": "Total collected over the period",
     "kpiOrdersPeriodFoot": "Orders received over the period",
-    "kpiAvgPeriodFoot": "Collected revenue / paid orders",
+    "kpiAvgPeriodFoot": "Collected revenue / paid orders, full refunds excluded",
     "kpiAvgUp": "Average ticket up",
     "kpiAvgDown": "Average ticket down",
     "kpiTablesActive": "Service in progress",
@@ -5106,7 +5103,7 @@
       "methodRefunded": "{amount} refunded",
       "marginsTitle": "Margin per {item}",
       "marginsTotal": "Margin: {margin} on {coverage}% of sales",
-      "marginsHint": "Sales = price x quantity, minus the order discount spread across its {items}. A partial refund is not spread across {items} (it does not say which ones): it stays visible in revenue. Food cost = quantities in the recipe card x current stock item cost. With no recipe card, or with a stock item that has no cost, no margin is calculated: complete the cards in Recipes and Inventory.",
+      "marginsHint": "Sales = (price + options) x quantity, minus the order discount spread across its {items}. A partial refund is not spread across {items} (it does not say which ones): it stays visible in revenue. Food cost = quantities in the recipe card x current stock item cost. With no recipe card, or with a stock item that has no cost, no margin is calculated: complete the cards in Recipes and Inventory. A paid option with no recipe card counts as zero cost, so the margin reads too high.",
       "noRecipe": "No recipe card",
       "costIncomplete": "Incomplete cost",
       "colSold": "Sold",
@@ -5126,7 +5123,7 @@
       "lossesHint": "Losses recorded in the inventory (expired, broken, stolen...), valued at current stock item cost. An item without a cost carries the Missing cost badge: its value is not counted.",
       "noLosses": "No losses recorded in this period.",
       "colFoodCostPct": "Food cost %",
-      "marginsHintMenu": "Per {item}: quantity sold, food cost share and margin, as a percentage of the selling price. Food cost = recipe quantities x current stock item cost. With no recipe, or with a stock item that has no cost, no percentage is calculated."
+      "marginsHintMenu": "Per {item}: quantity sold, food cost share and margin, as a percentage of the selling price. Food cost = recipe quantities x current stock item cost. With no recipe, or with a stock item that has no cost, no percentage is calculated. A paid option with no recipe card counts as zero cost, so the margin reads too high."
     },
     "venueReport": {
       "title": "Reports by space",
@@ -5226,7 +5223,7 @@
     "thisYear": "This year",
     "vsLastPeriod": "vs. previous period",
     "categoryBreakdown": "Category Breakdown",
-    "categoryBreakdownBasis": "Counted on the order date. Revenue counts payments received: an order paid the next day explains a small gap between the two.",
+    "categoryBreakdownBasis": "Menu prices, options included, on the order date. Discounts, taxes, service, tips and partial refunds are left out: the total can differ from revenue, which counts payments received.",
     "noCategories": "No category data available",
     "csvDownloaded": "CSV downloaded",
     "exportCsvError": "CSV export error",
@@ -6484,7 +6481,7 @@
     "orderQueuedFailed": "{count, plural, one {# order was rejected. Tap to dismiss.} other {# orders were rejected. Tap to dismiss.}}",
     "orderExpiredCallWaiter": "Order not confirmed, please call a waiter.",
     "orderQueuedTitle": "Order waiting to be sent",
-    "orderQueuedSub": "It has not reached the kitchen yet. It will be sent as soon as the network is back. Keep this page open: we will tell you if it is refused.",
+    "orderQueuedSub": "It has not reached the kitchen yet. We are sending it again automatically. Keep this page open: we will tell you if it is refused.",
     "pageTitleWelcome": "Welcome",
     "orderCheckingTitle": "Checking your order...",
     "orderCheckingSub": "The network is slow: it may already have reached the kitchen. Keep this page open and we will confirm it as soon as we can. If in doubt, ask the staff.",
@@ -6722,7 +6719,9 @@
     "noPastOrders": "No completed orders yet",
     "noPastOrdersHint": "Your completed orders will show up here.",
     "seoDescription": "{name} menu{details}. Order online.",
-    "seoDescriptionWithCategories": "{name} menu{details}: {categories}. Order online."
+    "seoDescriptionWithCategories": "{name} menu{details}: {categories}. Order online.",
+    "seoMenuDescription": "Dishes and prices at {name}{details}. Order online.",
+    "seoMenuDescriptionWithCategories": "Dishes and prices at {name}{details}: {categories}. Order online."
   },
   "shared": {
     "fileMustBeImage": "File must be an image",
@@ -7918,6 +7917,9 @@
     "variance": "Variance",
     "notCountedYet": "not yet",
     "cashAfterCount": "{amount} in cash arrived after the count (sales sent late). It is not included in the expected amount.",
+    "cashRefundedAfterCount": "{amount} in cash was refunded after the count. It is not deducted from the expected amount.",
+    "offShiftCashIn": "{amount} in cash was taken too late for the drawer counted on {date}. It is not in the expected amount of any drawer.",
+    "offShiftCashOut": "{amount} in cash was refunded too late for the drawer counted on {date}. It is not deducted from the expected amount of any drawer.",
     "recountLabel": "Ask for a recount",
     "recountPlaceholder": "Why? (e.g. notes miscounted)",
     "recountButton": "Ask for a recount",

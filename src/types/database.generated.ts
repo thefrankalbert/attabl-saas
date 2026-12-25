@@ -4520,6 +4520,8 @@ export type Database = {
           counted_at: string;
           counted_by_nom: string;
           expected_amount: number;
+          hors_service: number;
+          hors_service_depuis: string;
           id: string;
           opened_at: string;
           opened_by_nom: string;

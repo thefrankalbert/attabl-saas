@@ -7,6 +7,7 @@ import { useCashHistory } from '@/hooks/queries/useCashRegister';
 import { formatCurrencyMinor } from '@/lib/utils/money';
 import { cn } from '@/lib/utils';
 import type { CurrencyCode } from '@/types/admin.types';
+import OffShiftCashNote from './OffShiftCashNote';
 
 interface CashSessionHistoryProps {
   tenantId: string;
@@ -63,6 +64,11 @@ export default function CashSessionHistory({ tenantId, currency }: CashSessionHi
                       closed: s.closedByName ?? '-',
                     })}
                   </p>
+                  <OffShiftCashNote
+                    offShiftCash={s.offShiftCash}
+                    offShiftSince={s.offShiftSince}
+                    currency={currency}
+                  />
                   {s.closeNote && (
                     <p className="text-xs text-app-text-secondary break-words">{s.closeNote}</p>
                   )}

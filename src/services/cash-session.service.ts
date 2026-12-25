@@ -25,15 +25,25 @@ export interface CashierView {
   } | null;
 }
 
+/**
+ * Especes encaissees (ou rendues, si negatif) trop tard pour la caisse
+ * precedente : dans l'attendu d'aucune caisse. Reserve au gerant.
+ */
+export interface OffShiftCash {
+  offShiftCash: number;
+  /** Comptage de la caisse precedente ; nul pour la premiere caisse. */
+  offShiftSince: string | null;
+}
+
 /** Apercu du gerant avant cloture. */
-export interface CashPreview {
+export interface CashPreview extends OffShiftCash {
   expected: number | null;
   counted: number | null;
   variance: number | null;
   cashAfterCount: number;
 }
 
-export interface CashSessionRow {
+export interface CashSessionRow extends OffShiftCash {
   id: string;
   status: 'open' | 'counted' | 'closed';
   openedAt: string;
@@ -50,6 +60,12 @@ export interface CashSessionRow {
 }
 
 const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
+
+/** Champs absents tant que la migration 20261229090000 n'est pas appliquee : 0. */
+const offShift = (r: Record<string, unknown>): OffShiftCash => ({
+  offShiftCash: Number(r.hors_service ?? 0),
+  offShiftSince: (r.hors_service_depuis as string | null) ?? null,
+});
 
 function mapError(error: { code?: string; hint?: string; message?: string }, fallback: string) {
   switch (error.hint) {
@@ -166,6 +182,7 @@ export function createCashSessionService(supabase: SupabaseClient) {
         counted: num(raw.compte),
         variance: num(raw.ecart),
         cashAfterCount: Number(raw.especes_apres_comptage ?? 0),
+        ...offShift(raw),
       };
     },
 
@@ -218,6 +235,7 @@ export function createCashSessionService(supabase: SupabaseClient) {
         expectedAmount: num(r.expected_amount),
         variance: num(r.variance),
         closeNote: (r.close_note as string | null) ?? null,
+        ...offShift(r),
       }));
     },
   };

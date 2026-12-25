@@ -541,6 +541,13 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
         if (code === '23514' && message.includes('orders_payment_method_check')) {
           throw new ServiceError('Moyen de paiement non accepte', 'VALIDATION', error);
         }
+        if (code === '42501' && message.includes('commande a 0')) {
+          throw new ServiceError(
+            'Cette note est à 0. Demandez au gérant de la solder.',
+            'VALIDATION',
+            error,
+          );
+        }
         if (code === '23514' || code === '22023' || code === '42501') {
           throw new ServiceError("Le paiement n'a pas pu être enregistré", 'VALIDATION', error);
         }
