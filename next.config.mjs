@@ -1,6 +1,7 @@
 import { withSentryConfig } from '@sentry/nextjs/config';
 import withBundleAnalyzer from '@next/bundle-analyzer';
 import createNextIntlPlugin from 'next-intl/plugin';
+import { HTML_LIMITED_BOT_UA_RE } from 'next/dist/shared/lib/router/utils/html-bots.js';
 
 const analyze = withBundleAnalyzer({ enabled: process.env.ANALYZE === 'true' });
 
@@ -51,6 +52,11 @@ const nextConfig = {
   // No "X-Powered-By: Next.js" header: it told an attacker which framework and
   // which known flaws to try first (OWASP ZAP scan of 2026-11-20, rule 10037).
   poweredByHeader: false,
+  // 2026-12-25: Googlebot recoit les metadonnees dans <head>, comme Bing. Quand elles ne
+  // sont pas pretes au premier envoi (pages des restaurants), Next les met dans <body>;
+  // Google n'accepte l'adresse canonique que dans <head>. Vaut pour tout le site. La
+  // liste de Next est prolongee, pas remplacee; rien ne change pour un visiteur.
+  htmlLimitedBots: new RegExp(`${HTML_LIMITED_BOT_UA_RE.source}|Googlebot`, 'i'),
   // 2026-12-11: exceljs est charge par Node au lieu d'etre empaquete. La borne
   // unzipper >=0.12.5 (avis HAUT GHSA-2756-j7rr-9464, voir pnpm-workspace.yaml)
   // apporte un require('@aws-sdk/client-s3') que Turbopack veut resoudre au build
