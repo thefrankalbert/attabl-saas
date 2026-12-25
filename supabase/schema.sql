@@ -938,6 +938,52 @@ $$;
 ALTER FUNCTION "private"."journaliser"("p_tenant" "uuid", "p_action" "text", "p_entity_type" "text", "p_entity_id" "uuid", "p_metadata" "jsonb", "p_old" "jsonb", "p_new" "jsonb") OWNER TO "postgres";
 
 --
+-- Name: journaliser_commandes_supprimees(); Type: FUNCTION; Schema: private; Owner: postgres
+--
+
+CREATE FUNCTION "private"."journaliser_commandes_supprimees"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  -- Reserve au service (service_role, ou connexion directe sans role dans le
+  -- jeton) : aucun autre role ne prend cette sortie.
+  -- Le jeton est lu ici sans auth.uid(), qui leve une erreur sur un jeton de
+  -- service sans identifiant valide : la remise a zero echouerait.
+  IF current_setting('attabl.remise_a_zero', true) = 'on'
+     AND coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role', '')
+         IN ('service_role', '') THEN
+    RETURN NULL;
+  END IF;
+
+  PERFORM private.journaliser(
+            s.tenant_id, 'delete', 'order',
+            CASE WHEN count(*) = 1 THEN (array_agg(s.id))[1] END,
+            NULL,
+            jsonb_build_object(
+              'orderIds', jsonb_agg(s.id ORDER BY s.created_at, s.id),
+              'orders', jsonb_agg(jsonb_build_object(
+                'id', s.id,
+                'order_number', s.order_number,
+                'status', s.status,
+                'payment_status', s.payment_status,
+                'total', s.total,
+                'tip_amount', s.tip_amount,
+                'paid_at', s.paid_at,
+                'table_number', s.table_number,
+                'created_at', s.created_at) ORDER BY s.created_at, s.id)))
+     FROM supprimees s
+    -- Un restaurant en cours d'effacement n'est deja plus la.
+    WHERE EXISTS (SELECT 1 FROM public.tenants t WHERE t.id = s.tenant_id)
+    GROUP BY s.tenant_id;
+  RETURN NULL;
+END;
+$$;
+
+
+ALTER FUNCTION "private"."journaliser_commandes_supprimees"() OWNER TO "postgres";
+
+--
 -- Name: journee_caisse_min(); Type: FUNCTION; Schema: private; Owner: postgres
 --
 
@@ -9718,6 +9764,10 @@ CREATE FUNCTION "public"."reset_tenant_data"("p_tenant_id" "uuid", "p_reset_type
       RAISE EXCEPTION 'Invalid reset_type: %', p_reset_type USING ERRCODE = '22023';
     END IF;
 
+    -- La remise a zero a deja sa trace, unique et ecrite avant l'effacement :
+    -- le journal des commandes supprimees n'en ajoute pas une seconde.
+    PERFORM pg_catalog.set_config('attabl.remise_a_zero', 'on', true);
+
     IF p_reset_type = 'orders' THEN
       WITH del_items AS (
         DELETE FROM order_items oi USING orders o
@@ -9775,6 +9825,8 @@ CREATE FUNCTION "public"."reset_tenant_data"("p_tenant_id" "uuid", "p_reset_type
         UPDATE coupons SET current_uses = 0 WHERE tenant_id = p_tenant_id RETURNING 1
       ) SELECT count(*) INTO coupons_reset FROM upd_coupons;
     END IF;
+
+    PERFORM pg_catalog.set_config('attabl.remise_a_zero', '', true);
 
     RETURN json_build_object(
       'reset_type', p_reset_type,
@@ -15545,6 +15597,13 @@ CREATE TRIGGER "trg_item_suggestions_modifiee_devient_manuelle" BEFORE UPDATE ON
 
 
 --
+-- Name: orders trg_journal_commandes_supprimees; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER "trg_journal_commandes_supprimees" AFTER DELETE ON "public"."orders" REFERENCING OLD TABLE AS "supprimees" FOR EACH STATEMENT EXECUTE FUNCTION "private"."journaliser_commandes_supprimees"();
+
+
+--
 -- Name: tables trg_marquer_tables_initialisees; Type: TRIGGER; Schema: public; Owner: postgres
 --
 
@@ -19048,6 +19107,13 @@ GRANT ALL ON FUNCTION "private"."jour_de_service"("p_tz" "text", "p_heure" integ
 --
 
 REVOKE ALL ON FUNCTION "private"."journaliser"("p_tenant" "uuid", "p_action" "text", "p_entity_type" "text", "p_entity_id" "uuid", "p_metadata" "jsonb", "p_old" "jsonb", "p_new" "jsonb") FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION "journaliser_commandes_supprimees"(); Type: ACL; Schema: private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "private"."journaliser_commandes_supprimees"() FROM PUBLIC;
 
 
 --
