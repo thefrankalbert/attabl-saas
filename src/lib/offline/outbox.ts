@@ -63,6 +63,9 @@ export interface OutboxEntry {
 export interface OutboxDetail {
   lines: string[];
   amount?: string;
+  /** Le meme montant, unites mineures et devise : pour le total de la liste. */
+  amountMinor?: number;
+  currency?: string;
   /** Pourboire, deja compris dans `amount`. */
   tip?: string;
 }

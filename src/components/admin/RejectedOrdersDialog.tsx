@@ -22,6 +22,9 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import type { OutboxEntry } from '@/lib/offline/outbox';
+import { canResend } from '@/lib/offline/resend-sale';
+import { formatCurrencyMinor } from '@/lib/utils/money';
+import { ResendSaleButton } from '@/components/admin/ResendSaleButton';
 import { ALL_PAYMENT_METHOD_IDS, type PaymentMethodId } from '@/lib/payments/methods';
 
 /** Corps mis en file par la caisse (vente) ou l'ecran de paiement. */
@@ -68,6 +71,12 @@ export function RejectedOrdersDialog({ open, onOpenChange, entries, onDone }: Pr
     return body.items || body.type === 'pay' ? [{ entry, body }] : [];
   });
   const updates = entries.length - sales.length;
+
+  // Annonce avant d'effacer. Absent si une vente d'une ancienne version n'a pas de somme.
+  const amounts = sales.map(({ entry }) => entry.detail?.amountMinor);
+  const total = amounts.every((amount) => amount !== undefined)
+    ? amounts.reduce<number>((sum, amount) => sum + (amount ?? 0), 0)
+    : 0;
 
   const describe = ({ entry, body }: { entry: OutboxEntry; body: QueuedBody }) => {
     const place = body.table_number
@@ -121,6 +130,7 @@ export function RejectedOrdersDialog({ open, onOpenChange, entries, onDone }: Pr
                 <p className="text-app-text-secondary">
                   {time.format(entry.createdAt)} - {reason}
                 </p>
+                {canResend(entry) && <ResendSaleButton entry={entry} title={title} />}
               </li>
             );
           })}
@@ -141,6 +151,13 @@ export function RejectedOrdersDialog({ open, onOpenChange, entries, onDone }: Pr
                 <AlertDialogTitle>{t('confirmTitle')}</AlertDialogTitle>
                 <AlertDialogDescription>
                   {t('confirmDescription', { count: entries.length })}
+                  {total > 0 && (
+                    <span className="mt-2 block font-medium">
+                      {t('confirmTotal', {
+                        amount: formatCurrencyMinor(total, sales[0]?.entry.detail?.currency),
+                      })}
+                    </span>
+                  )}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

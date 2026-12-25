@@ -1257,6 +1257,83 @@ describe('POST /api/orders/pos - rejeu de l encaissement', () => {
   });
 });
 
+describe('POST /api/orders/pos - vente renvoyee depuis les operations non envoyees', () => {
+  const KEY = '55555555-5555-4555-a555-555555555555';
+  const deferred = (served: boolean) => ({ sold_at: Date.UTC(2026, 11, 24, 20, 15), served });
+  const send = async (over: object) => {
+    const { POST } = await import('@/app/api/orders/pos/route');
+    return parseResponse(
+      await POST(
+        createMockRequest({
+          ...validPosBody(),
+          notes: 'sans sel',
+          payment_method: 'cash',
+          client_request_id: KEY,
+          ...over,
+        }),
+      ),
+    );
+  };
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockRateLimitCheck.mockResolvedValue({ success: true });
+    asPostes(['cashier']);
+    mockFindByClientRequestId.mockResolvedValue(null);
+    mockRpc.mockResolvedValue(PAID);
+  });
+
+  it('deja servie : note en tete, hors de la table actuelle, marquee servie', async () => {
+    expect((await send({ deferred: deferred(true) })).status).toBe(200);
+    const input = mockCreateOrderWithItems.mock.calls[0][0];
+    expect(input.notes).toBe(
+      'DÉJÀ SERVIE, NE PAS PRÉPARER. Vente du 24/12 à 20:15, envoyée plus tard - Table 5 - sans sel',
+    );
+    expect(input.tableNumber).toBeUndefined();
+    expect(ordersChain.update).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'delivered', served_at: expect.any(String) }),
+    );
+    expect(ordersChain.eq).toHaveBeenCalledWith('tenant_id', 'tenant-abc');
+  });
+
+  it('pas encore servie : part en cuisine, sur sa table, avec son heure', async () => {
+    await send({ deferred: deferred(false) });
+    const input = mockCreateOrderWithItems.mock.calls[0][0];
+    expect(input.notes).toBe('Vente du 24/12 à 20:15, envoyée plus tard - sans sel');
+    expect(input.tableNumber).toBe('5');
+    expect(ordersChain.update).not.toHaveBeenCalled();
+  });
+
+  it('temoin : une vente normale garde sa note et sa table', async () => {
+    await send({});
+    expect(mockCreateOrderWithItems.mock.calls[0][0]).toMatchObject({
+      notes: 'sans sel',
+      tableNumber: '5',
+    });
+    expect(ordersChain.update).not.toHaveBeenCalled();
+  });
+
+  it('prix monte : 200 avec le reste a encaisser, plus de renvoi sans fin', async () => {
+    mockRpc.mockResolvedValue({
+      data: { inserted: true, payment_id: 'p1', payment_status: 'partial', due: 500, net: 5000 },
+      error: null,
+    });
+    const { status, body } = await send({ collected_minor: 5000 });
+    expect(status).toBe(200);
+    expect(body).toMatchObject({ paid: false, due: 500 });
+    expect(mockRpc).toHaveBeenCalledWith(
+      'record_tender',
+      expect.objectContaining({ p_amount: 5000 }),
+    );
+  });
+
+  it('rien recu (coupon expire) et total du : aucun paiement inscrit', async () => {
+    const { status, body } = await send({ collected_minor: 0 });
+    expect(status).toBe(200);
+    expect(body.paid).toBe(false);
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+});
+
 // Controle Opus de la PR (C4 et refus non marque): seul un refus METIER porte
 // `definitif`. Une base indisponible ou une session expiree restent en file.
 const AUT = '77777777-7777-4777-a777-777777777777';

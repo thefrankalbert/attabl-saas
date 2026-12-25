@@ -14,6 +14,8 @@ export const OTHER_GESTURE_MESSAGE =
 /** Answer of the `record_tender` database function. */
 export interface RecordTenderResult {
   inserted: boolean;
+  /** The ledger row of this gesture, new or found by its key; null when none. */
+  payment_id: string | null;
   payment_status: string | null;
   due: number;
   net: number;
@@ -151,6 +153,7 @@ export async function callRecordTender(
   const row = (data ?? {}) as Partial<RecordTenderResult>;
   return {
     inserted: row.inserted === true,
+    payment_id: row.payment_id ?? null,
     payment_status: row.payment_status ?? null,
     due: Number(row.due ?? 0),
     net: Number(row.net ?? 0),
