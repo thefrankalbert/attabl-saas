@@ -21,6 +21,7 @@ import {
   SectionHeading,
 } from '@/components/marketing/page/MarketingPage';
 import { cn } from '@/lib/utils';
+import { NAP_ADDRESS } from '@/lib/seo';
 import { ContactForm } from './ContactForm';
 
 const CITY_KEYS = ['yaounde', 'ouaga', 'ndjamena'] as const;
@@ -92,6 +93,9 @@ export default function ContactPage() {
               >
                 {t('supportPhone', { phone: BURKINA_PHONE_DISPLAY })}
               </a>
+              <address className={cn('mt-1 text-[14px] not-italic leading-[1.5]', MUTED)}>
+                ATTABL, {NAP_ADDRESS}
+              </address>
             </div>
             <div className="py-5">
               <p className="text-[16px] font-medium text-encre dark:text-white">

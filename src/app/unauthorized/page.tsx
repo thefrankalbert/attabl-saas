@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -5,6 +6,8 @@ import { SecurityBlockIcon } from '@hugeicons/core-free-icons';
 import { createClient } from '@/lib/supabase/server';
 import { AuthFrame } from '@/components/auth/AuthFrame';
 import DeleteAccountSection from '@/components/features/settings/DeleteAccountSection';
+
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default async function UnauthorizedPage() {
   // Un membre du personnel d'un restaurant gele n'atteint QUE cette page (le

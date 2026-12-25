@@ -40,10 +40,16 @@ function CategoryTile({
       </span>
       <span className="absolute right-0 bottom-0 size-[72px]">
         {illustration ? (
-          <Image src={illustration} alt="" fill unoptimized className="object-contain" />
+          <Image
+            src={illustration}
+            alt={category.label}
+            fill
+            unoptimized
+            className="object-contain"
+          />
         ) : category.coverUrl ? (
           <span className="absolute inset-1 overflow-hidden rounded-full">
-            <Photo src={category.coverUrl} alt="" kind="food" fill sizes="72px" />
+            <Photo src={category.coverUrl} alt={category.label} kind="food" fill sizes="72px" />
           </span>
         ) : (
           <span

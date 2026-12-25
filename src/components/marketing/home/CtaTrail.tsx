@@ -34,7 +34,7 @@ function keepAwayFromText(event: MouseEvent<HTMLElement>) {
 }
 
 /** Section du CTA final : trainee de photos au pointeur fin (Image Trail, Fancy Components). */
-export function CtaTrail({ children }: { children: ReactNode }) {
+export function CtaTrail({ children, imageAlt }: { children: ReactNode; imageAlt: string }) {
   return (
     <section
       className="relative isolate overflow-hidden bg-nuit text-white"
@@ -43,7 +43,7 @@ export function CtaTrail({ children }: { children: ReactNode }) {
     >
       <Image
         src="/marketing/home/pour-qui/salle.webp"
-        alt=""
+        alt={imageAlt}
         fill
         sizes="100vw"
         className="-z-20 object-cover object-[72%_30%] sm:object-[50%_25%]"
