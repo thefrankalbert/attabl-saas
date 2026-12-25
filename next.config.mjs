@@ -57,7 +57,15 @@ const nextConfig = {
   // alors qu'il n'est execute que pour une lecture S3, jamais utilisee ici.
   // exceljs ne sert que cote serveur (routes d'import, exports Excel).
   // 2026-12-23: pdf-parse et son module natif: empaquetes, aucun PDF n'etait lisible.
-  serverExternalPackages: ['exceljs', 'pdf-parse', '@napi-rs/canvas'],
+  // 2026-12-25: @sentry/core et @sentry/node restent charges par Node. Va avec
+  // `excludeTracing` (en bas): empaquetes, ils perdraient les mesures du serveur.
+  serverExternalPackages: [
+    '@sentry/core',
+    '@sentry/node',
+    'exceljs',
+    'pdf-parse',
+    '@napi-rs/canvas',
+  ],
   images: {
     remotePatterns: [
       {
@@ -215,6 +223,12 @@ export default withSentryConfig(analyze(withNextIntl(nextConfig)), {
   // This can increase your server load as well as your hosting bill.
   // Note: Check that the configured route will not match with your Next.js middleware, otherwise reporting of client-side errors will fail.
   tunnelRoute: '/monitoring',
+
+  // 2026-12-25: 24 Ko de moins sur chaque page. Le navigateur n'envoie plus que ses
+  // erreurs, sans mesures de vitesse. Le serveur Node garde les siennes grace a
+  // `serverExternalPackages` (@sentry/core, @sentry/node): ne pas separer les deux
+  // (garde dans sentry-previews.test.ts). Du code edge n'aurait que ses erreurs.
+  bundleSizeOptimizations: { excludeDebugStatements: true, excludeTracing: true },
 
   // CFG-02. Un bloc `webpack: { treeshake, reactComponentAnnotation }` vivait ici.
   // Il etait INERTE: ce projet builde avec Turbopack ("Next.js 16.2.12 (Turbopack)"
