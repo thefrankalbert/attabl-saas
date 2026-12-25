@@ -131,7 +131,7 @@ export default async function UsersPage({
   );
 
   return (
-    <div className="h-full flex flex-col min-h-0">
+    <div className="flex-1 flex flex-col">
       <UsersClient
         tenantId={tenant.id}
         currentAdminUserId={currentUserData.id as string}

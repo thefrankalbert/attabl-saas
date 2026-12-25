@@ -98,7 +98,7 @@ export default async function SubscriptionPage({ params }: { params: Promise<{ s
       tenant.freeze_reason === FREEZE_REASONS.TRIAL_EXPIRED);
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col">
+    <div className="flex-1 flex flex-col">
       <AdminSrTitle label={tTitle('navSubscription')} />
       <SubscriptionManager
         tenant={tenantWithEmail}

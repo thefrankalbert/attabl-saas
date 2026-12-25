@@ -1,17 +1,12 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { useTranslations } from 'next-intl';
-import { HugeiconsIcon } from '@hugeicons/react';
+import { useLocale, useTranslations } from 'next-intl';
 import { Alert02Icon, UserGroupIcon } from '@hugeicons/core-free-icons';
 import { ListRowsSkeleton } from '@/components/admin/skeletons/ListRowsSkeleton';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from '@/components/ui/dialog';
+import AdminModal from '@/components/admin/AdminModal';
+import { Card } from '@/components/ui/card';
+import { formatQuantity } from '@/lib/inventory/quantity-format';
 import {
   Select,
   SelectContent,
@@ -48,6 +43,7 @@ export default function StaffStockReportDialog({
 }: StaffStockReportDialogProps) {
   const t = useTranslations('stockHistory');
   const tc = useTranslations('common');
+  const locale = useLocale();
   const [period, setPeriod] = useState<ReportPeriod>('7d');
 
   const { startISO, endISO } = useMemo(() => {
@@ -73,71 +69,98 @@ export default function StaffStockReportDialog({
     refetch,
   } = useStaffStockReport(tenantId, startISO, endISO, open);
 
+  const columns = [
+    { key: 'out_qty', label: t('staffReportColOut'), cls: 'text-status-error font-semibold' },
+    { key: 'in_qty', label: t('staffReportColIn'), cls: 'text-status-success font-semibold' },
+    { key: 'movements_count', label: t('staffReportColCount'), cls: 'text-app-text-secondary' },
+    {
+      key: 'manual_remove_qty',
+      label: t('staffReportColManualRemove'),
+      cls: 'text-app-text-secondary',
+    },
+    {
+      key: 'adjustment_out_qty',
+      label: t('staffReportColAdjustment'),
+      cls: 'text-app-text-secondary',
+    },
+    {
+      key: 'order_destock_qty',
+      label: t('staffReportColOrderDestock'),
+      cls: 'text-app-text-muted',
+    },
+  ] as const;
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl w-full">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <HugeiconsIcon icon={UserGroupIcon} size={16} strokeWidth={1.5} />
-            {t('staffReportTitle')}
-          </DialogTitle>
-          <DialogDescription>{t('staffReportSubtitle')}</DialogDescription>
-        </DialogHeader>
+    <AdminModal
+      isOpen={open}
+      onClose={() => onOpenChange(false)}
+      title={t('staffReportTitle')}
+      description={t('staffReportSubtitle')}
+      size="lg"
+    >
+      {/* min-w-0: le tableau defile dans son cadre au lieu d'elargir la fenetre. */}
+      <div className="min-w-0 space-y-4">
+        {/* Period selector */}
+        <Select value={period} onValueChange={(v) => setPeriod(v as ReportPeriod)}>
+          <SelectTrigger aria-label={t('staffReportPeriodLabel')} className="w-full sm:w-56 h-9">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="7d">{t('staffReportPeriod7')}</SelectItem>
+            <SelectItem value="30d">{t('staffReportPeriod30')}</SelectItem>
+            <SelectItem value="month">{t('staffReportPeriodMonth')}</SelectItem>
+          </SelectContent>
+        </Select>
 
-        <div className="space-y-4">
-          {/* Period selector */}
-          <Select value={period} onValueChange={(v) => setPeriod(v as ReportPeriod)}>
-            <SelectTrigger aria-label={t('staffReportPeriodLabel')} className="w-full sm:w-56 h-9">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="7d">{t('staffReportPeriod7')}</SelectItem>
-              <SelectItem value="30d">{t('staffReportPeriod30')}</SelectItem>
-              <SelectItem value="month">{t('staffReportPeriodMonth')}</SelectItem>
-            </SelectContent>
-          </Select>
-
-          {/* Content area */}
-          {isLoading ? (
-            <ListRowsSkeleton rows={4} />
-          ) : error ? (
-            <div role="alert">
-              <AdminEmptyState
-                icon={Alert02Icon}
-                title={t('staffReportError')}
-                action={
-                  <Button variant="outline" size="sm" onClick={() => refetch()}>
-                    {tc('retry')}
-                  </Button>
-                }
-              />
+        {/* Content area */}
+        {isLoading ? (
+          <ListRowsSkeleton rows={4} />
+        ) : error ? (
+          <div role="alert">
+            <AdminEmptyState
+              icon={Alert02Icon}
+              title={t('staffReportError')}
+              action={
+                <Button variant="outline" size="sm" onClick={() => refetch()}>
+                  {tc('retry')}
+                </Button>
+              }
+            />
+          </div>
+        ) : data.length === 0 ? (
+          <AdminEmptyState icon={UserGroupIcon} title={t('staffReportEmpty')} />
+        ) : (
+          <>
+            {/* Sous lg, une carte par employe: sept colonnes ne tiennent pas. */}
+            <div className="space-y-3 lg:hidden">
+              {data.map((row, idx) => (
+                <Card key={row.author_id ?? idx} className="p-4">
+                  <p className="font-medium text-app-text break-words">
+                    {row.author_name ?? t('unattributed')}
+                  </p>
+                  <dl className="mt-2 space-y-1 text-sm">
+                    {columns.map((c) => (
+                      <div key={c.key} className="flex justify-between gap-3">
+                        <dt className="text-app-text-secondary">{c.label}</dt>
+                        <dd className={cn('tabular-nums', c.cls)}>
+                          {formatQuantity(row[c.key], locale)}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </Card>
+              ))}
             </div>
-          ) : data.length === 0 ? (
-            <AdminEmptyState icon={UserGroupIcon} title={t('staffReportEmpty')} />
-          ) : (
-            <div className="max-h-[60vh] overflow-auto rounded-lg border border-app-border/60">
+            <div className="hidden rounded-lg border border-app-border/60 lg:block">
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead className={HEAD_CLS}>{t('staffReportColAuthor')}</TableHead>
-                    <TableHead className={cn(HEAD_CLS, 'text-right')}>
-                      {t('staffReportColOut')}
-                    </TableHead>
-                    <TableHead className={cn(HEAD_CLS, 'text-right')}>
-                      {t('staffReportColIn')}
-                    </TableHead>
-                    <TableHead className={cn(HEAD_CLS, 'text-right')}>
-                      {t('staffReportColCount')}
-                    </TableHead>
-                    <TableHead className={cn(HEAD_CLS, 'text-right')}>
-                      {t('staffReportColManualRemove')}
-                    </TableHead>
-                    <TableHead className={cn(HEAD_CLS, 'text-right')}>
-                      {t('staffReportColAdjustment')}
-                    </TableHead>
-                    <TableHead className={cn(HEAD_CLS, 'text-right')}>
-                      {t('staffReportColOrderDestock')}
-                    </TableHead>
+                    {columns.map((c) => (
+                      <TableHead key={c.key} className={cn(HEAD_CLS, 'text-right')}>
+                        {c.label}
+                      </TableHead>
+                    ))}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -146,50 +169,22 @@ export default function StaffStockReportDialog({
                       <TableCell className={cn(CELL_CLS, 'font-medium')}>
                         {row.author_name ?? t('unattributed')}
                       </TableCell>
-                      <TableCell
-                        className={cn(
-                          CELL_CLS,
-                          'text-right tabular-nums text-status-error font-semibold',
-                        )}
-                      >
-                        {row.out_qty}
-                      </TableCell>
-                      <TableCell
-                        className={cn(
-                          CELL_CLS,
-                          'text-right tabular-nums text-status-success font-semibold',
-                        )}
-                      >
-                        {row.in_qty}
-                      </TableCell>
-                      <TableCell
-                        className={cn(CELL_CLS, 'text-right tabular-nums text-app-text-secondary')}
-                      >
-                        {row.movements_count}
-                      </TableCell>
-                      <TableCell
-                        className={cn(CELL_CLS, 'text-right tabular-nums text-app-text-secondary')}
-                      >
-                        {row.manual_remove_qty}
-                      </TableCell>
-                      <TableCell
-                        className={cn(CELL_CLS, 'text-right tabular-nums text-app-text-secondary')}
-                      >
-                        {row.adjustment_out_qty}
-                      </TableCell>
-                      <TableCell
-                        className={cn(CELL_CLS, 'text-right tabular-nums text-app-text-muted')}
-                      >
-                        {row.order_destock_qty}
-                      </TableCell>
+                      {columns.map((c) => (
+                        <TableCell
+                          key={c.key}
+                          className={cn(CELL_CLS, 'text-right tabular-nums', c.cls)}
+                        >
+                          {formatQuantity(row[c.key], locale)}
+                        </TableCell>
+                      ))}
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
             </div>
-          )}
-        </div>
-      </DialogContent>
-    </Dialog>
+          </>
+        )}
+      </div>
+    </AdminModal>
   );
 }

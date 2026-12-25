@@ -9,9 +9,17 @@ import { Input } from '@/components/ui/input';
 import { Kbd } from '@/components/ui/kbd';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { Badge } from '@/components/ui/badge';
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
+  ArrowDown01Icon,
   ReceiptTextIcon,
   Search01Icon,
   VolumeHighIcon,
@@ -129,12 +137,45 @@ export default function OrdersToolbar({
           >
             {t('tabAll')}
           </Button>
+          {/* Telephone: les quatre statuts ne tiennent pas, menu a choix multiple. */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                aria-label={t('filterByStatus')}
+                className="min-w-0 border-app-border text-[13px] md:hidden"
+              >
+                <span className="truncate">{t('statusLabel')}</span>
+                {statuses.length > 0 && <Badge variant="muted">{statuses.length}</Badge>}
+                <HugeiconsIcon icon={ArrowDown01Icon} size={14} strokeWidth={1.5} />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              {ORDER_FILTER_STATUSES.map((value) => (
+                <DropdownMenuCheckboxItem
+                  key={value}
+                  checked={statuses.includes(value)}
+                  onSelect={(e) => e.preventDefault()}
+                  onCheckedChange={(checked) =>
+                    onStatusesChange(
+                      ORDER_FILTER_STATUSES.filter((s) =>
+                        s === value ? checked === true : statuses.includes(s),
+                      ),
+                    )
+                  }
+                >
+                  {STATUS_LABEL[value]}
+                </DropdownMenuCheckboxItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
           {/* ScrollArea shadcn (barre visible): a 768 px barre depliee, Terminees etait
               coupe net contre En cours. */}
           {/* -mb-3 rend la place reservee a la barre de defilement, sinon les puces
               remontent de 6 px par rapport a "Toutes" et "En cours". Sous md, max-md:mb-2
               empeche la rangee suivante (Ardoises, son) de recouvrir cette barre. */}
-          <ScrollArea type="auto" className="-mb-3 min-w-0 pb-3">
+          <ScrollArea type="auto" className="-mb-3 hidden min-w-0 pb-3 md:block">
             <ToggleGroup
               type="multiple"
               variant="outline"

@@ -48,7 +48,7 @@ export function ClientFloatingCart({ slug }: { slug: string }) {
             >
               <Image
                 src={item.image_url!}
-                alt=""
+                alt={item.name}
                 width={30}
                 height={30}
                 className="h-full w-full object-cover"
