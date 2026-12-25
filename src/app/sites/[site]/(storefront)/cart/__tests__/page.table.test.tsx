@@ -10,6 +10,7 @@ import CartPage from '../page';
 // QR entry writes with, or a key drift silently sends the order without table.
 
 const submitOrder = vi.fn();
+const push = vi.hoisted(() => vi.fn());
 const tenantCtx = vi.hoisted(() => ({ orderingPaused: false }));
 const cartState = vi.hoisted(() => ({ empty: false }));
 
@@ -17,7 +18,7 @@ vi.mock('@/lib/offline/submit-order', () => ({
   submitOrder: (...args: unknown[]) => submitOrder(...args),
 }));
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
+  useRouter: () => ({ push, back: vi.fn() }),
 }));
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string, values?: Record<string, string>) =>
@@ -145,6 +146,15 @@ describe('cart - table attached to the order', () => {
     await waitFor(() => expect(submitOrder).toHaveBeenCalledTimes(1));
     const [{ body }] = submitOrder.mock.calls[0] as [{ body: { tableNumber?: string } }];
     expect(body.tableNumber).toBeUndefined();
+  });
+
+  it('commande mise en file: la confirmation recoit l identifiant de la demande', async () => {
+    submitOrder.mockResolvedValue({ status: 'queued' });
+    render(<CartPage />);
+    fireEvent.click(screen.getByText('confirmOrder'));
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    const [{ clientRequestId }] = submitOrder.mock.calls[0] as [{ clientRequestId: string }];
+    expect(push.mock.calls[0][0]).toContain(`/order-confirmed?queued=1&ref=${clientRequestId}`);
   });
 
   // Fin d'essai (decision produit du 2026-11-09): la carte reste visible, la

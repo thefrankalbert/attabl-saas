@@ -22,6 +22,7 @@ import { useRouter } from 'next/navigation';
 import { logger } from '@/lib/logger';
 import { useStorefrontHref } from '@/lib/storefront-href';
 import { submitOrder } from '@/lib/offline/submit-order';
+import { rememberOrderId } from '@/lib/offline/guest-outcome';
 import { roundForCurrency } from '@/lib/utils/money';
 import { useTranslations, useLocale } from 'next-intl';
 import { Button } from '@/components/ui/button';
@@ -378,24 +379,14 @@ export default function CartPage() {
         // Order created server-side. A corrupt/unavailable localStorage must NOT
         // block clearCart + redirect (else the user could re-submit a dup).
         const data = (result.data ?? {}) as { orderId?: string };
-        try {
-          const orderIdsStorageKey = `attabl_${tenantSlug}_order_ids`;
-          const raw = localStorage.getItem(orderIdsStorageKey);
-          const parsed = raw ? JSON.parse(raw) : [];
-          const storedIds: string[] = Array.isArray(parsed) ? parsed : [];
-          if (data.orderId && !storedIds.includes(data.orderId)) {
-            storedIds.push(data.orderId);
-            localStorage.setItem(orderIdsStorageKey, JSON.stringify(storedIds));
-          }
-        } catch (storageErr) {
-          logger.warn('Could not persist order id to localStorage', { error: storageErr });
-        }
+        rememberOrderId(tenantSlug, data.orderId);
       }
 
       // Retire the idempotency key on BOTH sent and queued: a queued order now
       // owns this key in the outbox, so the next cart must mint a fresh one -
       // otherwise a different order would dedupe against the queued one and be
       // silently dropped.
+      const queuedRef = clientRequestIdRef.current;
       clientRequestIdRef.current = null;
       clearCart();
       setTipPreset(0);
@@ -412,7 +403,9 @@ export default function CartPage() {
       } else {
         // Queued offline: confirm optimistically; the outbox will sync it.
         // After a timeout the server may already hold the order: say "checking".
-        router.push(href(`/order-confirmed?queued=1${result.unconfirmed ? '&check=1' : ''}`));
+        router.push(
+          href(`/order-confirmed?queued=1&ref=${queuedRef}${result.unconfirmed ? '&check=1' : ''}`),
+        );
       }
     } catch (err) {
       logger.error('Order submission error:', err);

@@ -153,6 +153,10 @@ export async function replayOrderEntry(
     if (body.success !== true) {
       return { kind: 'retry', reason: 'not_confirmed', countsAsAttempt: false };
     }
+    if (entry.endpoint === GUEST_ORDER_ENDPOINT && typeof body.orderId === 'string') {
+      const awaitingValidation = body.awaitingValidation === true || undefined;
+      return { kind: 'success', arrived: { orderId: body.orderId, awaitingValidation } };
+    }
     if (entry.endpoint !== POS_ORDER_ENDPOINT) return { kind: 'success' };
     return { kind: 'success', notice: saleNotice(body) };
   }

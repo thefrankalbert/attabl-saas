@@ -27,9 +27,9 @@ import { cn } from '@/lib/utils';
  * cart's sticky header and never touches the h-dvh viewport chain. Renders
  * nothing in the normal (online, nothing pending) case.
  */
-export function StorefrontOfflineIndicator() {
+export function StorefrontOfflineIndicator({ slug }: { slug: string }) {
   const { isOnline, wasOffline } = useNetworkStatus();
-  const { pending, rejected, dismissRejected } = useOrderOutbox('guest');
+  const { pending, rejected, dismissRejected } = useOrderOutbox('guest', slug);
   const t = useTranslations('tenant');
 
   const showRejected = rejected.length > 0;

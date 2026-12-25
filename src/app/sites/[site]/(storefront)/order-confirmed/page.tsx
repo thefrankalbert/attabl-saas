@@ -1,13 +1,14 @@
 'use client';
 
 import { useEffect, useState, useRef, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { useTenant } from '@/contexts/TenantContext';
 import { useLocale, useTimeZone, useTranslations } from 'next-intl';
 import { useDisplayCurrency } from '@/contexts/CurrencyContext';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
+  Alert02Icon,
   ArrowLeft02Icon,
   ArrowRight02Icon,
   Cancel01Icon,
@@ -37,6 +38,7 @@ import { useClientOrderNotification } from '@/hooks/useClientOrderNotification';
 import { fromMinorUnits } from '@/lib/utils/money';
 import { logger } from '@/lib/logger';
 import { useStorefrontHref } from '@/lib/storefront-href';
+import { readGuestOutcome, type GuestOutcome } from '@/lib/offline/guest-outcome';
 import {
   lineDetails,
   lineUnitTotal,
@@ -162,6 +164,26 @@ function OrderConfirmedContent() {
 
   const href = useStorefrontHref(tenantSlug);
   const menuPath = href('/menu');
+
+  // Commande en file : attendre la preuve de son sort (ecrite par
+  // useOrderOutbox), sans aucune requete. Arrivee : ecran "Commande passee".
+  const router = useRouter();
+  const queuedRef = queued && !orderId ? searchParams.get('ref') : null;
+  const [lost, setLost] = useState<GuestOutcome | null>(null);
+  useEffect(() => {
+    if (!queuedRef || lost) return;
+    const check = () => {
+      const outcome = readGuestOutcome(queuedRef);
+      if (!outcome) return;
+      window.clearInterval(timer);
+      if (!outcome.orderId) return setLost(outcome);
+      const validation = outcome.awaitingValidation ? '&validation=1' : '';
+      router.replace(href(`/order-confirmed?orderId=${outcome.orderId}${validation}`));
+    };
+    const timer = window.setInterval(check, 1000);
+    check();
+    return () => window.clearInterval(timer);
+  }, [queuedRef, lost, href, router]);
 
   // Request notification permission a moment after landing (subtle, not intrusive)
   useEffect(() => {
@@ -313,22 +335,35 @@ function OrderConfirmedContent() {
   // no server order id yet, so the fetch/tracking effects above no-op (they
   // early-return on !orderId) and we render an optimistic confirmation.
   if (queued && !orderId) {
+    // Motif montre seulement s'il se lit : une phrase du serveur (redigee en
+    // francais), jamais un code ("http_500", "expired").
+    const reason =
+      lost?.reason && /\s/.test(lost.reason) && locale.startsWith('fr') ? lost.reason : null;
+    const expired = lost?.reason === 'expired';
     return (
       <div className="flex h-full flex-col bg-white">
         <div className="relative flex flex-1 flex-col items-center justify-center px-7 text-center">
           <div className="relative flex h-[92px] w-[92px] items-center justify-center rounded-full bg-[var(--color-ink)]">
             <HugeiconsIcon
-              icon={CloudUploadIcon}
+              icon={lost ? Alert02Icon : CloudUploadIcon}
               size={44}
               strokeWidth={1.5}
               className="h-11 w-11 text-white"
             />
           </div>
           <h1 className="mt-[26px] text-[24px] font-semibold tracking-[-0.7px] text-[var(--color-ink)]">
-            {checking ? t('orderCheckingTitle') : t('orderQueuedTitle')}
+            {lost
+              ? // Apres un delai depasse, le serveur l'a peut-etre : ne pas dire "non envoyee".
+                t(checking && expired ? 'orderUnconfirmedTitle' : 'orderRefusedTitle')
+              : t(checking ? 'orderCheckingTitle' : 'orderQueuedTitle')}
           </h1>
+          {(reason || expired) && (
+            <p className="mt-2 max-w-[280px] text-[14px] font-semibold leading-[1.5] text-[var(--color-ink)]">
+              {reason ?? t('orderExpiredWhy')}
+            </p>
+          )}
           <p className="mt-2 max-w-[280px] text-[14px] leading-[1.5] text-[var(--color-ink-2)]">
-            {checking ? t('orderCheckingSub') : t('orderQueuedSub')}
+            {lost ? t('orderRefusedSub') : t(checking ? 'orderCheckingSub' : 'orderQueuedSub')}
           </p>
         </div>
         <div
