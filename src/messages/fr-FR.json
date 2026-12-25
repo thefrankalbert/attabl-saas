@@ -697,7 +697,7 @@
         },
         "sentry": {
           "name": "Sentry",
-          "role": "Détection des erreurs et mesure de performance (10 % des pages). Pas de relecture de session.",
+          "role": "Détection des erreurs et mesure de performance (10 % des requêtes reçues par nos serveurs). Pas de relecture de session.",
           "country": "Union européenne ou États-Unis selon la région de collecte"
         },
         "upstash": {
