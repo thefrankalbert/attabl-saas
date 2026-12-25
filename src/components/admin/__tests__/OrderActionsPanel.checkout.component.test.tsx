@@ -112,13 +112,25 @@ describe('OrderActionsPanel - recu et facture', () => {
   const proofs = () =>
     [/Reçu client/, /Facture A4/].map((name) => screen.getByRole('button', { name }));
 
-  it.each(['paid', 'partial', 'refunded'] as const)(
+  it.each(['paid', 'refunded'] as const)(
     'commande encore en cuisine mais %s : les deux sont imprimables',
     (payment_status) => {
       renderPanel({ status: 'pending', payment_status });
       proofs().forEach((b) => expect(b).toBeEnabled());
     },
   );
+
+  it('acompte en cuisine : le recu seul, la facture tairait le reste a payer', () => {
+    renderPanel({ status: 'preparing', payment_status: 'partial' });
+    const [receipt, invoice] = proofs();
+    expect(receipt).toBeEnabled();
+    expect(invoice).toBeDisabled();
+  });
+
+  it('commande offerte en cuisine : aucun argent inscrit, rien a imprimer', () => {
+    renderPanel({ status: 'preparing', payment_status: 'comp' }, true);
+    proofs().forEach((b) => expect(b).toBeDisabled());
+  });
 
   it('rien de paye et pas prete : les deux restent fermes', () => {
     renderPanel({ status: 'preparing', payment_status: 'pending' });

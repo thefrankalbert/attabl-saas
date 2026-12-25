@@ -56,6 +56,8 @@ vi.mock('@/components/admin/orders/CompOrderDialog', () => ({ default: () => nul
 vi.mock('@/components/admin/orders/OrderNotesSection', () => ({ default: () => null }));
 vi.mock('@/components/admin/orders/AttachToHouseAccount', () => ({ default: () => null }));
 vi.mock('@/components/ui/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
+const { offerReceipt } = vi.hoisted(() => ({ offerReceipt: vi.fn() }));
+vi.mock('@/hooks/useOfferReceipt', () => ({ useOfferReceipt: () => offerReceipt }));
 // Lot 3 : le dialogue du code d'un responsable (teste a part).
 const { mockAskOverride } = vi.hoisted(() => ({ mockAskOverride: vi.fn() }));
 vi.mock('@/components/admin/useManagerOverride', () => ({
@@ -124,6 +126,29 @@ describe('OrderPaymentPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: /Enregistrer le paiement/ }));
     await waitFor(() => expect(record).toHaveBeenCalledTimes(1));
     expect(record.mock.calls[0][3]).toBe('cash');
+  });
+
+  it('versement inscrit : le recu est propose ; refuse : non', async () => {
+    const { actionRecordTender } = await import('@/app/actions/orders');
+    const record = vi.mocked(actionRecordTender);
+    type Result = Awaited<ReturnType<typeof actionRecordTender>>;
+    const pay = async () => {
+      fireEvent.change(await screen.findByLabelText('Montant'), { target: { value: '1000' } });
+      const button = screen.getByRole('button', { name: /Enregistrer le paiement/ });
+      await waitFor(() => expect(button).toBeEnabled());
+      fireEvent.click(button);
+    };
+    offerReceipt.mockClear();
+    record.mockClear();
+    record.mockResolvedValue({ error: 'refus' } as Result);
+    renderPanel(['cash']);
+    await pay();
+    await waitFor(() => expect(record).toHaveBeenCalledTimes(1));
+    record.mockResolvedValue({ success: true } as Result);
+    await pay();
+    await waitFor(() => expect(offerReceipt).toHaveBeenCalledTimes(1));
+    expect(record).toHaveBeenCalledTimes(2);
+    expect(offerReceipt.mock.calls[0]?.[1]).toBe('o1');
   });
 
   it('enregistre le moyen choisi (carte) et garde especes par defaut', async () => {

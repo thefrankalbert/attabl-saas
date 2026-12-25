@@ -12,7 +12,9 @@ import type { Tenant } from '@/types/admin.types';
 
 /** Identifiant fixe : la vente suivante remplace la proposition, sans l'empiler. */
 const RECEIPT_TOAST_ID = 'receipt-offer';
-const OFFER_MS = 20_000;
+const OFFER_MS = 10_000;
+/** Derniere vente encaissee : une reponse lente ne propose pas le recu d'avant. */
+let lastRequest = 0;
 
 /**
  * Propose le recu juste apres l'encaissement, quel que soit l'etat en cuisine.
@@ -26,6 +28,7 @@ export function useOfferReceipt() {
 
   return useCallback(
     async (tenantId: string, orderId: string) => {
+      const request = ++lastRequest;
       try {
         const [{ data: row, error }, { summary, error: summaryError }] = await Promise.all([
           createClient()
@@ -39,6 +42,7 @@ export function useOfferReceipt() {
           actionGetPaymentSummary(tenantId, orderId),
         ]);
         if (error || !row || !summary) throw new Error(error?.message ?? summaryError);
+        if (request !== lastRequest) return;
         const order = toAdminOrder(row);
         const tenant = { ...row.tenant, currency: order.display_currency } as Tenant;
         toast(t('receiptOffer'), {
@@ -47,8 +51,10 @@ export function useOfferReceipt() {
           duration: OFFER_MS,
           action: {
             label: t('receiptOfferAction'),
-            onClick: () => {
+            onClick: (event) => {
               if (!printReceipt(order, tenant, summary, timeZone)) {
+                // La proposition reste a l'ecran : le caissier peut reessayer.
+                event.preventDefault();
                 toast.error(t('printWindowBlocked'));
               }
             },

@@ -30,6 +30,7 @@ vi.mock('@/lib/supabase/client', () => ({
 
 import { useOfferReceipt } from '../useOfferReceipt';
 
+const click = { preventDefault: vi.fn() };
 const summary = { due: 0, tenders: [], paymentStatus: 'paid' };
 const row = {
   id: 'o1',
@@ -55,7 +56,7 @@ describe('useOfferReceipt', () => {
     await offer();
     expect(m.eq).toHaveBeenCalledWith('tenant_id', 't1');
     expect(m.print).not.toHaveBeenCalled();
-    m.toast.mock.calls[0]?.[1].action.onClick();
+    m.toast.mock.calls[0]?.[1].action.onClick(click);
     expect(m.print).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'o1', payment_status: 'paid' }),
       expect.objectContaining({ name: 'Chez Awa', currency: 'XOF' }),
@@ -68,8 +69,27 @@ describe('useOfferReceipt', () => {
   it('fenetre bloquee : le caissier le sait', async () => {
     m.print.mockReturnValueOnce(false);
     await offer();
-    m.toast.mock.calls[0]?.[1].action.onClick();
+    m.toast.mock.calls[0]?.[1].action.onClick(click);
     expect(m.toast.error).toHaveBeenCalledWith('printWindowBlocked');
+    expect(click.preventDefault).toHaveBeenCalled();
+  });
+
+  it('deux ventes rapprochees : la reponse lente de la premiere est ignoree', async () => {
+    let release: (value: unknown) => void = () => {};
+    m.single.mockReturnValueOnce(new Promise((resolve) => (release = resolve)));
+    const slow = offer();
+    m.single.mockResolvedValueOnce({ data: { ...row, order_number: 'CMD-2' }, error: null });
+    await offer();
+    release({ data: row, error: null });
+    await slow;
+    expect(m.toast).toHaveBeenCalledTimes(1);
+    expect(m.toast.mock.calls[0]?.[1].description).toBe('#CMD-2');
+  });
+
+  it('commande illisible : aucun recu propose', async () => {
+    m.single.mockResolvedValue({ data: null, error: { message: 'refus' } });
+    await offer();
+    expect(m.toast).not.toHaveBeenCalled();
   });
 
   it('registre illisible : aucun recu propose', async () => {
