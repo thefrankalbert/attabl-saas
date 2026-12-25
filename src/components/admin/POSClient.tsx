@@ -54,6 +54,9 @@ export default function POSClient({ tenantId }: POSClientProps) {
     loading: unpaidLoading,
     loadFailed: unpaidLoadFailed,
     truncated: unpaidTruncated,
+    older: unpaidOlder,
+    olderCount: unpaidOlderCount,
+    showOlder: showOlderUnpaid,
     refresh: refreshUnpaid,
   } = usePosUnpaidOrders(tenantId);
   const mounted = useSyncExternalStore(
@@ -108,6 +111,13 @@ export default function POSClient({ tenantId }: POSClientProps) {
 
   const router = useRouter();
   const site = useParams()?.site as string | undefined;
+  const closeUnpaid = useCallback(() => {
+    setShowUnpaid(false);
+    if (unpaidOlder) showOlderUnpaid(false);
+  }, [unpaidOlder, showOlderUnpaid]);
+  // La fiche encaisse un montant libre : acompte, puis le reste.
+  const openOrderSheet = (order: Order) =>
+    router.push(`${site ? `/sites/${site}/admin` : '/admin'}/orders/${order.id}`);
 
   return (
     <RoleGuard permission="orders.take">
@@ -254,7 +264,11 @@ export default function POSClient({ tenantId }: POSClientProps) {
             {/* A encaisser panel: pick an existing unpaid order to settle */}
             <POSUnpaidPanel
               open={canPay && showUnpaid}
-              onClose={() => setShowUnpaid(false)}
+              onClose={closeUnpaid}
+              older={unpaidOlder}
+              olderCount={unpaidOlderCount}
+              onShowOlder={showOlderUnpaid}
+              onSplit={openOrderSheet}
               orders={unpaidOrders}
               loading={unpaidLoading}
               loadFailed={unpaidLoadFailed}
@@ -262,13 +276,13 @@ export default function POSClient({ tenantId }: POSClientProps) {
               onRetry={() => void refreshUnpaid()}
               currency={pos.currency}
               onSelect={(order) => {
-                setShowUnpaid(false);
+                closeUnpaid();
                 // Une note payee en partie se solde sur sa fiche: c'est le seul
                 // ecran qui encaisse un montant libre contre le registre.
                 // L'encaissement rapide ci-dessous ne sait regler qu'une note
                 // entiere encore intacte.
                 if (order.payment_status === 'partial') {
-                  router.push(`${site ? `/sites/${site}/admin` : '/admin'}/orders/${order.id}`);
+                  openOrderSheet(order);
                   return;
                 }
                 setSettlingOrder(order);

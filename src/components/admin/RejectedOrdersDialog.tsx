@@ -73,6 +73,7 @@ export function RejectedOrdersDialog({ open, onOpenChange, entries, onDone }: Pr
     return body.items || body.type === 'pay' ? [{ entry, body }] : [];
   });
   const updates = entries.length - sales.length;
+  const sendable = sales.some(({ entry }) => canResend(entry));
 
   // Annonce avant d'effacer. Une vente deja envoyee ne se perd pas : hors du total.
   // Un paiement seul ou une ancienne vente n'a pas de somme lisible : "au moins".
@@ -182,7 +183,10 @@ export function RejectedOrdersDialog({ open, onOpenChange, entries, onDone }: Pr
           </Button>
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button type="button">{t('done')}</Button>
+              {/* Tant qu'une vente peut partir, le geste mis en avant est "Renvoyer". */}
+              <Button type="button" variant={sendable ? 'outline' : 'default'}>
+                {t('done')}
+              </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>

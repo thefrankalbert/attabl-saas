@@ -25,6 +25,12 @@ interface POSUnpaidPanelProps {
   onRetry?: () => void;
   currency: CurrencyCode;
   onSelect: (order: Order) => void;
+  /** Opens the order sheet, which takes any amount (deposit, then the rest). */
+  onSplit: (order: Order) => void;
+  /** The list shows the unpaid orders older than 7 days instead of the recent ones. */
+  older: boolean;
+  olderCount: number;
+  onShowOlder: (older: boolean) => void;
 }
 
 /**
@@ -43,6 +49,10 @@ export default function POSUnpaidPanel({
   onRetry,
   currency,
   onSelect,
+  onSplit,
+  older,
+  olderCount,
+  onShowOlder,
 }: POSUnpaidPanelProps) {
   const t = useTranslations('pos');
   const tc = useTranslations('common');
@@ -98,6 +108,21 @@ export default function POSUnpaidPanel({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-3">
+          {(older || olderCount > 0) && (
+            <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-app-border px-4 py-2">
+              <p className="text-sm text-app-text">
+                {older ? t('toSettleOlderShown') : t('toSettleOlder', { count: olderCount })}
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-[44px] shrink-0"
+                onClick={() => onShowOlder(!older)}
+              >
+                {t(older ? 'toSettleRecentShow' : 'toSettleOlderShow')}
+              </Button>
+            </div>
+          )}
           {truncatedAt !== undefined && !loading && (
             <p className="mb-2 text-xs text-app-text-muted">
               {t('toSettleTruncated', { count: truncatedAt })}
@@ -133,13 +158,16 @@ export default function POSUnpaidPanel({
                 // (the column is NOT NULL server-side) - do not title them "Table CMD-n".
                 const isRealTable = !!order.table_number && !/^CMD-/i.test(order.table_number);
                 return (
-                  <li key={order.id}>
+                  <li
+                    key={order.id}
+                    className="overflow-hidden rounded-xl border border-app-border bg-app-elevated"
+                  >
                     <Button
                       variant="ghost"
                       onClick={() => onSelect(order)}
                       className={cn(
-                        'flex h-auto w-full items-center justify-between gap-3 rounded-xl border border-app-border bg-app-elevated px-4 py-3 text-left',
-                        'min-h-[44px] hover:border-accent/40 hover:bg-app-bg',
+                        'flex h-auto w-full items-center justify-between gap-3 rounded-none px-4 py-3 text-left',
+                        'min-h-[44px] hover:bg-app-bg',
                       )}
                     >
                       <span className="min-w-0">
@@ -175,6 +203,17 @@ export default function POSUnpaidPanel({
                         )}
                       </span>
                     </Button>
+                    {/* Une note deja payee en partie s'ouvre d'elle-meme sur sa fiche. */}
+                    {order.payment_status !== 'partial' && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => onSplit(order)}
+                        className="min-h-[44px] w-full justify-start rounded-none border-t border-app-border px-4 text-sm text-app-text-secondary"
+                      >
+                        {t('toSettleSplit')}
+                      </Button>
+                    )}
                   </li>
                 );
               })}
