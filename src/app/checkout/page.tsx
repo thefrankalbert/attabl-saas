@@ -153,7 +153,7 @@ interface SessionResponse {
   status: number;
   ok: boolean;
   retryAfter: string | null;
-  data: { clientSecret?: string; error?: unknown; code?: unknown };
+  data: { clientSecret?: string; timeZone?: string; error?: unknown; code?: unknown };
 }
 
 function CheckoutWithPlan({
@@ -169,6 +169,7 @@ function CheckoutWithPlan({
   const router = useRouter();
 
   const [clientSecret, setClientSecret] = useState<string | null>(null);
+  const [timeZone, setTimeZone] = useState<string>();
   const [error, setError] = useState<CheckoutFailure | null>(null);
   const [loading, setLoading] = useState(true);
   // Chaque "Reessayer" change la cle de demande: sans cela, la promesse deja
@@ -232,6 +233,7 @@ function CheckoutWithPlan({
           return;
         }
 
+        setTimeZone(data.timeZone);
         setClientSecret(typeof data.clientSecret === 'string' ? data.clientSecret : null);
       } catch (err) {
         if (cancelled) return;
@@ -281,6 +283,7 @@ function CheckoutWithPlan({
     <CheckoutView
       key={clientSecret}
       clientSecret={clientSecret}
+      timeZone={timeZone}
       plan={plan}
       interval={interval}
       onIntervalChange={changeInterval}

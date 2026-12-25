@@ -14,6 +14,8 @@ import { PLAN_FEATURES, INCLUDES_PLAN } from '@/components/tenant/subscription/p
 interface CheckoutSummaryProps {
   plan: SelfServicePlan;
   interval: BillingInterval;
+  /** Fuseau du restaurant : le jour de fin d'essai est le sien. */
+  timeZone: string | undefined;
 }
 
 /**
@@ -21,7 +23,7 @@ interface CheckoutSummaryProps {
  * montant du jour et la fin d'essai viennent de la session Stripe, qui fait foi
  * (un essai en cours ramene le montant du jour a 0).
  */
-export function CheckoutSummary({ plan, interval }: CheckoutSummaryProps) {
+export function CheckoutSummary({ plan, interval, timeZone }: CheckoutSummaryProps) {
   const t = useTranslations('admin');
   const tc = useTranslations('checkout');
   const locale = useLocale();
@@ -40,6 +42,7 @@ export function CheckoutSummary({ plan, interval }: CheckoutSummaryProps) {
         day: 'numeric',
         month: 'long',
         year: 'numeric',
+        timeZone,
       })
     : null;
   const includesPlan = INCLUDES_PLAN[plan];

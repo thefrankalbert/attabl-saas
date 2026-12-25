@@ -98,11 +98,13 @@ export function formatInitials(name: string | undefined | null): string {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-export function formatTimeHHMM(iso: string): string {
-  const d = new Date(iso);
-  const h = String(d.getHours()).padStart(2, '0');
-  const m = String(d.getMinutes()).padStart(2, '0');
-  return `${h}:${m}`;
+/** Heure du restaurant (`useTimeZone`), jamais celle de l'appareil. */
+export function formatTimeHHMM(iso: string, timeZone: string | undefined): string {
+  return new Date(iso).toLocaleTimeString('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone,
+  });
 }
 
 export function getElapsedMinutes(iso: string, now: number): number {

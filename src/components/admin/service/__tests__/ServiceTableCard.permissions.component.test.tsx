@@ -2,6 +2,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
 import { ServiceTableCard } from '../ServiceTableCard';
 import type { ServiceServerVM, ServiceTableVM } from '../service.types';
 import { PermissionsProvider } from '@/contexts/PermissionsContext';
@@ -42,23 +43,28 @@ function renderCard(
 ) {
   const noop = () => {};
   return render(
-    <PermissionsProvider
-      postes={[actor.poste]}
-      levels={getEffectiveLevels({ postes: [actor.poste], permission_overrides: actor.overrides })}
-    >
-      <ServiceTableCard
-        vm={card}
-        serverVM={server}
-        selected={false}
-        dragOver={false}
-        labels={labels}
-        onSelect={handlers.onSelect ?? noop}
-        onRelease={handlers.onRelease ?? noop}
-        onDragOver={noop}
-        onDragLeave={noop}
-        onDrop={noop}
-      />
-    </PermissionsProvider>,
+    <NextIntlClientProvider locale="fr-FR" timeZone="Africa/Ndjamena">
+      <PermissionsProvider
+        postes={[actor.poste]}
+        levels={getEffectiveLevels({
+          postes: [actor.poste],
+          permission_overrides: actor.overrides,
+        })}
+      >
+        <ServiceTableCard
+          vm={card}
+          serverVM={server}
+          selected={false}
+          dragOver={false}
+          labels={labels}
+          onSelect={handlers.onSelect ?? noop}
+          onRelease={handlers.onRelease ?? noop}
+          onDragOver={noop}
+          onDragLeave={noop}
+          onDrop={noop}
+        />
+      </PermissionsProvider>
+    </NextIntlClientProvider>,
   );
 }
 
@@ -68,6 +74,11 @@ afterEach(() => {
 });
 
 describe('ServiceTableCard - liberer une table', () => {
+  it("l'arrivee est affichee a l'heure du restaurant", () => {
+    renderCard({ ...vm, since: '2026-12-25T23:05:00Z' });
+    expect(screen.getByText('00:05')).toBeInTheDocument();
+  });
+
   it('le gerant voit le bouton liberer', () => {
     renderCard();
     expect(screen.getByLabelText('release')).toBeInTheDocument();
