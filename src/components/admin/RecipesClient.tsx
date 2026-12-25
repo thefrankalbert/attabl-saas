@@ -111,6 +111,8 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
   // (two quick clicks on different dishes would otherwise show dish A's recipe
   // under dish B's title when the slower request resolves last).
   const loadSeqRef = useRef(0);
+  // Plat choisi a l'instant, lu a la fin d'un enregistrement.
+  const selectedItemRef = useRef<string | null>(null);
 
   const loadRecipe = useCallback(
     async (menuItemId: string) => {
@@ -144,6 +146,7 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
 
   const handleSelectItem = (itemId: string) => {
     if (selectedItemId === itemId) {
+      selectedItemRef.current = null;
       loadSeqRef.current += 1;
       setSelectedItemId(null);
       setRecipeLines([]);
@@ -152,6 +155,7 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
       setLoadingRecipe(false);
       return;
     }
+    selectedItemRef.current = itemId;
     setSelectedItemId(itemId);
     loadRecipe(itemId);
     // On stacked layouts (mobile/tablet) the editor panel sits below the list,
@@ -223,7 +227,6 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
 
   const handleSave = async () => {
     if (!selectedItemId || !recipeLoaded || !canEdit) return;
-    const seq = loadSeqRef.current;
 
     const linesToSave = recipeLines.filter((line) => parseQuantity(line.quantity_needed) > 0);
 
@@ -266,8 +269,9 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
       );
 
       await queryClient.invalidateQueries({ queryKey: ['recipes-data', tenantId] });
-      // Un autre plat choisi entre-temps garde sa propre fiche.
-      if (seq === loadSeqRef.current) await loadRecipe(selectedItemId);
+      // Un autre plat choisi entre-temps garde sa propre fiche. Le meme plat,
+      // meme quitte puis repris, est relu: sa lecture a pu preceder l'ecriture.
+      if (selectedItemRef.current === selectedItemId) await loadRecipe(selectedItemId);
     } catch (err) {
       const message = err instanceof ServiceError ? err.message : t('recipeSaveError');
       toast({ title: message, variant: 'destructive' });

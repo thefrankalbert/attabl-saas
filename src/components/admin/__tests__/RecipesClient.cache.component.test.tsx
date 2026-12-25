@@ -94,7 +94,7 @@ describe('RecipesClient - ne jamais enregistrer une fiche non chargee', () => {
       quantity_needed: n,
     },
   ];
-  const bouton = () => screen.getByRole<HTMLButtonElement>('button', { name: /Enregistrer/ });
+  const bouton = () => screen.getByRole<HTMLButtonElement>('button', { name: /Enregistre/ });
   const differee = <T,>() => {
     let finir!: (v: T) => void;
     const promesse = new Promise<T>((r) => (finir = r));
@@ -146,5 +146,28 @@ describe('RecipesClient - ne jamais enregistrer une fiche non chargee', () => {
     await waitFor(() => expect(bouton().disabled).toBe(false));
     expect(screen.queryByDisplayValue('1')).toBeNull();
     expect(screen.getByDisplayValue('2')).toBeTruthy();
+  });
+
+  it.each([
+    ['A, B, A', ['Plat b', 'Plat a']],
+    ['deux clics sur A', ['Plat a', 'Plat a']],
+  ])('revenir sur le plat pendant son enregistrement relit la fiche: %s', async (_, clics) => {
+    let enBase = 1;
+    getRecipesForItem.mockImplementation(async (id: string) => ligne(id === 'a' ? enBase : 2));
+    const ecriture = differee<unknown>();
+    await ouvrir();
+    const plats = { 'Plat a': screen.getByText('Plat a'), 'Plat b': screen.getByText('Plat b') };
+    fireEvent.click(plats['Plat a']);
+    actionSetRecipe.mockReturnValue(ecriture.promesse);
+    fireEvent.change(await screen.findByDisplayValue('1'), { target: { value: '7' } });
+    fireEvent.click(bouton());
+    for (const clic of clics) fireEvent.click(plats[clic as keyof typeof plats]);
+    await screen.findByDisplayValue('1'); // ancienne fiche, lue avant l'ecriture
+    expect(bouton().disabled).toBe(true);
+
+    enBase = 7;
+    ecriture.finir({ success: true });
+    await waitFor(() => expect(bouton().disabled).toBe(false));
+    expect(screen.getByDisplayValue('7')).toBeTruthy();
   });
 });
