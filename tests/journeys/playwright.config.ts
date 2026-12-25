@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 /**
@@ -26,7 +27,15 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: 0,
   timeout: 60_000,
-  reporter: [['list'], ['html', { outputFolder: 'playwright-report-journeys', open: 'never' }]],
+  // Chemin absolu: relatif, il partait de tests/journeys, et la CI, qui prend le
+  // dossier a la racine du depot, ne gardait jamais le rapport.
+  reporter: [
+    ['list'],
+    [
+      'html',
+      { outputFolder: resolve(__dirname, '../../playwright-report-journeys'), open: 'never' },
+    ],
+  ],
   use: {
     baseURL,
     trace: 'on-first-retry',

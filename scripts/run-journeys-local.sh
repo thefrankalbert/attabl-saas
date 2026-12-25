@@ -92,7 +92,21 @@ log "supabase start (stack local vierge)"
 # -x edge-runtime: le projet n'a aucune Edge Function, ce conteneur ne sert donc a
 # aucun parcours. Il est en revanche une cause frequente d'echec de `supabase start`
 # sur un poste de dev. L'exclure raccourcit le demarrage et supprime cette panne.
-supabase start -x edge-runtime >/dev/null 2>&1 || { echo "supabase start a echoue"; exit 1; }
+# Un seul second essai: une panne passagere (conteneur, reseau) ne doit pas rougir
+# la CI, une vraie panne doit se lire. La sortie contient des cles: expurgee.
+SUPA_LOG="$(mktemp)"
+demarrer_supabase() {
+  supabase start -x edge-runtime >"$SUPA_LOG" 2>&1 && return 0
+  log "supabase start a echoue ($1), fin de sa sortie:"
+  tail -n 30 "$SUPA_LOG" | bash scripts/expurger-journal.sh
+  return 1
+}
+if ! demarrer_supabase "essai 1 sur 2"; then
+  supabase stop --no-backup >/dev/null 2>&1 || true
+  demarrer_supabase "essai 2 sur 2" || { rm -f "$SUPA_LOG"; exit 1; }
+  log "supabase start reussi au second essai"
+fi
+rm -f "$SUPA_LOG"
 
 log "charge le schema prod (snapshot) dans le local: $SCHEMA_FIXTURE (marqueur $FIXTURE_MARKER)"
 if [ -n "${JOURNEY_SCHEMA_SNAPSHOT:-}" ]; then
