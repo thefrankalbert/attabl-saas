@@ -14,6 +14,17 @@ export function useFullscreen() {
     return () => document.removeEventListener('fullscreenchange', onChange);
   }, []);
 
+  // Sans plein ecran natif (iPhone), le navigateur ne traite pas Echap. Une
+  // boite de dialogue ouverte garde la touche pour elle (defaultPrevented).
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) setIsFullscreen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isFullscreen]);
+
   // Le plein ecran de l'application s'applique tout de suite; celui du
   // navigateur est un plus. Un navigateur integre laisse la demande sans reponse
   // et l'iPhone ne l'a pas : le bouton ne faisait alors rien.

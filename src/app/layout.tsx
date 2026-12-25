@@ -122,8 +122,8 @@ export default async function RootLayout({
             <Toaster
               position="top-center"
               style={{ '--width': '20rem' } as React.CSSProperties}
-              offset={{ top: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}
-              mobileOffset={{ top: 'calc(env(safe-area-inset-top, 0px) + 8px)' }}
+              offset={{ top: 'calc(env(safe-area-inset-top, 0px) + 112px)' }}
+              mobileOffset={{ top: 'calc(env(safe-area-inset-top, 0px) + 112px)' }}
             />
             <KeyboardViewportSync />
             <RegisterSW />
