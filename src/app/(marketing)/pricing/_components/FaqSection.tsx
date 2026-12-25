@@ -1,12 +1,8 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion';
+import { Accordion, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { FaqAnswer } from '@/components/marketing/page/FaqAnswer';
 import { PAGE_CONTAINER, SectionHeading } from '@/components/marketing/page/MarketingPage';
 import { cn } from '@/lib/utils';
 import { FAQ_KEYS } from '../pricing-data';
@@ -29,9 +25,9 @@ export function FaqSection() {
                 <AccordionTrigger className="py-5 text-left text-[18px] font-medium hover:no-underline">
                   {t(`faq.items.${k}.question`)}
                 </AccordionTrigger>
-                <AccordionContent className="pb-5 text-[16px] leading-[1.6] text-encre/70 dark:text-white/70">
+                <FaqAnswer className="pb-5 text-[16px] leading-[1.6] text-encre/70 dark:text-white/70">
                   {t(`faq.items.${k}.answer`)}
-                </AccordionContent>
+                </FaqAnswer>
               </AccordionItem>
             ))}
           </Accordion>

@@ -1,27 +1,29 @@
 import type { Metadata } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
-import { getMessages } from 'next-intl/server';
+import { getLocale, getMessages } from 'next-intl/server';
 import { MARKETING_CLIENT_NAMESPACES, pickMessages } from '@/i18n/client-messages';
 import Header from '@/components/marketing/Header';
 import Footer from '@/components/marketing/Footer';
 import { InAppMode } from '@/components/marketing/InAppMode';
 import { dmSerifDisplayTitres } from '@/app/fonts-titres';
 import { JsonLd } from '@/components/shared/JsonLd';
-import { MARKETING_OPEN_GRAPH } from '@/lib/seo';
+import { marketingOpenGraph } from '@/lib/seo';
 import { OFFICIAL_SUPPORT_PHONE } from '@/lib/support-contact';
 
 export const revalidate = 3600; // ISR: regenerate every hour
 
-export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://attabl.com'),
-  title: {
-    template: '%s | ATTABL',
-    default: 'ATTABL - Menu Digital & Gestion pour la Restauration',
-  },
-  description:
-    'Menu digital, commandes, stock et rapports en temps réel. Pour restaurants, hôtels et fast-foods.',
-  openGraph: MARKETING_OPEN_GRAPH,
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://attabl.com'),
+    title: {
+      template: '%s | ATTABL',
+      default: 'ATTABL - Menu Digital & Gestion pour la Restauration',
+    },
+    description:
+      'Menu digital, commandes, stock et rapports en temps réel. Pour restaurants, hôtels et fast-foods.',
+    openGraph: marketingOpenGraph(await getLocale()),
+  };
+}
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://attabl.com';
 

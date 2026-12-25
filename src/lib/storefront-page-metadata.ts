@@ -3,7 +3,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { getCachedMenuData, getCachedTenant } from '@/lib/cache';
 import { getStorefrontTenant } from '@/lib/billing/storefront-tenant';
 import { establishmentTypeLabelKey } from '@/lib/establishment-types';
-import { isIndexableSite, SITE_URL, siteCanonical } from '@/lib/seo';
+import { isIndexableSite, ogLocale, SITE_URL, siteCanonical } from '@/lib/seo';
 import { dedupeCategoriesByName } from '@/lib/utils/dedupe-categories';
 import { getTranslatedContent } from '@/lib/utils/translate';
 import type { Tenant } from '@/types/admin.types';
@@ -61,9 +61,9 @@ export async function storefrontMenuMetadata(site: string, path: '' | '/menu'): 
   const lang = locale.startsWith('en') ? 'en' : 'fr';
   const { details, categories, cover } = await menuSummary(tenant, lang);
   const values = { name: tenant.name, details, categories };
-  const description = categories
-    ? t('seoDescriptionWithCategories', values)
-    : t('seoDescription', values);
+  // La carte et l'accueil ont chacun leur description.
+  const key = path ? 'seoMenuDescription' : 'seoDescription';
+  const description = t(categories ? `${key}WithCategories` : key, values);
   const title = path ? `${tenant.name} - Menu` : `${tenant.name} - Menu Digital`;
   const url = siteCanonical(tenant.slug, path);
 
@@ -78,7 +78,7 @@ export async function storefrontMenuMetadata(site: string, path: '' | '/menu'): 
       url,
       type: 'website',
       siteName: 'ATTABL',
-      locale: lang === 'en' ? 'en_US' : 'fr_FR',
+      locale: ogLocale(locale),
       images: [{ url: cover || tenant.logo_url || `${SITE_URL}/icons/icon-512.png` }],
     },
   };

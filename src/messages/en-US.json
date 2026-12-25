@@ -962,6 +962,10 @@
       }
     },
     "home": {
+      "meta": {
+        "title": "ATTABL: point of sale software for restaurants and hotels",
+        "description": "POS, digital menu, orders and stock for restaurants, hotels and fast food outlets in Burkina Faso, Cameroon and Chad. 14 days, no card needed."
+      },
       "hero": {
         "title": "Your restaurant,\nunder control",
         "subtitle": "Register, orders, kitchen and stock in one app. The register keeps going even when the internet drops.",
@@ -1561,7 +1565,6 @@
           "title": "Stock management for restaurants: the practical guide",
           "excerpt": "How to track your stock on your phone, avoid shortages and order from your suppliers at the right time.",
           "metaDescription": "How to track your kitchen stock, avoid shortages and order at the right time. A practical guide for restaurants, hotels and fast food outlets in Africa.",
-          "ogDescription": "A practical guide to tracking restaurant stock in Africa.",
           "ctaLead": "Ready to try ATTABL?",
           "body": {
             "b01": {
@@ -1647,7 +1650,6 @@
           "title": "QR code menus: why every restaurant should have one",
           "excerpt": "From paper to digital: how a QR menu changes your guests' experience and lightens your day-to-day work.",
           "metaDescription": "From paper to digital: how a QR menu changes the guest experience and lightens the daily work of restaurants in Africa.",
-          "ogDescription": "How a QR code menu changes the guest experience and lightens daily work in restaurants.",
           "ctaLead": "Ready to create your QR code menu?",
           "body": {
             "b01": {
@@ -1725,7 +1727,6 @@
           "title": "POS and Mobile Money: taking payments without friction in Africa",
           "excerpt": "Cash, card, mobile money: what a good POS should be able to take, and where ATTABL stands.",
           "metaDescription": "Cash, card, mobile money: what a good POS should be able to take for restaurants, hotels and fast food outlets in Africa, and where ATTABL stands.",
-          "ogDescription": "A practical guide to cloud-based registers and mobile money for restaurants, hotels and fast food outlets in Africa.",
           "ctaLead": "Ready to modernize how you take payments?",
           "body": {
             "b01": {
@@ -1803,7 +1804,6 @@
           "title": "What does this dish really cost you?",
           "excerpt": "Add up what goes on the plate, count what you throw away, compare with the selling price. A scale and a sheet of paper are enough.",
           "metaDescription": "Work out what a dish costs, in FCFA: ingredients, preparation waste, selling price. A simple method for restaurants, hotels and fast-food places.",
-          "ogDescription": "How to calculate the cost of a dish in FCFA, preparation waste included.",
           "ctaLead": "Ready to try ATTABL?",
           "body": {
             "b01": {
@@ -1975,7 +1975,6 @@
           "title": "Opening and closing: the checklist",
           "excerpt": "Write down what has to be done, put the list on the wall, and have the person who opens and the person who closes sign it.",
           "metaDescription": "The morning and evening checklist for a restaurant or hotel: dining room, kitchen, till, fridges, gas, keys. One page to put up and sign.",
-          "ogDescription": "The opening and closing checklist for a restaurant: dining room, kitchen, till, fridges, gas, keys.",
           "ctaLead": "Ready to try ATTABL?",
           "body": {
             "b01": {
@@ -2134,7 +2133,6 @@
           "title": "Getting ready for Ramadan three weeks ahead",
           "excerpt": "Opening hours, team, iftar menu, purchases: what to decide, and in which order.",
           "metaDescription": "Getting your restaurant ready for Ramadan: opening hours, team, iftar menu and purchases, with a three-week calendar.",
-          "ogDescription": "A three-week calendar to get your restaurant ready for Ramadan: opening hours, team, menu, purchases.",
           "ctaLead": "Ready to try ATTABL?",
           "body": {
             "b01": {
@@ -2236,7 +2234,6 @@
           "title": "The till does not balance: where to look",
           "excerpt": "Money missing in the evening? Count first, compare afterwards, then look in order.",
           "metaDescription": "Money missing from the till in the evening? How to work out the gap and the seven places to look, for a restaurant, hotel or fast-food place.",
-          "ogDescription": "Till gaps in food service: the calculation, and the seven places to look.",
           "ctaLead": "Ready to try the ATTABL till?",
           "body": {
             "b01": {
@@ -6718,7 +6715,9 @@
     "noPastOrders": "No completed orders yet",
     "noPastOrdersHint": "Your completed orders will show up here.",
     "seoDescription": "{name} menu{details}. Order online.",
-    "seoDescriptionWithCategories": "{name} menu{details}: {categories}. Order online."
+    "seoDescriptionWithCategories": "{name} menu{details}: {categories}. Order online.",
+    "seoMenuDescription": "Dishes and prices at {name}{details}. Order online.",
+    "seoMenuDescriptionWithCategories": "Dishes and prices at {name}{details}: {categories}. Order online."
   },
   "shared": {
     "fileMustBeImage": "File must be an image",
