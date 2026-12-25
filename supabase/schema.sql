@@ -1403,7 +1403,12 @@ BEGIN
   -- Du nul : une commande a 0 soldee par sa ligne a 0 est payee.
   v_statut := CASE
     WHEN v_du = 0 AND v_lignes > 0 AND v_rembourse = 0 THEN 'paid'
-    WHEN v_net <= 0 AND v_rembourse > 0 THEN 'refunded'
+    -- D1 : `refunded` = une note SOLDEE puis rendue, ou annulee. Un acompte
+    -- rendu en entier laisse la note due : elle redevient `pending`, donc reste
+    -- dans "A encaisser" et garde sa table.
+    WHEN v_net <= 0 AND v_rembourse > 0
+         AND (v_o.paid_at IS NOT NULL OR v_o.payment_status IN ('paid', 'refunded')
+              OR v_o.status = 'cancelled') THEN 'refunded'
     WHEN v_net <= 0 THEN 'pending'
     -- Un remboursement ne rouvre jamais une note soldee (constat M5) : une
     -- note `paid` remboursee en partie reste `paid`, remboursement trace.
@@ -8328,6 +8333,7 @@ DECLARE
   v_payment_id uuid;
   v_actor      uuid;
   v_entier     boolean;
+  v_meme_geste boolean;
 BEGIN
   PERFORM public.assert_tenant_member(p_tenant_id);
 
@@ -8354,17 +8360,39 @@ BEGIN
     v_entier := public.has_tenant_write_permission(p_tenant_id, 'orders.refund');
   END IF;
 
-  -- Idempotence D'ABORD. Pour le niveau borne, seul un rejeu de SON propre
+  SELECT o.total, COALESCE(o.tip_amount, 0)
+    INTO v_total, v_tip
+  FROM public.orders AS o
+  WHERE o.id = p_order_id AND o.tenant_id = p_tenant_id
+  FOR UPDATE;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Commande introuvable' USING ERRCODE = 'no_data_found';
+  END IF;
+
+  -- Idempotence sous le verrou de la commande (D7 : cherchee avant lui, deux
+  -- appuis simultanes la manquaient tous les deux et le second finissait en
+  -- erreur de cle dupliquee), AVANT l'autorisation, a usage unique.
+  -- Pour le niveau borne, seul un rejeu de SON propre
   -- remboursement de CETTE commande est rendu (aucune autre ligne n'est
   -- revelee) ; sinon on continue, et la consommation juge l'autorisation.
   IF p_client_request_id IS NOT NULL THEN
-    SELECT p.id INTO v_payment_id
+    SELECT p.id, (p.order_id = p_order_id AND p.status = 'refunded'
+                  AND p.amount = p_amount::bigint AND p.method = p_method)
+      INTO v_payment_id, v_meme_geste
     FROM public.payments AS p
     WHERE p.tenant_id = p_tenant_id
       AND p.client_request_id = p_client_request_id
       AND (v_entier
            OR (p.order_id = p_order_id AND p.status = 'refunded' AND p.created_by = v_actor));
     IF FOUND THEN
+      -- Montant compare tel qu'il est inscrit (payments.amount est entier).
+      -- D6 : cle deja servie pour un autre geste. Repondre "fait" cacherait que
+      -- ce remboursement-ci n'est pas inscrit.
+      IF v_meme_geste IS NOT TRUE THEN
+        RAISE EXCEPTION 'Cle de remboursement deja utilisee pour un autre geste'
+          USING ERRCODE = '22023', HINT = 'cle_autre_geste';
+      END IF;
       RETURN v_payment_id;
     END IF;
   END IF;
@@ -8376,16 +8404,6 @@ BEGIN
       RAISE EXCEPTION 'access denied: refund requires the refund permission or a manager validation'
         USING ERRCODE = '42501', HINT = 'remboursement_exige_validation';
     END IF;
-  END IF;
-
-  SELECT o.total, COALESCE(o.tip_amount, 0)
-    INTO v_total, v_tip
-  FROM public.orders AS o
-  WHERE o.id = p_order_id AND o.tenant_id = p_tenant_id
-  FOR UPDATE;
-
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'Commande introuvable' USING ERRCODE = 'no_data_found';
   END IF;
 
   SELECT COALESCE(SUM(CASE WHEN p.status = 'refunded' THEN -p.amount ELSE p.amount END), 0)
@@ -8432,6 +8450,7 @@ DECLARE
   v_montant bigint;
   v_payment_id uuid;
   v_cle_commande uuid;
+  v_meme_geste boolean;
   v_etat jsonb;
   v_reference text;
   v_remis bigint;
@@ -8519,13 +8538,22 @@ BEGIN
   END IF;
 
   IF p_client_request_id IS NOT NULL THEN
-    SELECT p.id, p.order_id INTO v_payment_id, v_cle_commande
+    SELECT p.id, p.order_id,
+           (p.status = 'completed' AND p.method = p_method
+            AND (p_amount IS NULL OR p.amount = p_amount))
+      INTO v_payment_id, v_cle_commande, v_meme_geste
       FROM public.payments p
      WHERE p.tenant_id = p_tenant_id AND p.client_request_id = p_client_request_id;
     IF FOUND THEN
       IF v_cle_commande IS DISTINCT FROM p_order_id THEN
         RAISE EXCEPTION 'Cle d''encaissement deja utilisee pour une autre commande'
           USING ERRCODE = '23505', HINT = 'cle_autre_commande';
+      END IF;
+      -- D6 : cle deja servie avec un autre montant ou un autre moyen. Repondre
+      -- "fait" cacherait que ce versement-ci n'est pas inscrit.
+      IF v_meme_geste IS NOT TRUE THEN
+        RAISE EXCEPTION 'Cle d''encaissement deja utilisee pour un autre geste'
+          USING ERRCODE = '22023', HINT = 'cle_autre_geste';
       END IF;
       IF NOT v_service THEN
         RETURN jsonb_build_object('inserted', false, 'payment_id', v_payment_id);

@@ -3,7 +3,7 @@ import { ServiceError } from '../errors';
 import { logger } from '@/lib/logger';
 import { toMinorUnits } from '@/lib/utils/money';
 import { MAX_TIP_AMOUNT } from '@/lib/validations/order.schema';
-import { paymentReferenceServiceError } from '../payment.record-tender';
+import { OTHER_GESTURE_MESSAGE, paymentReferenceServiceError } from '../payment.record-tender';
 import { createAssignmentService } from '../assignment.service';
 
 /**
@@ -532,6 +532,9 @@ export function createLifecycleMethods(supabase: SupabaseClient) {
         // servie) : reponse definitive, jamais rejouee par la file hors ligne.
         const referenceError = paymentReferenceServiceError(hint, error);
         if (referenceError) throw referenceError;
+        if (hint === 'cle_autre_geste') {
+          throw new ServiceError(OTHER_GESTURE_MESSAGE, 'VALIDATION', error);
+        }
         if (code === '23514' && message.includes('Tips require')) {
           throw new ServiceError('Pourboire non inclus dans votre offre', 'VALIDATION', error);
         }

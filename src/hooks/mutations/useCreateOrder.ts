@@ -56,6 +56,8 @@ interface POSOrderResponse {
   paid?: boolean;
   /** Code of a definitive refusal of the transaction reference, translated by the till. */
   paymentErrorCode?: PaymentReferenceErrorCode;
+  /** Set when the sale was already paid with another method than the one sent. */
+  recordedMethod?: string;
 }
 
 /**
