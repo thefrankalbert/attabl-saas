@@ -6477,7 +6477,7 @@
     "orderQueuedFailed": "{count, plural, one {# order was rejected. Tap to dismiss.} other {# orders were rejected. Tap to dismiss.}}",
     "orderExpiredCallWaiter": "Order not sent, please call a waiter.",
     "orderQueuedTitle": "Order waiting to be sent",
-    "orderQueuedSub": "It has not reached the kitchen yet. It will be sent as soon as the network is back. Keep this page open: we will tell you if it is refused.",
+    "orderQueuedSub": "It has not reached the kitchen yet. We are sending it again automatically. Keep this page open: we will tell you if it is refused.",
     "pageTitleWelcome": "Welcome",
     "orderCheckingTitle": "Checking your order...",
     "orderCheckingSub": "The network is slow: it may already have reached the kitchen. Keep this page open and we will confirm it as soon as we can. If in doubt, ask the staff.",

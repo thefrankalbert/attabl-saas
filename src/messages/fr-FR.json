@@ -6477,7 +6477,7 @@
     "orderQueuedFailed": "{count, plural, one {# commande refusée. Touchez pour fermer.} other {# commandes refusées. Touchez pour fermer.}}",
     "orderExpiredCallWaiter": "Commande non envoyée, appelez un serveur.",
     "orderQueuedTitle": "Commande en attente d'envoi",
-    "orderQueuedSub": "Elle n'est pas encore arrivée en cuisine. Elle partira dès que le réseau revient. Gardez cette page ouverte : on vous préviendra si elle est refusée.",
+    "orderQueuedSub": "Elle n'est pas encore arrivée en cuisine. On la renvoie automatiquement. Gardez cette page ouverte : on vous préviendra si elle est refusée.",
     "pageTitleWelcome": "Bienvenue",
     "orderCheckingTitle": "On vérifie votre commande...",
     "orderCheckingSub": "Le réseau est lent : elle est peut-être déjà arrivée en cuisine. Gardez cette page ouverte, on la confirme dès que possible. En cas de doute, demandez au personnel.",
