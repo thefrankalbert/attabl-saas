@@ -71,7 +71,26 @@ interface OrderPaymentPanelProps {
  * and managers refund. Each action appends an append-only row to the payments
  * ledger and the order's payment_status is recomputed server-side.
  */
-export default function OrderPaymentPanel({
+/** Au-dela, le reseau est considere comme muet : on le dit au lieu d'attendre. */
+const ANSWER_TIMEOUT_MS = 20_000;
+
+function answered<T>(work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  return Promise.race([
+    work,
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('timeout')), ANSWER_TIMEOUT_MS);
+    }),
+  ]).finally(() => clearTimeout(timer));
+}
+
+export default function OrderPaymentPanel(props: OrderPaymentPanelProps) {
+  // Une commande = une fiche : montants saisis et cles de geste ne passent
+  // jamais d'une commande a l'autre.
+  return <PaymentPanel key={`${props.tenantId}:${props.orderId}`} {...props} />;
+}
+
+function PaymentPanel({
   tenantId,
   orderId,
   currency = 'XAF',
@@ -135,30 +154,56 @@ export default function OrderPaymentPanel({
   const tenderKeyRef = useRef<string | null>(null);
   const refundKeyRef = useRef<string | null>(null);
 
+  // D12 : la reponse gardee sur l'appareil peut dater d'avant un paiement fait
+  // ailleurs. La fiche relit la base a l'ouverture et n'encaisse pas avant.
+  // Par l'heure, pas par `isFetchedAfterMount` : la copie relue d'IndexedDB
+  // apres l'ouverture y passe pour une lecture fraiche.
+  const [openedAt, setOpenedAt] = useState(() => Date.now());
   const {
     data: summary,
+    dataUpdatedAt,
     refetch,
     isError,
+    isFetching,
   } = useQuery<PaymentSummary | null>({
     queryKey: ['paymentSummary', tenantId, orderId],
     queryFn: async () => {
-      const res = await actionGetPaymentSummary(tenantId, orderId);
+      const res = await answered(actionGetPaymentSummary(tenantId, orderId));
       if (res.error) throw new Error(res.error);
       return res.summary ?? null;
     },
+    staleTime: 0,
+    refetchOnMount: 'always',
+    // Une coupure se dit tout de suite : sans cela la relecture reste en pause.
+    retry: false,
   });
 
   const load = refetch;
+  const verified = !isError && dataUpdatedAt >= openedAt;
 
-  if (isError) {
-    return (
-      <div className="rounded-xl border border-app-border p-3">
-        <p className="text-xs text-app-text-muted">{t('loadError')}</p>
-      </div>
-    );
+  const unreadable = (
+    <div role="alert" className="flex flex-wrap items-center justify-between gap-2">
+      <p className="text-xs text-app-text-muted">{t(summary ? 'checkFailed' : 'loadError')}</p>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => {
+          setOpenedAt(Date.now());
+          void load();
+        }}
+        disabled={isFetching}
+        className="h-9 text-xs"
+      >
+        {t('checkAgain')}
+      </Button>
+    </div>
+  );
+
+  if (!summary) {
+    return isError ? (
+      <div className="rounded-xl border border-app-border p-3">{unreadable}</div>
+    ) : null;
   }
-
-  if (!summary) return null;
 
   // summary.due / net / remaining and each tender.amount are integer MINOR units.
   const fmt = (amount: number) => formatCurrencyMinor(amount, currency);
@@ -189,56 +234,134 @@ export default function OrderPaymentPanel({
   // A comped order is closed for free: hide the settle/refund inputs.
   // Lot 3 : un poste borne sans moyen mobile money active n'a rien a encaisser.
   const canSettle =
+    verified &&
     canPay &&
     methodChoices.length > 0 &&
     remaining > 0 &&
     summary.paymentStatus !== 'paid' &&
     !isComp &&
     !orderCancelled;
-  const canRefund = canGiveMoneyBack && summary.net > 0;
+  const canRefund = verified && canGiveMoneyBack && summary.net > 0;
   // Comp only applies to a fully-unsettled order (the server rejects partial).
-  const canOfferComp = canComp && summary.paymentStatus === 'pending' && !orderCancelled;
+  const canOfferComp =
+    verified && canComp && summary.paymentStatus === 'pending' && !orderCancelled;
   // Put an unpaid order on a running tab (never once paid or comped).
-  const canAttach = canPayFull && summary.paymentStatus !== 'paid' && !isComp && !orderCancelled;
+  const canAttach =
+    verified && canPayFull && summary.paymentStatus !== 'paid' && !isComp && !orderCancelled;
+
+  /**
+   * Relit la base. Le geste en cours y figure deja (reponse perdue, cle rejouee
+   * avec un autre montant) : on le dit, et seulement alors la cle est liberee.
+   * Renvoie null si la base n'a pas repondu : la cle reste, rien ne part.
+   */
+  const reread = async (
+    key: { current: string | null },
+    clear: () => void,
+  ): Promise<{ summary: PaymentSummary; booked: boolean } | null> => {
+    const { data: fresh, isError: failed } = await load();
+    if (failed || !fresh) return null;
+    const row = key.current && fresh.tenders.find((x) => x.clientRequestId === key.current);
+    if (!row) return { summary: fresh, booked: false };
+    key.current = null;
+    clear();
+    toast({
+      title: t('alreadyRecorded', { amount: fmt(row.amount) }),
+      description: t('alreadyRecordedDesc'),
+    });
+    onUpdate();
+    return { summary: fresh, booked: true };
+  };
+
+  /** Vrai si la base dit encore ce que la fiche affiche. */
+  const stillCurrent = async (
+    key: { current: string | null },
+    clear: () => void,
+  ): Promise<boolean> => {
+    const now = await reread(key, clear);
+    if (!now) {
+      toast({ title: t('checkFailed'), variant: 'destructive' });
+      return false;
+    }
+    if (now.booked) return false;
+    if (
+      now.summary.due === summary.due &&
+      now.summary.net === summary.net &&
+      now.summary.paymentStatus === summary.paymentStatus
+    )
+      return true;
+    toast({ title: t('sheetChanged'), description: t('sheetChangedDesc'), variant: 'destructive' });
+    onUpdate();
+    return false;
+  };
+
+  /** Un geste d'argent : verifier, envoyer, puis relire la base quoi qu'il arrive. */
+  const submit = async (
+    key: { current: string | null },
+    clear: () => void,
+    title: { done: string; failed: string },
+    send: (requestId: string) => Promise<{ error?: string }>,
+  ) => {
+    // F5: la cle est frappee UNE FOIS par geste et conservee tant que la base
+    // n'a pas dit ce qu'il est devenu. Un double-tap ou une tablette relancee
+    // rejoue la MEME cle, et l'index unique refuse le second mouvement.
+    key.current ??= crypto.randomUUID();
+    let error: string | undefined;
+    try {
+      error = (await answered(send(key.current))).error;
+    } catch {
+      // Reponse perdue : le geste est peut-etre inscrit, la relecture le dira.
+      error = t('answerLost');
+    }
+    if (error) {
+      const now = await reread(key, clear);
+      if (!now?.booked) toast({ title: title.failed, description: error, variant: 'destructive' });
+      return;
+    }
+    // Geste abouti: la prochaine saisie est un NOUVEAU mouvement de caisse.
+    key.current = null;
+    clear();
+    toast({ title: title.done });
+    await load();
+    onUpdate();
+  };
+
+  const clearTender = () => {
+    setTenderAmount('');
+    setTenderReference('');
+    setCashGiven('');
+  };
 
   const handleRecord = async () => {
     // The cashier types a MAJOR-unit amount (e.g. 12.50); the ledger stores minor.
     const amount = parseFloat(tenderAmount);
     if (!Number.isFinite(amount) || amount <= 0) return;
     if (tenderMethod === null || !tenderReady) return;
-    // F5: la cle est frappee UNE FOIS par geste et conservee tant que le geste
-    // n'a pas abouti. Un double-tap ou une tablette relancee rejoue donc la MEME
-    // cle, et l'index unique en base refuse le second mouvement de caisse. Sans
-    // elle, la commande passait 'paid' avec le double encaisse.
-    tenderKeyRef.current ??= crypto.randomUUID();
     // Facultative. Inferieure au versement : bouton desactive (tenderReady).
     const cashTenderedMinor =
       tenderMethod === 'cash' && Number.isFinite(givenMajor) && givenMajor > 0
         ? toMinorUnits(givenMajor, currency)
         : undefined;
     setLoading(true);
-    const res = await actionRecordTender(
-      tenantId,
-      orderId,
-      toMinorUnits(amount, currency),
-      tenderMethod,
-      tenderKeyRef.current,
-      tenderNeedsReference ? normalizePaymentReference(tenderReference) : undefined,
-      cashTenderedMinor,
-    );
-    setLoading(false);
-    if (res.error) {
-      toast({ title: t('paymentError'), description: res.error, variant: 'destructive' });
-      return;
+    try {
+      if (!(await stillCurrent(tenderKeyRef, clearTender))) return;
+      await submit(
+        tenderKeyRef,
+        clearTender,
+        { done: t('tenderRecorded'), failed: t('paymentError') },
+        (requestId) =>
+          actionRecordTender(
+            tenantId,
+            orderId,
+            toMinorUnits(amount, currency),
+            tenderMethod,
+            requestId,
+            tenderNeedsReference ? normalizePaymentReference(tenderReference) : undefined,
+            cashTenderedMinor,
+          ),
+      );
+    } finally {
+      setLoading(false);
     }
-    // Geste abouti: la prochaine saisie est un NOUVEAU mouvement de caisse.
-    tenderKeyRef.current = null;
-    toast({ title: t('tenderRecorded') });
-    setTenderAmount('');
-    setTenderReference('');
-    setCashGiven('');
-    await load();
-    onUpdate();
   };
 
   const handleRefund = async () => {
@@ -247,34 +370,30 @@ export default function OrderPaymentPanel({
     if (!Number.isFinite(amount) || amount <= 0) return;
     if (refundMethod === null) return;
     const minor = toMinorUnits(amount, currency);
-    // Lot 3 : niveau borne, la validation d'un responsable d'abord (pour CE
-    // montant au plus, sur CETTE commande, 2 minutes).
-    let overrideId: string | undefined;
-    if (refundMode === 'code') {
-      const granted = await askOverride({ act: 'refund', orderId, amount: minor });
-      if (!granted) return;
-      overrideId = granted;
-    }
+    const clearRefund = () => setRefundAmount('');
     setLoading(true);
-    refundKeyRef.current ??= crypto.randomUUID();
-    const res = await actionRefundOrder(
-      tenantId,
-      orderId,
-      minor,
-      refundMethod,
-      refundKeyRef.current,
-      overrideId,
-    );
-    setLoading(false);
-    if (res.error) {
-      toast({ title: t('refundError'), description: res.error, variant: 'destructive' });
-      return;
+    try {
+      if (!(await stillCurrent(refundKeyRef, clearRefund))) return;
+      // Lot 3 : niveau borne, la validation d'un responsable d'abord (pour CE
+      // montant au plus, sur CETTE commande, 2 minutes).
+      let overrideId: string | undefined;
+      if (refundMode === 'code') {
+        const granted = await askOverride({ act: 'refund', orderId, amount: minor });
+        if (!granted) return;
+        overrideId = granted;
+        // La saisie du code prend du temps : la note a pu changer entre-temps.
+        if (!(await stillCurrent(refundKeyRef, clearRefund))) return;
+      }
+      await submit(
+        refundKeyRef,
+        clearRefund,
+        { done: t('refunded'), failed: t('refundError') },
+        (requestId) =>
+          actionRefundOrder(tenantId, orderId, minor, refundMethod, requestId, overrideId),
+      );
+    } finally {
+      setLoading(false);
     }
-    refundKeyRef.current = null;
-    toast({ title: t('refunded') });
-    setRefundAmount('');
-    await load();
-    onUpdate();
   };
 
   return (
@@ -352,6 +471,13 @@ export default function OrderPaymentPanel({
             </ul>
           )}
         </div>
+
+        {(isError || (!verified && !isFetching)) && unreadable}
+        {!isError && !verified && isFetching && (
+          <p role="status" className="text-xs text-app-text-muted">
+            {t('checking')}
+          </p>
+        )}
 
         {/* Record a (partial) payment */}
         {canSettle && (

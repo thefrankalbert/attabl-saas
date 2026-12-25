@@ -5,7 +5,7 @@ import { createOrderService } from './order.service';
 import type { CompInput, CompResult, PaymentSummary, TenderInput } from './payment.types';
 import { summarize } from './payment.calc';
 import { fetchOrder, fetchTenders } from './payment.queries';
-import { callRecordTender } from './payment.record-tender';
+import { callRecordTender, OTHER_GESTURE_MESSAGE } from './payment.record-tender';
 
 /**
  * Payment service - split / partial / refund tenders (audit findings H2 + H8,
@@ -113,6 +113,9 @@ export function createPaymentService(supabase: SupabaseClient) {
             'UNAUTHORIZED',
             error,
           );
+        }
+        if ((error as { hint?: string }).hint === 'cle_autre_geste') {
+          throw new ServiceError(OTHER_GESTURE_MESSAGE, 'VALIDATION', error);
         }
         // La RPC leve check_violation quand le montant depasse le net encaisse:
         // (la garde du registre, pour l'insertion directe, leve 22023 avec un

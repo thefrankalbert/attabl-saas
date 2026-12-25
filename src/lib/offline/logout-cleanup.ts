@@ -32,14 +32,12 @@ export interface LogoutCleanupDeps {
   /** Nombre d'ecritures encore en file. */
   countPending: () => Promise<number>;
   /**
-   * Tente de vider la file, et rend le nombre d'ecritures DEFINITIVEMENT perdues
-   * au passage (refus serveur, ou expiration au-dela de MAX_AGE_MS).
+   * Tente de vider la file, et rend le nombre d'ecritures qui ne partiront plus
+   * toutes seules (refus serveur, ou expiration au-dela de MAX_AGE_MS).
    *
-   * Ce retour n'est pas decoratif. Le drain SUPPRIME les entrees expirees. Jeter
-   * son resultat rendait la perte totalement silencieuse: 4 commandes encaissees
-   * samedi soir, deconnexion dimanche midi, le drain les efface, le compteur
-   * retombe a zero, l'ecran est parfaitement normal et l'argent a disparu sans
-   * que personne ne sache qu'il a existe.
+   * Ce retour n'est pas decoratif. Le drain les sort de la file et les range dans
+   * la liste des operations non envoyees: sans ce nombre, le compteur retombe a
+   * zero et l'operateur part sans savoir qu'il a des ventes a ressaisir.
    */
   drain: () => Promise<{ lost: number }>;
   /** Supprime la base de cache de lecture. */
@@ -49,14 +47,14 @@ export interface LogoutCleanupDeps {
 }
 
 export interface LogoutCleanupResult {
-  /** true = ne pas deconnecter, des ecritures seraient perdues. */
+  /** true = ne pas deconnecter, des ecritures ne sont pas parties. */
   blocked: boolean;
   /** Nombre d'ecritures encore en attente. */
   pending: number;
   /**
-   * Ecritures definitivement perdues pendant la tentative (refus serveur ou
-   * expiration). On bloque aussi la deconnexion dans ce cas: c'est la SEULE
-   * occasion de le dire a l'operateur, l'entree n'existe deja plus.
+   * Ecritures abandonnees pendant la tentative (refus serveur ou expiration).
+   * On bloque aussi la deconnexion dans ce cas: l'operateur qui part doit
+   * l'apprendre maintenant. Elles restent dans la liste de cet appareil.
    */
   lost: number;
 }
@@ -107,7 +105,7 @@ export async function prepareLogout(
 
   if ((pending > 0 || lost > 0) && !options.force) {
     // On ne purge RIEN et on ne deconnecte pas: soit il reste des commandes a
-    // envoyer, soit certaines viennent d'etre perdues et l'operateur doit
+    // envoyer, soit certaines viennent d'etre abandonnees et l'operateur doit
     // l'apprendre maintenant, pas decouvrir un trou en caisse en fin de service.
     return { blocked: true, pending, lost };
   }

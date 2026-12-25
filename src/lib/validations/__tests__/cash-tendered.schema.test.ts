@@ -46,6 +46,7 @@ describe('constat M5: un remboursement ne rouvre jamais une note soldee', () => 
     status,
     reference: null,
     cashTendered: null,
+    clientRequestId: null,
     createdBy: null,
     createdAt: '2026-12-12T10:00:00Z',
   });
@@ -70,4 +71,22 @@ describe('constat M5: un remboursement ne rouvre jamais une note soldee', () => 
     expect(s.paymentStatus).toBe('partial');
     expect(remainingDue(s)).toBe(4000);
   });
+  // D1 : jamais soldee, un acompte rendu en entier laisse la note a encaisser.
+  it.each([
+    ['partial', null, 'served', 'pending', 8500],
+    ['pending', null, 'served', 'pending', 8500],
+    ['partial', '2026-12-24T10:00:00Z', 'served', 'refunded', null],
+    ['refunded', null, 'cancelled', 'refunded', null],
+    ['pending', null, 'cancelled', 'pending', null],
+  ] as const)(
+    'acompte rendu en entier (%s, payee le %s, %s) -> %s',
+    (from, paidAt, status, to, left) => {
+      const s = summarize({ ...order(from), paid_at: paidAt, status }, [
+        t(1000, 'completed'),
+        t(1000, 'refunded'),
+      ]);
+      expect(s.paymentStatus).toBe(to);
+      if (left !== null) expect(remainingDue(s)).toBe(left);
+    },
+  );
 });
