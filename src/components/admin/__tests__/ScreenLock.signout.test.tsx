@@ -86,6 +86,17 @@ describe('ScreenLock : se deconnecter', () => {
     expect(assign).toHaveBeenCalledWith('/login');
   });
 
+  it('une operation de plus entre les deux appuis : annoncee avant de sortir', async () => {
+    preparer.mockResolvedValue({ blocked: true, pending: 0, lost: 1 });
+    await cliquerSortie();
+    preparer.mockResolvedValue({ blocked: true, pending: 0, lost: 2 });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'signOut' }));
+    });
+    expect(preparer).not.toHaveBeenCalledWith({ force: true });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('commandes hors ligne en attente : pas de deconnexion, message', async () => {
     preparer.mockResolvedValue({ blocked: true, pending: 2, lost: 0 });
     await cliquerSortie();

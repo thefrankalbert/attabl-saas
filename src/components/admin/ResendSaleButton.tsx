@@ -21,6 +21,7 @@ import { Loader2 } from '@/lib/icons';
 import { logger } from '@/lib/logger';
 import type { OutboxEntry } from '@/lib/offline/outbox';
 import { getOrderOutbox } from '@/lib/offline/outbox-idb';
+import { getOutboxIdentity } from '@/lib/offline/outbox-identity';
 import { OUTBOX_CHANGED_EVENT } from '@/lib/offline/submit-order';
 import { resendSale } from '@/lib/offline/resend-sale';
 import { useSaleNoticeText } from '@/hooks/useSaleNoticeText';
@@ -42,6 +43,10 @@ export function ResendSaleButton({ entry, title }: Props) {
   const [served, setServed] = useState(true);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+
+  // Lu a l'affichage : l'argent compte dans la caisse de qui envoie.
+  const sender = getOutboxIdentity()?.userId;
+  const colleague = !!entry.ownerUserId && !!sender && entry.ownerUserId !== sender;
 
   const send = async () => {
     if (sending) return;
@@ -116,18 +121,27 @@ export function ResendSaleButton({ entry, title }: Props) {
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t('resendTitle')}</AlertDialogTitle>
-            <AlertDialogDescription>{t('resendDescription')}</AlertDialogDescription>
+            <AlertDialogDescription>
+              {t('resendDescription')}
+              {colleague && (
+                <span className="mt-2 block font-medium text-foreground">
+                  {t('resendColleague')}
+                </span>
+              )}
+            </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="flex min-h-[44px] items-center gap-3">
             <Checkbox
               id={servedId}
+              aria-describedby={`${servedId}-effet`}
               checked={served}
               onCheckedChange={(checked) => setServed(checked === true)}
             />
-            <Label htmlFor={servedId} className="leading-snug">
-              {t(served ? 'servedYes' : 'servedNo')}
-            </Label>
+            <Label htmlFor={servedId}>{t('served')}</Label>
           </div>
+          <p id={`${servedId}-effet`} className="text-sm text-muted-foreground">
+            {t(served ? 'servedYes' : 'servedNo')}
+          </p>
           <AlertDialogFooter>
             <AlertDialogCancel>{tc('cancel')}</AlertDialogCancel>
             <AlertDialogAction onClick={() => void send()}>{t('resend')}</AlertDialogAction>

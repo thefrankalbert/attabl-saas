@@ -1312,6 +1312,20 @@ describe('POST /api/orders/pos - vente renvoyee depuis les operations non envoye
     expect(ordersChain.update).not.toHaveBeenCalled();
   });
 
+  it('vente d un collegue : son nom est dans la note', async () => {
+    const row = mockAdminUserRow.data as Record<string, unknown>;
+    row.full_name = 'Awa Traore';
+    const sold_by = '9b2f6c1e-3d4a-4f5b-8c6d-7e8f9a0b1c2d';
+    try {
+      await send({ deferred: { ...deferred(false), sold_by } });
+    } finally {
+      delete row.full_name;
+    }
+    expect(mockCreateOrderWithItems.mock.calls[0][0].notes).toBe(
+      'Vente du 24/12 à 20:15, envoyée plus tard, faite par Awa Traore - sans sel',
+    );
+  });
+
   it('temoin : une vente normale garde sa note et sa table', async () => {
     await send({});
     expect(mockCreateOrderWithItems.mock.calls[0][0]).toMatchObject({

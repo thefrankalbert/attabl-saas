@@ -18,6 +18,7 @@ vi.mock('@/lib/offline/outbox-idb', () => ({
 vi.mock('sonner', () => ({ toast: h.toast }));
 
 import { ResendSaleButton } from '../ResendSaleButton';
+import { setOutboxIdentity } from '@/lib/offline/outbox-identity';
 
 const sale = (over: Partial<OutboxEntry> = {}): OutboxEntry => ({
   id: 'k1',
@@ -39,19 +40,20 @@ const fetchMock = vi.fn();
 const answer = (status: number, body: object) =>
   fetchMock.mockResolvedValue(new Response(JSON.stringify(body), { status }));
 
-const send = async (untick = false) => {
+const send = async (untick = false, over: Partial<OutboxEntry> = {}) => {
   render(
     <NextIntlClientProvider locale="fr-FR" messages={fr} timeZone="UTC">
-      <ResendSaleButton entry={sale()} title="Vente - Table 5" />
+      <ResendSaleButton entry={sale(over)} title="Vente - Table 5" />
     </NextIntlClientProvider>,
   );
   fireEvent.click(screen.getByRole('button', { name: 'Renvoyer : Vente - Table 5' }));
   const box = await screen.findByRole('checkbox');
   expect(box).toBeChecked();
+  const colleague = screen.queryByText(/Vente faite par un collègue/) !== null;
   if (untick) fireEvent.click(box);
   fireEvent.click(screen.getByRole('button', { name: 'Renvoyer' }));
   await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-  return JSON.parse(fetchMock.mock.calls[0][1].body);
+  return { ...JSON.parse(fetchMock.mock.calls[0][1].body), colleague };
 };
 
 describe('renvoyer une vente non envoyee', () => {
@@ -81,6 +83,20 @@ describe('renvoyer une vente non envoyee', () => {
   it('pas encore servie : la case decochee part au serveur', async () => {
     answer(200, { success: true, paid: true });
     expect((await send(true)).deferred.served).toBe(false);
+  });
+
+  it('vente d un collegue : le dit avant l envoi et transmet son auteur', async () => {
+    setOutboxIdentity({ userId: 'moi', tenantId: 't1' });
+    answer(200, { success: true, paid: true });
+    const body = await send(false, { ownerUserId: 'awa' });
+    expect(body.colleague).toBe(true);
+    expect(body.deferred.sold_by).toBe('awa');
+  });
+
+  it('ma propre vente : rien a signaler', async () => {
+    setOutboxIdentity({ userId: 'moi', tenantId: 't1' });
+    answer(200, { success: true, paid: true });
+    expect((await send(false, { ownerUserId: 'moi' })).colleague).toBe(false);
   });
 
   it('prix monte : le reste a encaisser est dit et reste dans la liste', async () => {

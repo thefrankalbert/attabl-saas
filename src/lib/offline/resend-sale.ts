@@ -56,7 +56,7 @@ export async function resendSale(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         ...(entry.body as object),
-        deferred: { sold_at: entry.createdAt, served },
+        deferred: { sold_at: entry.createdAt, served, sold_by: entry.ownerUserId },
       }),
       ...siteReferrer(entry.siteSlug),
       signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),

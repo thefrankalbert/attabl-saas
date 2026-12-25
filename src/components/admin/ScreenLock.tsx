@@ -64,7 +64,8 @@ export function ScreenLock({
   const [userEmail, setUserEmail] = useState('');
   const [sessionExpired, setSessionExpired] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  const [listSeen, setListSeen] = useState(false);
+  // Operations a verifier deja annoncees sur cet ecran verrouille.
+  const [lostSeen, setLostSeen] = useState(0);
   // Jeton Turnstile transmis au serveur Auth par la route de deverrouillage.
   // Il ne sert qu'une fois: remis a zero apres chaque reponse.
   const [captchaToken, setCaptchaToken] = useState('');
@@ -116,7 +117,7 @@ export function ScreenLock({
 
       if (response.ok) {
         setPassword('');
-        setListSeen(false);
+        setLostSeen(0);
         onUnlock();
       } else {
         const data = (await response.json().catch(() => ({}))) as {
@@ -155,10 +156,10 @@ export function ScreenLock({
     setError('');
     try {
       const { blocked, pending, lost } = await prepareLogoutInBrowser({ force: false });
-      if (blocked && pending === 0 && listSeen) {
+      if (blocked && pending === 0 && lost <= lostSeen) {
         await prepareLogoutInBrowser({ force: true });
       } else if (blocked) {
-        setListSeen(pending === 0);
+        setLostSeen(pending === 0 ? lost : 0);
         setError(pending > 0 ? t('signOutBlocked') : t('signOutListLeft', { count: lost }));
         setSigningOut(false);
         return;

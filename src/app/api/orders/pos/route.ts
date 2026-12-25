@@ -13,7 +13,7 @@ import { assertOrderFeaturesAllowed } from '@/services/plan-enforcement.service'
 import { fetchMenuItemsByIds } from '@/lib/menu-items-query';
 import { scheduleDestock } from '../schedule-destock';
 import { refuseUnknownRestaurant } from '@/lib/auth/restaurant-inconnu';
-import { deferredSaleNote, markDeferredSaleServed } from './deferred-sale';
+import { deferredSaleNote, deferredSeller, markDeferredSaleServed } from './deferred-sale';
 import { applyPosPayment, type PosPaymentResult } from './apply-pos-payment';
 import {
   paymentReferenceFor,
@@ -367,7 +367,11 @@ export async function POST(request: Request) {
       const formerTable = deferred.served ? ticketTable : undefined;
       if (deferred.served) ticketTable = undefined;
       ticketNotes = [
-        deferredSaleNote(deferred, tenant.timezone),
+        deferredSaleNote(
+          deferred,
+          tenant.timezone,
+          await deferredSeller(adminSupabase, deferred, tenant_id, user.id),
+        ),
         formerTable && `Table ${formerTable}`,
         ticketNotes,
       ]

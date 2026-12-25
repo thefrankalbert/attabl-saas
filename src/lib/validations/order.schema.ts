@@ -186,7 +186,12 @@ export const createPOSOrderSchema = z
     collected_minor: collectedAmountField,
     // Vente renvoyee a la main depuis les operations non envoyees.
     deferred: z
-      .object({ sold_at: z.number().int().positive().max(8.64e15), served: z.boolean() })
+      .object({
+        sold_at: z.number().int().positive().max(8.64e15),
+        served: z.boolean(),
+        // Compte qui a fait la vente, pour la note seulement : aucun droit n'en depend.
+        sold_by: z.string().uuid().optional(),
+      })
       .optional(),
     tip_amount: z.number().min(0).max(MAX_TIP_AMOUNT).optional(),
     notes: z.string().max(500).optional(),
