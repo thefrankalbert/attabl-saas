@@ -117,11 +117,13 @@ export default async function RootLayout({
               <ScrollRestoration />
             </Suspense>
             {children}
-            {/* The admin shell raises toasts above its fixed bottom nav by setting
-                --toast-bottom-offset (see bottom-nav-context.tsx). */}
+            {/* En haut au centre: en bas a droite, la notification couvrait le
+                bouton Encaisser de la caisse. */}
             <Toaster
-              offset={{ bottom: 'var(--toast-bottom-offset, 24px)' }}
-              mobileOffset={{ bottom: 'var(--toast-bottom-offset, 16px)' }}
+              position="top-center"
+              style={{ '--width': '20rem' } as React.CSSProperties}
+              offset={{ top: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}
+              mobileOffset={{ top: 'calc(env(safe-area-inset-top, 0px) + 8px)' }}
             />
             <KeyboardViewportSync />
             <RegisterSW />

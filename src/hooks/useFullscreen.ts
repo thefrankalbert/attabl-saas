@@ -14,17 +14,17 @@ export function useFullscreen() {
     return () => document.removeEventListener('fullscreenchange', onChange);
   }, []);
 
+  // Le plein ecran de l'application s'applique tout de suite; celui du
+  // navigateur est un plus. Un navigateur integre laisse la demande sans reponse
+  // et l'iPhone ne l'a pas : le bouton ne faisait alors rien.
   const toggleFullscreen = useCallback(() => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch(() => {
-        // Silently ignore - some browsers block without user gesture
-      });
+    setIsFullscreen(!isFullscreen);
+    if (isFullscreen) {
+      if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
     } else {
-      document.exitFullscreen().catch(() => {
-        // Silently ignore
-      });
+      void document.documentElement.requestFullscreen?.().catch(() => {});
     }
-  }, []);
+  }, [isFullscreen]);
 
   return { isFullscreen, toggleFullscreen };
 }
