@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { QueryClientProvider, dehydrate, hydrate } from '@tanstack/react-query';
 import { NextIntlClientProvider } from 'next-intl';
 import messages from '@/messages/fr-FR.json';
@@ -12,17 +12,25 @@ import RecipesClient from '../RecipesClient';
 // Les identifiants des plats avec fiche doivent survivre a cet aller-retour.
 
 const getRecipesOverview = vi.hoisted(() => vi.fn());
+const getRecipesForItem = vi.hoisted(() => vi.fn());
 vi.mock('next/navigation', () => ({ useParams: () => ({ site: 'resto' }) }));
 vi.mock('@/lib/supabase/client', () => ({ createClient: () => ({}) }));
 vi.mock('@/services/inventory.service', () => ({
-  createInventoryService: () => ({ getRecipesOverview }),
+  createInventoryService: () => ({ getRecipesOverview, getRecipesForItem }),
+}));
+vi.mock('@/services/recipe-scopes.service', () => ({
+  createRecipeScopesService: () => ({
+    getRecipeScopesForItem: async () => ({ sizes: [], supplements: [] }),
+  }),
 }));
 vi.mock('@/hooks/queries', () => ({
   useIngredients: () => ({ data: [], isError: false, refetch: vi.fn() }),
 }));
 vi.mock('@/hooks/usePermissions', () => ({ usePermissions: () => ({ can: () => true }) }));
-vi.mock('@/app/actions/inventory', () => ({ actionSetRecipe: vi.fn() }));
+vi.mock('@/app/actions/inventory', () => ({ actionSetRecipe: async () => ({ success: true }) }));
 vi.mock('@/components/features/inventory/RecipeImportExcel', () => ({ default: () => null }));
+
+const plat = (id: string) => ({ id, name: `Plat ${id}`, price: 1000, category_id: 'c1' });
 
 const visite = (client: ReturnType<typeof makeQueryClient>) =>
   render(
@@ -37,7 +45,6 @@ afterEach(cleanup);
 
 describe('RecipesClient - cache de l appareil', () => {
   it('garde le compte des fiches a la deuxieme visite, sans relire la base', async () => {
-    const plat = (id: string) => ({ id, name: `Plat ${id}`, price: 1000, category_id: 'c1' });
     getRecipesOverview.mockResolvedValue({
       menuItems: [plat('a'), plat('b'), plat('c')],
       recipeItemIds: new Set(['a', 'b']),
@@ -54,5 +61,25 @@ describe('RecipesClient - cache de l appareil', () => {
     visite(second);
     expect(await screen.findByText(/2 sur 3/)).toBeTruthy();
     expect(getRecipesOverview).toHaveBeenCalledTimes(1);
+  });
+
+  it('ancien cache avec {}: la page s ouvre et une fiche s enregistre', async () => {
+    getRecipesOverview.mockReturnValue(new Promise(() => {}));
+    getRecipesForItem.mockResolvedValue([
+      { ingredient_id: 'i1', ingredient: { name: 'Riz', unit: 'kg' }, quantity_needed: 1 },
+    ]);
+    const client = makeQueryClient();
+    client.setQueryData(['recipes-data', 't1'], {
+      menuItems: [plat('a'), plat('b')],
+      recipeIds: {},
+    });
+    visite(client);
+    expect(await screen.findByText(/0 sur 2/)).toBeTruthy();
+
+    fireEvent.click(screen.getByText('Plat a'));
+    // Attendre la fiche: enregistrer avant son chargement enverrait une fiche vide.
+    await screen.findByDisplayValue('1');
+    fireEvent.click(screen.getByRole('button', { name: /Enregistrer/ }));
+    expect(await screen.findByText(/1 sur 2/)).toBeTruthy();
   });
 });

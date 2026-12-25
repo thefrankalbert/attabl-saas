@@ -220,12 +220,14 @@ describe('KDSTicket', () => {
   });
 
   it('shows the due time in the tenant locale, 24 h clock (no AM/PM)', () => {
-    const createdAt = new Date(2026, 10, 9, 13, 32);
     render(
-      <KDSTicket order={makeOrder({ created_at: createdAt.toISOString() })} {...mockCallbacks} />,
+      <KDSTicket
+        order={makeOrder({ created_at: '2026-11-09T13:32:00.000Z' })}
+        {...mockCallbacks}
+      />,
     );
 
-    // created_at + 20 min = 13:52 local time.
+    // created_at + 20 min = 13:52 a l'heure du restaurant.
     expect(screen.getByText(/due 13:52/)).toBeInTheDocument();
     expect(screen.queryByText(/AM|PM/)).not.toBeInTheDocument();
   });

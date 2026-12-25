@@ -41,6 +41,9 @@ interface RecipesClientProps {
   tenantId: string;
 }
 
+/** Un ancien cache de l'appareil peut contenir {} (Set ecrit en JSON) au lieu du tableau. */
+const recipeIdSet = (ids: unknown) => new Set<string>(Array.isArray(ids) ? ids : []);
+
 export default function RecipesClient({ tenantId }: RecipesClientProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [filterRecipe, setFilterRecipe] = useState<RecipeFilter[]>([]);
@@ -99,7 +102,7 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
   const loading = !isMounted || isQueryLoading;
 
   const menuItems = recipeData?.menuItems ?? [];
-  const itemsWithRecipes = new Set(recipeData?.recipeIds);
+  const itemsWithRecipes = recipeIdSet(recipeData?.recipeIds);
 
   // Guards against out-of-order responses: only the latest load may write state
   // (two quick clicks on different dishes would otherwise show dish A's recipe
@@ -243,7 +246,7 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
         ['recipes-data', tenantId],
         (prev: { menuItems: MenuItem[]; recipeIds: string[] } | undefined) => {
           if (!prev) return prev;
-          const recipeIds = new Set(prev.recipeIds);
+          const recipeIds = recipeIdSet(prev.recipeIds);
           if (payload.length > 0) {
             recipeIds.add(selectedItemId);
           } else {
