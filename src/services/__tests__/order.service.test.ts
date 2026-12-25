@@ -1216,6 +1216,21 @@ describe('OrderService', () => {
       });
     });
 
+    // Une note a 0 (code promo couvrant tout) se solde par le gerant : la
+    // caissiere doit savoir a qui s'adresser. Les autres 42501 ne changent pas.
+    it.each([
+      [
+        "Solder une commande a 0 exige l'autorite sur l'argent",
+        'Cette note est à 0. Demandez au gérant de la solder.',
+      ],
+      ['Encaissement non autorise', "Le paiement n'a pas pu être enregistré"],
+    ])('refus 42501 "%s"', async (message, shown) => {
+      const m = makeSupabase({ data: null, error: { code: '42501', message } });
+      await expect(
+        createOrderService(m.client).markPaid('o1', 't1', { method: 'cash' }),
+      ).rejects.toMatchObject({ code: 'VALIDATION', message: shown });
+    });
+
     // Contre-verification finale: tout 23514 devenait "Pourboire non inclus
     // dans votre plan", alors que la liste des moyens de paiement leve aussi
     // 23514 (orders_payment_method_check).
