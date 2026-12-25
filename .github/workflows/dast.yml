@@ -1,23 +1,26 @@
-# Test d'intrusion automatique du site en ligne (DAST).
+# Test d'intrusion automatique (DAST).
 #
 # Remplace le test d'intrusion fait a la main le 2026-11-12 par deux outils
-# reconnus qui attaquent le site comme un tiers le ferait, depuis l'exterieur:
+# reconnus qui attaquent le site comme un tiers le ferait:
 #   - OWASP ZAP (scan "baseline"): explore le site et signale en-tetes de
 #     securite manquants, cookies mal proteges, fuites d'information, etc.
 #   - Nuclei (ProjectDiscovery): des milliers de controles connus (CVE,
 #     mauvaises configurations, fichiers exposes, panneaux d'admin).
 #
-# Les deux sont PASSIFS ou NON DESTRUCTIFS: ZAP baseline ne fait que lire les
-# reponses, et Nuclei exclut les modeles intrusifs, de deni de service et de
-# fuzzing. Rien n'est ecrit en base. Debit limite (10 requetes/s).
+# La cible est une COPIE LOCALE: version construite, base Supabase jetable,
+# jamais la production. Mesure du 2026-12-25: l'anti-DDoS de Vercel arretait
+# 82 % des demandes venues du reseau de nos robots. "0 constat" ne prouvait
+# donc presque rien. La production ne recoit plus que les controles
+# DNS et TLS, qui n'envoient pas de rafale de pages.
 #
-# La cible est la PRODUCTION: ZAP ne doit donc jamais SOUMETTRE de formulaire.
-# Le 19/12, l'araignee AJAX (-j) remplissait et envoyait le formulaire de
-# contact, et des e-mails de test "ZAP" arrivaient sur support@attabl.com a
-# chaque passage. Sans -j, et avec l'envoi de formulaires coupe dans
-# l'araignee classique (spider.processform et spider.postform), ZAP ne fait plus
-# que des GET. A terme: viser une preview ou le banc local plutot que la
-# production.
+# Un scan vert doit PROUVER qu'il a travaille:
+#   - temoin positif: un faux phpinfo est pose sur la copie, Nuclei doit le
+#     trouver, sinon le run echoue;
+#   - assez de demandes envoyees, scan mene au bout, peu d'erreurs ou de refus;
+#   - ZAP: assez de vraies pages recues (.zap/compter-reponses.py).
+#
+# ZAP ne SOUMET jamais de formulaire (pas de -j, processform et postform a
+# false): meme regle qu'avant, au cas ou la cible changerait un jour.
 #
 # Quand: chaque jour, apres chaque mise en production, et a la demande.
 # Un constat fait echouer le run: GitHub previent alors le proprietaire par
@@ -38,9 +41,12 @@ on:
       - '.github/workflows/dast.yml'
       - '.zap/**'
       - '.nuclei-ignore'
+      - 'scripts/run-journeys-local.sh'
+      - 'scripts/verifier-scan-dast.sh'
+      - 'scripts/verifier-zap.sh'
 
 concurrency:
-  group: dast
+  group: dast-${{ github.ref }}
   cancel-in-progress: false
 
 # Least privilege: the token can only read the code. A job that needs more
@@ -48,17 +54,40 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  TARGET: https://attabl.com
-
 jobs:
-  zap:
-    name: OWASP ZAP (baseline)
+  copie-locale:
+    name: ZAP et Nuclei (copie locale)
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
+    env:
+      TARGET: http://localhost:3100
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.1.0
+      - run: pnpm install --frozen-lockfile
+
+      - name: Temoin positif (faux phpinfo, sur la copie seulement)
+        run: echo '<h1>PHP Version 7.4.0</h1><h2>PHP Extension</h2>' > public/phpinfo.php
+
+      - name: Copie locale du site (version construite)
+        run: |
+          JOURNEY_KEEP_UP=1 JOURNEY_PROD=1 nohup bash scripts/run-journeys-local.sh > "$RUNNER_TEMP/banc.log" 2>&1 &
+          for _ in $(seq 1 180); do
+            grep -q 'BANC PRET' "$RUNNER_TEMP/banc.log" && break
+            sleep 5
+          done
+          grep -q 'BANC PRET' "$RUNNER_TEMP/banc.log" || { tail -n 40 "$RUNNER_TEMP/banc.log" /tmp/journeys-dev.log | bash scripts/expurger-journal.sh; exit 1; }
+          curl -fsS -o /dev/null --max-time 30 "$TARGET"
+
+      # ZAP tourne sous un autre utilisateur: le fichier doit exister et s'ouvrir.
+      - run: touch zap-codes.json && chmod a+w zap-codes.json
       - uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0.15.0
         with:
           target: ${{ env.TARGET }}
@@ -66,50 +95,90 @@ jobs:
           # Jamais -j (araignee AJAX qui remplit et soumet les formulaires).
           # --autooff: sans lui, zap-baseline passe par l'Automation Framework,
           # dont le SpiderJob remet processForm/postForm a true et ecrase -config.
-          cmd_options: '-a -T 15 --autooff -z "-config spider.processform=false -config spider.postform=false"'
+          cmd_options: '-a -T 15 --autooff -z "-config spider.processform=false -config spider.postform=false" --hook=/zap/wrk/.zap/compter-reponses.py'
           fail_action: true
           allow_issue_writing: false
           artifact_name: zap-baseline
+      - name: ZAP a vraiment visite le site
+        if: ${{ !cancelled() }}
+        run: bash scripts/verifier-zap.sh zap-codes.json
 
-  nuclei:
-    name: Nuclei
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # Temoin positif: une cible injoignable ferait sortir Nuclei sans constat,
-      # donc un faux vert. On exige d'abord une reponse HTTP de la cible.
-      - name: Cible joignable
-        run: curl -fsS -o /dev/null --max-time 30 "$TARGET"
+      # L'action officielle installe l'outil; on le lance ensuite nous-memes pour
+      # garder ses compteurs dans un fichier.
       - uses: projectdiscovery/nuclei-action@cc153d0541e1adf8a42bbe31c0a4fb2376147538 # v3.1.1
+        if: ${{ !cancelled() }}
         with:
-          args: >-
-            -u ${{ env.TARGET }}
-            -severity low,medium,high,critical
-            -etags intrusive,dos,fuzz,bruteforce,default-login
-            -rate-limit 10
-            -jsonl -output nuclei.jsonl
-            -silent -no-color
-      - name: Fail on any finding not accepted in writing
+          version: v3.11.1
+          args: -version
+      - name: Nuclei
+        if: ${{ !cancelled() }}
         run: |
-          touch nuclei.jsonl
-          if [ -f .nuclei-ignore ]; then
-            grep -v '^#' .nuclei-ignore | cut -f1 | sed '/^$/d' > ignored-ids.txt
-          else
-            : > ignored-ids.txt
-          fi
-          jq -c --rawfile ok ignored-ids.txt 'select(((.["template-id"]) as $id | ($ok | split("\n") | index($id))) | not)' nuclei.jsonl > open.jsonl
-          count=$(wc -l < open.jsonl | tr -d ' ')
-          echo "nuclei: $count finding(s)"
-          {
-            echo "### Nuclei: $count constat(s) sur $TARGET"
-            jq -r '"- \(.info.severity) \(.["template-id"]): \(.["matched-at"])"' open.jsonl
-          } >> "$GITHUB_STEP_SUMMARY"
-          [ "$count" -eq 0 ]
+          nuclei_bin="$(command -v nuclei || find "$RUNNER_TOOL_CACHE/nuclei" -name nuclei -type f | head -1)"
+          "$nuclei_bin" -u "$TARGET" \
+            -severity low,medium,high,critical \
+            -etags intrusive,dos,fuzz,bruteforce,default-login \
+            -rate-limit 50 -stats -stats-json -stats-interval 15 -http-stats \
+            -jsonl -output nuclei.jsonl -no-color > nuclei.log 2>&1
+          tail -30 nuclei.log | cut -c1-400
+
+      - name: Le scan a vraiment travaille, et aucun constat non accepte
+        if: ${{ !cancelled() }}
+        run: |
+          curl -fsS -o /dev/null --max-time 30 "$TARGET"
+          bash scripts/verifier-scan-dast.sh nuclei.jsonl nuclei.log localhost:3100
+
+      # Depot public: un artefact n'est pas masque par GitHub.
+      - name: Journal du serveur local, expurge
+        if: always()
+        run: '[ ! -f /tmp/journeys-dev.log ] || bash scripts/expurger-journal.sh < /tmp/journeys-dev.log > serveur-local.log'
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: nuclei-results
-          path: nuclei.jsonl
+          path: |
+            nuclei.jsonl
+            nuclei.log
+            serveur-local.log
+          if-no-files-found: ignore
+
+  production-dns-tls:
+    name: Nuclei DNS et TLS (production)
+    if: github.event_name != 'pull_request' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Sans reponse du site, Nuclei sortirait sans constat: faux vert.
+      # La copie en http ne dit rien des en-tetes que seule la production envoie.
+      - name: Site joignable, en-tetes de securite presents
+        run: |
+          curl -fsS -D entetes.txt -o /dev/null --max-time 30 --retry 3 --retry-all-errors https://attabl.com
+          manquants=0
+          for motif in '^strict-transport-security: *max-age=[1-9][0-9]{7}' "^content-security-policy:.*frame-ancestors '(none|self)'[[:space:]]*(;|$)" '^x-frame-options: *(deny|sameorigin)'; do
+            grep -qiE "$motif" entetes.txt || { echo "en-tete absent ou faible: $motif"; manquants=1; }
+          done
+          exit "$manquants"
+      - uses: projectdiscovery/nuclei-action@cc153d0541e1adf8a42bbe31c0a4fb2376147538 # v3.1.1
+        with:
+          version: v3.11.1
+          args: -version
+      - name: Nuclei DNS et TLS, compteurs exiges
+        run: |
+          nuclei_bin="$(command -v nuclei || find "$RUNNER_TOOL_CACHE/nuclei" -name nuclei -type f | head -1)"
+          "$nuclei_bin" -u https://attabl.com -type dns,ssl \
+            -severity info,low,medium,high,critical -rate-limit 10 \
+            -stats -stats-json -stats-interval 5 \
+            -jsonl -output nuclei.jsonl -no-color > nuclei.log 2>&1
+          tail -5 nuclei.log | cut -c1-400
+          # Temoin: tls-version (information) sort toujours si le site repond.
+          DAST_TEMOIN=tls-version DAST_SANS_HTTP=1 DAST_MIN_DEMANDES=100 \
+            bash scripts/verifier-scan-dast.sh nuclei.jsonl nuclei.log attabl.com:443
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: nuclei-dns-tls
+          path: |
+            nuclei.jsonl
+            nuclei.log
           if-no-files-found: ignore
