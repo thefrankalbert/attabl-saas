@@ -5,6 +5,7 @@ import { getOrderOutbox } from '@/lib/offline/outbox-idb';
 import { getOutboxIdentity } from '@/lib/offline/outbox-identity';
 import { replayOrderEntry, OUTBOX_CHANGED_EVENT } from '@/lib/offline/submit-order';
 import { belongsHere } from '@/lib/offline/rejected-scope';
+import { settleGuestOrders } from '@/lib/offline/guest-outcome';
 import type { OutboxEntry } from '@/lib/offline/outbox';
 import { logger } from '@/lib/logger';
 
@@ -28,7 +29,11 @@ export interface UseOrderOutbox {
  * (client_request_id), so re-draining is safe. Not a data-fetching hook - it
  * replays queued writes, hence the direct fetch via replayOrderEntry.
  */
-export function useOrderOutbox(scope: 'staff' | 'guest' = 'staff'): UseOrderOutbox {
+export function useOrderOutbox(
+  scope: 'staff' | 'guest' = 'staff',
+  /** Restaurant de la vitrine, requis en 'guest'. */
+  guestSlug = '',
+): UseOrderOutbox {
   const [pending, setPending] = useState(0);
   const [rejected, setRejected] = useState<OutboxEntry[]>([]);
   const draining = useRef(false);
@@ -45,12 +50,15 @@ export function useOrderOutbox(scope: 'staff' | 'guest' = 'staff'): UseOrderOutb
   // jamais vu passer.
   const readRejected = useCallback(async () => {
     try {
-      const journal = await getOrderOutbox()?.listRejected();
-      if (journal) setRejected(journal.filter((entry) => belongsHere(entry, scope)));
+      const outbox = getOrderOutbox();
+      if (!outbox) return;
+      const mine = (await outbox.listRejected()).filter((entry) => belongsHere(entry, scope));
+      // Cote convive, le journal porte aussi les preuves d'arrivee : jamais au bandeau.
+      setRejected(scope === 'guest' ? await settleGuestOrders(outbox, mine, guestSlug) : mine);
     } catch (err) {
       logger.error('Order outbox listRejected failed', { err });
     }
-  }, [scope]);
+  }, [scope, guestSlug]);
 
   const flush = useCallback(async () => {
     const outbox = getOrderOutbox();

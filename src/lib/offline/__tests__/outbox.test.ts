@@ -769,3 +769,26 @@ describe('vente envoyee en arriere-plan', () => {
     expect(store.rejected).toHaveLength(0);
   });
 });
+
+describe('commande convive arrivee, appareil plein', () => {
+  const arrived: ReplayOutcome = { kind: 'success', arrived: { orderId: 'o1' } };
+  const seed = () => [{ ...entry('g1'), endpoint: '/api/orders' }];
+
+  it('garde la preuve quand le journal accepte', async () => {
+    const store = journalingStore(seed());
+    await createOutbox(store).drain(async () => arrived, CLOCK);
+    expect(store.rejected).toHaveLength(1);
+    expect(store.rejected[0].arrived).toEqual({ orderId: 'o1' });
+  });
+
+  it('retire la commande si la preuve ne peut pas etre ecrite', async () => {
+    const store = journalingStore(seed());
+    store.reject = async () => {
+      throw new Error('QuotaExceededError');
+    };
+    const result = await createOutbox(store).drain(async () => arrived, CLOCK);
+    expect(result.succeeded).toBe(1);
+    expect(result.stillQueued).toBe(0);
+    expect(await store.getAll()).toEqual([]);
+  });
+});

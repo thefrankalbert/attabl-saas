@@ -20,6 +20,9 @@ export interface OrderDetailData {
   total: number;
   subtotal: number | null;
   tip_amount: number;
+  tax_amount: number;
+  service_charge_amount: number;
+  discount_amount: number;
   /**
    * Vrai quand la base n'a pas rendu les montants (commande de plus de 24
    * heures, lot 2 des roles C.8) : plats sans prix, jamais un "0".
@@ -39,6 +42,9 @@ export interface TrackedDetailRow {
   total: number | null;
   subtotal: number | null;
   tip_amount: number | null;
+  tax_amount: number | null;
+  service_charge_amount: number | null;
+  discount_amount: number | null;
   created_at: string;
   order_items: Array<{
     item_name: string;
@@ -50,6 +56,26 @@ export interface TrackedDetailRow {
     modifiers?: unknown;
     customer_notes?: string | null;
   }> | null;
+}
+
+/** Lignes entre le sous-total et le total : libelle (cle `tenant`) et montant signe. */
+export function amountLines(
+  order: Pick<
+    OrderDetailData,
+    'total' | 'tip_amount' | 'tax_amount' | 'service_charge_amount' | 'discount_amount'
+  >,
+  subtotal: number,
+) {
+  const { service_charge_amount: service, tax_amount: tax, discount_amount: discount } = order;
+  const lines = [
+    { key: 'serviceCharge', amount: service },
+    { key: 'tax', amount: tax },
+    { key: 'discount', amount: -discount },
+    // Ancienne commande sans detail : l'ecart reste ecrit, la somme fait le total.
+    { key: 'receiptAdjustments', amount: order.total - subtotal - service - tax + discount },
+    { key: 'tip', amount: order.tip_amount },
+  ] as const;
+  return lines.filter(({ amount }) => Math.abs(amount) >= 0.005);
 }
 
 /**
