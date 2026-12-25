@@ -17,6 +17,7 @@ import { cashQuickAdd } from '@/components/admin/payment/payment-amounts';
 import { usePaymentAmounts } from '@/components/admin/payment/usePaymentAmounts';
 import { fromMinorUnits, toMinorUnits } from '@/lib/utils/money';
 import { useToast } from '@/components/ui/use-toast';
+import { useOfferReceipt } from '@/hooks/useOfferReceipt';
 import CompOrderDialog from '@/components/admin/orders/CompOrderDialog';
 import { orderTotalMajor, recordedTipMajor } from '@/components/admin/payment/order-amount';
 import { useSubscription } from '@/contexts/SubscriptionContext';
@@ -147,6 +148,7 @@ export default function PaymentModal({
   const canTip = canAccess('canAccessTips');
 
   const { toast } = useToast();
+  const offerReceipt = useOfferReceipt();
 
   const {
     tipAmount,
@@ -215,6 +217,7 @@ export default function PaymentModal({
             title:
               outcome.kind === 'alreadySettled' ? t('paymentAlreadySettled') : t('paymentSuccess'),
           });
+          void offerReceipt(order.tenant_id, order.id);
         }
         onSuccess();
         return;
