@@ -55,8 +55,21 @@ class MockAuthError extends Error {
   }
 }
 const mockGetAuthUser = vi.fn();
+const twoMemberships = {
+  from: () => {
+    const query = {
+      select: () => query,
+      eq: () => query,
+      is: () => query,
+      limit: async () => ({ data: [{ tenant_id: 'a' }, { tenant_id: 'b' }], error: null }),
+    };
+    return query;
+  },
+};
 vi.mock('@/lib/auth/get-session', () => ({
   getAuthenticatedUserWithTenant: () => mockGetAuthUser(),
+  // Lu seulement quand la requete ne dit pas son restaurant.
+  getAuthenticatedUser: async () => ({ user: { id: 'u1' }, supabase: twoMemberships }),
   AuthError: MockAuthError,
   PERMISSION_DENIED_CODE: 'permission_refusee',
 }));
@@ -302,7 +315,12 @@ function validPosBody() {
 function createMockRequest(body: unknown): Request {
   return new Request('http://localhost/api/orders/pos', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', origin: 'http://localhost' },
+    headers: {
+      'Content-Type': 'application/json',
+      origin: 'http://localhost',
+      // Pose par le proxy: la page de caisse dit toujours son restaurant.
+      'x-tenant-slug-hint': 'demo',
+    },
     body: JSON.stringify(body),
   });
 }
@@ -1390,5 +1408,21 @@ describe('POST /api/orders/pos - refus definitif ou a reessayer', () => {
     const { POST } = await import('@/app/api/orders/pos/route');
     const { body } = await parseResponse(await POST(createMockRequest(validPosBody())));
     expect(body.definitif).toBeUndefined();
+  });
+});
+
+describe('POST /api/orders/pos - rejeu sans page d origine', () => {
+  it('plusieurs restaurants : 409 avant toute garde, rien n est cree', async () => {
+    mockGetAuthUser.mockClear();
+    mockCreateOrderWithItems.mockClear();
+    const { POST } = await import('@/app/api/orders/pos/route');
+    const request = createMockRequest(validPosBody());
+    request.headers.delete('x-tenant-slug-hint');
+    const { status, body } = await parseResponse((await POST(request)) as NextResponse);
+    expect(status).toBe(409);
+    expect(body.code).toBe('restaurant_inconnu');
+    // La garde suivante prendrait le plus ancien restaurant du compte.
+    expect(mockGetAuthUser).not.toHaveBeenCalled();
+    expect(mockCreateOrderWithItems).not.toHaveBeenCalled();
   });
 });

@@ -34,6 +34,14 @@ export interface OutboxEntry {
   ownerUserId?: string;
   ownerTenantId?: string;
   /**
+   * Restaurant de la page ou le geste a ete fait, quand l'adresse le porte
+   * (`/sites/<slug>/...` sur le domaine principal). Transmis au rejeu, que le
+   * service worker envoie sans page d'origine. Le serveur le verifie toujours
+   * contre les appartenances: il oriente, il n'autorise rien. Absent sur un
+   * sous-domaine (l'hote suffit) et sur les entrees d'avant ce champ.
+   */
+  siteSlug?: string;
+  /**
    * Epoch ms de reservation pour rejeu (OFF-09). Pose atomiquement par
    * `store.claim` au demarrage d'un rejeu, efface quand le rejeu rend la main.
    * Une reservation plus vieille que CLAIM_TTL_MS est consideree abandonnee: le
@@ -239,6 +247,7 @@ export function createOutbox(store: OutboxStore) {
       now: number;
       ownerUserId?: string;
       ownerTenantId?: string;
+      siteSlug?: string;
       scopeKey?: string;
       detail?: OutboxDetail;
     }): Promise<OutboxEntry | null> {
@@ -258,6 +267,7 @@ export function createOutbox(store: OutboxStore) {
         attempts: 0,
         ownerUserId: input.ownerUserId,
         ownerTenantId: input.ownerTenantId,
+        siteSlug: input.siteSlug,
         scopeKey: input.scopeKey,
         detail: input.detail,
       };
