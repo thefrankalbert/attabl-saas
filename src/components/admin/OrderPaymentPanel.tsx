@@ -174,9 +174,16 @@ export default function OrderPaymentPanel({
   const lastTenderMethod = summary.tenders.findLast(
     (tender) => tender.status === 'completed',
   )?.method;
+  // Un moyen deja utilise sur CETTE commande reste remboursable, meme s'il n'est
+  // plus propose (desactive, ou pays du restaurant change).
+  const refundChoices = ALL_PAYMENT_METHOD_IDS.filter(
+    (id) =>
+      methodChoices.includes(id) ||
+      summary.tenders.some((tender) => tender.status === 'completed' && tender.method === id),
+  );
   const refundMethod: PaymentMethodId | null = effectivePaymentMethod(
-    refundMethodChoice ?? methodChoices.find((id) => id === lastTenderMethod) ?? null,
-    methodChoices,
+    refundMethodChoice ?? refundChoices.find((id) => id === lastTenderMethod) ?? null,
+    refundChoices,
   );
   const isComp = summary.paymentStatus === 'comp';
   // A comped order is closed for free: hide the settle/refund inputs.
@@ -428,7 +435,7 @@ export default function OrderPaymentPanel({
             <PaymentMethodPicker
               value={refundMethod}
               onChange={setRefundMethodChoice}
-              choices={methodChoices}
+              choices={refundChoices}
               disabled={loading}
             />
             <Input

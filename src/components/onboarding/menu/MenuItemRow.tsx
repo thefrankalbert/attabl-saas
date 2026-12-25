@@ -122,7 +122,7 @@ export function MenuItemRow({
           onChange={(e) => updateArticle(categoryId, item.id, 'price', e.target.value)}
         />
         <InputGroupAddon align="inline-end">
-          <InputGroupText>{getCurrencySymbol(currency || 'EUR')}</InputGroupText>
+          <InputGroupText>{getCurrencySymbol(currency || 'XAF')}</InputGroupText>
         </InputGroupAddon>
       </InputGroup>
       <Button

@@ -34,6 +34,18 @@ describe('scrubTokenFromUrl (audit PR #550, M1)', () => {
     expect(out).not.toContain(TOKEN);
   });
 
+  it('cle du QR et adresse encodee dans une autre adresse', () => {
+    expect(scrubTokenFromUrl(`/a#access_token=${TOKEN}&refresh_token=${TOKEN}&x=1`)).toBe(
+      '/a#access_token=[Filtered]&refresh_token=[Filtered]&x=1',
+    );
+    expect(scrubTokenFromUrl(`https://x.attabl.com/menu?table=4&k=${TOKEN}`)).toBe(
+      'https://x.attabl.com/menu?table=4&k=[Filtered]',
+    );
+    expect(scrubTokenFromUrl(`/login?redirect=%2Fa%3Ftoken%3D${TOKEN}%26x%3D1&y=2`)).toBe(
+      '/login?redirect=%2Fa%3Ftoken%3D[Filtered]%26x%3D1&y=2',
+    );
+  });
+
   it('temoin negatif : une adresse sans jeton reste intacte', () => {
     for (const url of [
       'https://attabl.com/auth/accept-invite',
@@ -66,7 +78,7 @@ describe('scrubBreadcrumb', () => {
     const plain = { category: 'navigation', data: { from: '/a', to: '/b' } };
     expect(scrubBreadcrumb(plain)).toEqual(plain);
     const bare: { category: string; data?: Record<string, unknown> } = { category: 'ui.click' };
-    expect(scrubBreadcrumb(bare)).toBe(bare);
+    expect(scrubBreadcrumb(bare)).toEqual(bare);
   });
 });
 
@@ -113,6 +125,72 @@ describe('scrubServerEvent (evenements serveur et edge, controle #637 M-A)', () 
   it('transaction : les spans sont nettoyes', () => {
     const out = scrubServerEvent({ spans: [{ data: { 'http.url': `/a?token_hash=${TOKEN}` } }] });
     expect(JSON.stringify(out)).not.toContain(TOKEN);
+  });
+
+  it('valeur undefined, date et boucle : rien ne leve, le jeton est retire', () => {
+    const date = new Date(0);
+    const data: Record<string, unknown> = {
+      vide: undefined,
+      nul: null,
+      date,
+      url: `/a?t=${TOKEN}`,
+    };
+    data.boucle = data;
+    const out = scrubServerEvent({ request: undefined, breadcrumbs: [{ data }] });
+    const sortie = out.breadcrumbs?.[0].data;
+    expect(sortie).toMatchObject({ vide: undefined, nul: null, date, url: '/a?t=[Filtered]' });
+    expect(sortie?.boucle).toBe(sortie);
+  });
+
+  it('code source des piles et objets vivants intacts, en-tete de l envoi nettoye', () => {
+    const vivant = { url: `/a?t=${TOKEN}` };
+    const frame = { context_line: 'a;t=1', pre_context: ['b;t=2'], post_context: ['c;t=3'] };
+    const event = {
+      request: undefined,
+      sdkProcessingMetadata: {
+        vivant,
+        dynamicSamplingContext: { transaction: `GET /a?t=${TOKEN}` },
+      },
+      exception: {
+        values: [
+          {
+            value: `GET /a?token=${TOKEN} a echoue`,
+            stacktrace: { frames: [{ ...frame, filename: `https://attabl.com/a?token=${TOKEN}` }] },
+          },
+        ],
+      },
+    };
+    const out = scrubServerEvent(event);
+    expect(out.sdkProcessingMetadata.vivant).toBe(vivant);
+    expect(out.sdkProcessingMetadata.dynamicSamplingContext).toEqual({
+      transaction: 'GET /a?t=[Filtered]',
+    });
+    expect(out.exception.values[0].value).toBe('GET /a?token=[Filtered] a echoue');
+    expect(out.exception.values[0].stacktrace.frames[0]).toEqual({
+      ...frame,
+      filename: 'https://attabl.com/a?token=[Filtered]',
+    });
+  });
+
+  it('transaction v11 : le referer range en liste est nettoye (trace, spans, fil)', () => {
+    const data = {
+      'http.request.header.referer': [`https://attabl.com/a?token=${TOKEN}`],
+      imbrique: { liste: [{ url: `/x#t=${TOKEN}` }] },
+      'http.response.status_code': 200,
+    };
+    const out = scrubServerEvent({
+      contexts: { trace: { data } },
+      spans: [{ data }],
+      breadcrumbs: [{ data }],
+    });
+    const attendu = {
+      'http.request.header.referer': ['https://attabl.com/a?token=[Filtered]'],
+      imbrique: { liste: [{ url: '/x#t=[Filtered]' }] },
+      'http.response.status_code': 200,
+    };
+    expect(out.contexts?.trace?.data).toEqual(attendu);
+    expect(out.spans?.[0].data).toEqual(attendu);
+    expect(out.breadcrumbs?.[0].data).toEqual(attendu);
   });
 
   it('temoin negatif : une adresse sans jeton reste intacte', () => {

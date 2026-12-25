@@ -48,10 +48,10 @@ export async function saveOnboardingStep(
     if (valid.teamSize !== undefined) tenantUpdate.taille_equipe = valid.teamSize;
     tenantUpdate.address = valid.address;
     tenantUpdate.city = valid.city;
-    tenantUpdate.country = valid.country;
     // Le fuseau suit le pays dans la meme ecriture (lot 2 des roles, V2). Pays
-    // absent de la saisie : il n'est pas ecrit, le fuseau non plus.
-    if (valid.country !== undefined) {
+    // absent ou pas encore choisi : il n'est pas ecrit, le fuseau non plus.
+    if (valid.country?.trim()) {
+      tenantUpdate.country = valid.country;
       tenantUpdate.timezone = resolveTenantTimezone({ country: valid.country });
     }
     tenantUpdate.phone = valid.phone;

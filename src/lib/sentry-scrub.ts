@@ -16,31 +16,56 @@ import type { ExhaustiveDataCollection } from '@sentry/nextjs';
 
 // `token_hash`: lien de recuperation du mot de passe (audit securite du
 // 2026-12-13, M-1), au cas ou une adresse le porterait encore en clair.
-const TOKEN_PARAM = /(^|[#?&;])(t|token|token_hash|code)=[^&#;]*/gi;
+// `k`: cle du QR d'une table. Les formes encodees (%3F, %26, %23, %3D) sont
+// celles d'une adresse rangee dans le parametre d'une autre (?redirect=...).
+const TOKEN_PARAM =
+  /(^|[#?&;]|%3F|%26|%23)(t|k|token|token_hash|access_token|refresh_token|code)(=|%3D)(?:(?!%26|%23)[^&#;\s"])*/gi;
 
 export const SCRUBBED = '[Filtered]';
 
 export function scrubTokenFromUrl(url: string): string {
-  return url.replace(TOKEN_PARAM, `$1$2=${SCRUBBED}`);
+  return url.replace(TOKEN_PARAM, `$1$2$3${SCRUBBED}`);
 }
 
-/** Toute valeur texte: les cles d'adresse varient (url.query, http.fragment...). */
-function scrubData<T extends Record<string, unknown>>(data: T): T {
-  const copy: Record<string, unknown> = { ...data };
-  for (const [key, value] of Object.entries(copy)) {
-    if (typeof value === 'string') copy[key] = scrubTokenFromUrl(value);
+/**
+ * Jamais nettoyees: ce sont des lignes de code source, ou `;t=` est du
+ * JavaScript minifie et non un jeton.
+ */
+const SOURCE_CODE_KEYS = new Set(['pre_context', 'context_line', 'post_context']);
+
+/**
+ * Nettoie toute valeur texte, dans les listes et les objets imbriques, quel que
+ * soit le champ. Viser des champs precis a deja laisse fuir un jeton: Sentry v11
+ * range les en-tetes en liste (`http.request.header.referer: ['...?token=...']`).
+ */
+function scrubDeep(value: unknown, seen: Map<object, unknown>): unknown {
+  if (typeof value === 'string') return scrubTokenFromUrl(value);
+  if (value === null || typeof value !== 'object') return value;
+  const known = seen.get(value);
+  if (known) return known;
+  if (Array.isArray(value)) {
+    const list: unknown[] = [];
+    seen.set(value, list);
+    for (const item of value) list.push(scrubDeep(item, seen));
+    return list;
   }
-  return copy as T;
+  const proto: unknown = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && proto !== null) return value;
+  const copy: Record<string, unknown> = {};
+  seen.set(value, copy);
+  for (const [key, item] of Object.entries(value)) {
+    copy[key] = SOURCE_CODE_KEYS.has(key) ? item : scrubDeep(item, seen);
+  }
+  return copy;
+}
+
+export function scrubBreadcrumb<T extends object>(breadcrumb: T): T {
+  return scrubDeep(breadcrumb, new Map()) as T;
 }
 
 interface WithData {
   data?: Record<string, unknown>;
   description?: string;
-}
-
-export function scrubBreadcrumb<T extends WithData>(breadcrumb: T): T {
-  if (!breadcrumb.data) return breadcrumb;
-  return { ...breadcrumb, data: scrubData(breadcrumb.data) };
 }
 
 interface ScrubbableEvent {
@@ -55,25 +80,19 @@ interface ScrubbableEvent {
   spans?: WithData[];
   transaction?: string;
   contexts?: { trace?: WithData } & Record<string, unknown>;
+  sdkProcessingMetadata?: Record<string, unknown>;
 }
 
-/** Adresse de la requete, Referer, fils d'Ariane et spans de l'evenement. */
+/** Tout l'evenement: erreur, transaction, spans, fils d'Ariane, contextes. */
 export function scrubEventUrls<T extends ScrubbableEvent>(event: T): T {
-  const next: T = { ...event };
-  if (event.request) {
-    const request = { ...event.request };
-    if (typeof request.url === 'string') request.url = scrubTokenFromUrl(request.url);
-    if (request.headers) {
-      const headers = { ...request.headers };
-      for (const name of Object.keys(headers)) {
-        if (name.toLowerCase() === 'referer') headers[name] = scrubTokenFromUrl(headers[name]);
-      }
-      request.headers = headers;
-    }
-    next.request = request;
+  const { sdkProcessingMetadata: meta, ...sent } = event;
+  const next = scrubDeep(sent, new Map()) as T;
+  // Objets vivants du SDK (requete, portees), non envoyes: gardes tels quels,
+  // sauf le contexte recopie dans l'en-tete de l'envoi (nom de transaction).
+  if (meta) {
+    const dynamicSamplingContext = scrubDeep(meta.dynamicSamplingContext, new Map());
+    next.sdkProcessingMetadata = { ...meta, dynamicSamplingContext };
   }
-  if (event.breadcrumbs) next.breadcrumbs = event.breadcrumbs.map(scrubBreadcrumb);
-  if (event.spans) next.spans = event.spans.map(scrubBreadcrumb);
   return next;
 }
 
@@ -118,7 +137,6 @@ export const SENTRY_DATA_COLLECTION = {
  * Evenements serveur et edge (erreurs ET transactions) : adresses nettoyees,
  * puis corps, cookies, en-tetes cookie/authorization et query string retires
  * (defense en profondeur, en plus de SENTRY_DATA_COLLECTION).
- * Nom de transaction et description des spans nettoyes aussi.
  */
 export function scrubServerEvent<T extends ScrubbableEvent>(event: T): T {
   const next = scrubEventUrls(event);
@@ -135,20 +153,6 @@ export function scrubServerEvent<T extends ScrubbableEvent>(event: T): T {
       request.headers = headers;
     }
     next.request = request;
-  }
-  if (next.contexts?.trace?.data) {
-    next.contexts = {
-      ...next.contexts,
-      trace: { ...next.contexts.trace, data: scrubData(next.contexts.trace.data) },
-    };
-  }
-  if (typeof next.transaction === 'string') next.transaction = scrubTokenFromUrl(next.transaction);
-  if (next.spans) {
-    next.spans = next.spans.map((span) =>
-      typeof span.description === 'string'
-        ? { ...span, description: scrubTokenFromUrl(span.description) }
-        : span,
-    );
   }
   return next;
 }

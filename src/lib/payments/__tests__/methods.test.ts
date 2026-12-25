@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import {
   ACTIVE_PAYMENT_METHOD_IDS,
@@ -5,6 +6,8 @@ import {
   DEFAULT_PAYMENT_METHODS,
   isValidPaymentReference,
   normalizePaymentReference,
+  paymentCountryOf,
+  paymentMethodsForCountry,
   paymentReferenceLooksOff,
   requiresPaymentReference,
 } from '../methods';
@@ -69,5 +72,52 @@ describe('numero de reference de la transaction (ordre 2026-12-05)', () => {
     expect(paymentReferenceLooksOff('wave', '')).toBe(false);
     // jamais bloquant : un format inhabituel reste une reference valide
     expect(isValidPaymentReference('992021a14ff315722669')).toBe(true);
+  });
+});
+
+describe('moyens proposes selon le pays du restaurant (2026-12-24)', () => {
+  const wallets = (country: string | null | undefined) =>
+    paymentMethodsForCountry(country).filter((id) => id !== 'cash' && id !== 'card');
+
+  it.each([
+    ['Burkina Faso', ['wave', 'orange_money', 'moov_money']],
+    ['Cameroun', ['wave', 'orange_money', 'mtn_momo']],
+    ['Tchad', ['moov_money']],
+    ['Gabon', ['moov_money']],
+    ['Congo-Brazzaville', ['mtn_momo']],
+    ["C\u00f4te d'Ivoire", ['wave', 'orange_money', 'moov_money', 'mtn_momo']],
+    ['Togo', ['moov_money']],
+    ['B\u00e9nin', ['moov_money', 'mtn_momo']],
+    ['Mali', ['wave', 'orange_money', 'moov_money']],
+    ['Niger', ['wave', 'moov_money']],
+    ['S\u00e9n\u00e9gal', ['wave', 'orange_money', 'free_money']],
+  ])('%s', (country, expected) => {
+    expect(wallets(country)).toEqual(expected);
+    // Especes et carte partout, quel que soit le pays.
+    expect(paymentMethodsForCountry(country).slice(0, 2)).toEqual(['cash', 'card']);
+  });
+
+  it('la casse, les accents et le code ISO ne changent rien', () => {
+    expect(wallets(' burkina-faso ')).toEqual(wallets('Burkina Faso'));
+    expect(wallets('BF')).toEqual(wallets('Burkina Faso'));
+  });
+
+  it.each([null, undefined, '', '   ', 'Wakanda', 'France', 'RDC', 'Congo', ' congo '])(
+    'pays absent, inconnu ou non verifie (%s): aucun moyen retire',
+    (country) => {
+      expect(paymentMethodsForCountry(country)).toEqual(ACTIVE_PAYMENT_METHOD_IDS);
+    },
+  );
+
+  it("inscription non finie: le pays par defaut de la base n'est pas cru", () => {
+    expect(paymentCountryOf({ country: 'Cameroun', onboarding_completed: false })).toBeNull();
+    expect(paymentCountryOf({ country: 'Cameroun', onboarding_completed: null })).toBeNull();
+    expect(paymentCountryOf({ country: 'Cameroun', onboarding_completed: true })).toBe('Cameroun');
+  });
+
+  it.each(['layout.tsx', 'settings/page.tsx'])('%s passe par paymentCountryOf', (file) => {
+    const source = readFileSync(`src/app/sites/[site]/admin/${file}`, 'utf8');
+    expect(source).toContain('paymentCountryOf(tenant)');
+    expect(source).not.toContain('paymentMethodsForCountry(tenant.country)');
   });
 });

@@ -3,6 +3,11 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getTenant } from '@/lib/cache';
 import { PaymentMethodsProvider } from '@/contexts/PaymentMethodsContext';
+import {
+  DEFAULT_PAYMENT_METHODS,
+  paymentCountryOf,
+  paymentMethodsForCountry,
+} from '@/lib/payments/methods';
 import { redirectToLogin, redirectToUnauthorized } from '@/lib/auth/redirect-to-main';
 import { enforceMfa, enforcePasswordStepDone, enforcePlateforme } from '@/lib/auth/mfa-guard';
 import { FENETRE_SENSIBLE_SECONDES } from '@/lib/auth/session-plateforme';
@@ -260,6 +265,12 @@ export default async function AdminLayout({
   const initialDark = parseDarkTheme(themeCookie);
   const followsSystemTheme = themeFollowsSystem(themeCookie);
 
+  // Moyens actives par le restaurant ET utilises dans son pays.
+  const enabledMethods = tenant.enabled_payment_methods ?? DEFAULT_PAYMENT_METHODS;
+  const tenantPaymentMethods = paymentMethodsForCountry(paymentCountryOf(tenant)).filter((id) =>
+    enabledMethods.includes(id),
+  );
+
   return (
     // Fuseau du RESTAURANT pour tout le tableau de bord (useTimeZone, useFormatter):
     // sans lui, chaque ecran affichait l'heure de l'appareil ou celle du serveur (D051).
@@ -277,7 +288,7 @@ export default async function AdminLayout({
             {/* Au-dessus du shell: barre laterale, barre du bas, menu du compte et
               pages lisent tous les MEMES droits effectifs que le serveur. */}
             <PermissionsProvider postes={postes} levels={navLevels}>
-              <PaymentMethodsProvider methods={tenant.enabled_payment_methods ?? null}>
+              <PaymentMethodsProvider methods={tenantPaymentMethods}>
                 <AdminLayoutClient
                   isDevMode={false}
                   basePath={`/sites/${tenantSlug}/admin`}

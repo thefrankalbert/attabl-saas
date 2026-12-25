@@ -50,6 +50,7 @@ function renderForm() {
   render(
     <PermissionsProvider postes={['owner']} levels={getEffectiveLevels({ postes: ['owner'] })}>
       <SettingsForm
+        paymentCountry={null}
         tenant={{ id: 't1', slug: 'demo' } as SettingsTenant}
         initialPaymentMethods={[]}
         initialTab="identity"
