@@ -13,6 +13,7 @@ const m = vi.hoisted(() => ({
   printReceipt: vi.fn<(o: unknown, t: unknown, s: unknown) => boolean>(() => true),
   getSummary: vi.fn(),
   logError: vi.fn(),
+  updateStatus: vi.fn(),
 }));
 
 vi.mock('next-intl', () => ({
@@ -22,7 +23,7 @@ vi.mock('next-intl', () => ({
 }));
 vi.mock('@/app/actions/orders', () => ({
   actionGetPaymentSummary: m.getSummary,
-  actionUpdateOrderStatus: vi.fn(),
+  actionUpdateOrderStatus: m.updateStatus,
 }));
 vi.mock('@/components/ui/use-toast', () => ({ useToast: () => ({ toast: m.toast }) }));
 vi.mock('@/lib/printing/receipt', () => ({ printReceipt: m.printReceipt }));
@@ -80,5 +81,18 @@ describe('useOrderDetails: recu et registre des paiements', () => {
       expect(m.printReceipt).toHaveBeenCalled();
     });
     expect(m.printReceipt.mock.calls[0]?.[2]).toEqual(summary);
+  });
+});
+
+describe('useOrderDetails: changement de statut refuse', () => {
+  it('nomme le statut, pour ne pas faire croire a un paiement rate', async () => {
+    m.getSummary.mockReturnValue(new Promise(() => {}));
+    m.updateStatus.mockResolvedValue({ error: 'coupure' });
+    const { result } = setup();
+    await act(() => result.current.handleStatusUpdate('delivered'));
+    expect(m.toast).toHaveBeenLastCalledWith({
+      title: 'statusUpdateError',
+      variant: 'destructive',
+    });
   });
 });

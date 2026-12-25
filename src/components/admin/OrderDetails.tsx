@@ -99,11 +99,12 @@ export default function OrderDetails({
           order={order}
           canComp={canComp}
           onSuccess={() => {
-            // Une commande deja servie n'a pas a repasser par 'servie'.
-            if (order.status === 'delivered') onUpdate();
-            else handleStatusUpdate('delivered');
             setShowPayment(false);
-            onClose();
+            onUpdate();
+            // Encaisser ne sert que ce qui est pret : une commande payee d'avance
+            // reste en cuisine. 'delivered' ferme la fiche lui-meme.
+            if (order.status === 'ready') void handleStatusUpdate('delivered');
+            else onClose();
           }}
         />
       )}
