@@ -187,6 +187,9 @@
     "errorPages": {
       "eyebrow404": "Erreur 404",
       "eyebrow500": "Erreur 500",
+      "offlineEyebrow": "Hors ligne",
+      "offlineTitle": "Pas de réseau pour l'instant",
+      "offlineBody": "Vérifiez votre Wi-Fi ou vos données mobiles. La page se recharge toute seule dès que le réseau revient.",
       "publicNotFoundTitle": "Cette page n'existe pas",
       "publicNotFoundBody": "Le lien est peut-être ancien, ou l'adresse contient une faute de frappe. L'accueil, lui, est toujours là.",
       "publicErrorTitle": "Ça a coincé de notre côté",
