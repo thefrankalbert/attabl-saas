@@ -73,6 +73,7 @@ function tenantResolu() {
       tenant_id: 'tenant-1',
       tenants: {
         name: 'Resto',
+        country: 'TD',
         stripe_customer_id: null,
         stripe_subscription_id: 'sub_1',
         trial_ends_at: null,
@@ -197,7 +198,10 @@ describe('POST /api/create-embedded-checkout: refus expliques et journalises', (
     const res = await POST(requete({ plan: 'pro' }));
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ clientSecret: 'cs_secret_1' });
+    expect(await res.json()).toEqual({
+      clientSecret: 'cs_secret_1',
+      timeZone: 'Africa/Ndjamena',
+    });
     expect(logger.warn).not.toHaveBeenCalled();
   });
 });

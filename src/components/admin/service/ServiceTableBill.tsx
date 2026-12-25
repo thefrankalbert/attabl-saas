@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useTimeZone, useTranslations } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowDataTransferHorizontalIcon, ServingFoodIcon } from '@hugeicons/core-free-icons';
 import { Badge } from '@/components/ui/badge';
@@ -154,6 +154,7 @@ function BillContent({ state, currency, onMove }: Props & { onMove: (orderId: st
 }
 
 function OrderBlock({ order, currency }: { order: TableBillOrder; currency: string }) {
+  const timeZone = useTimeZone();
   const t = useTranslations('service');
   const tc = useTranslations('common');
   const money = (amount: number) => formatAmountMinor(amount, currency);
@@ -169,7 +170,7 @@ function OrderBlock({ order, currency }: { order: TableBillOrder; currency: stri
       <div className="flex flex-wrap items-center gap-1.5 px-3 pt-2.5">
         <span className="mr-auto text-app-text-muted">
           {order.orderNumber && <span className="font-mono">{order.orderNumber}</span>}{' '}
-          {t('orderOpened')} {formatTimeHHMM(order.createdAt)}
+          {t('orderOpened')} {formatTimeHHMM(order.createdAt, timeZone)}
         </span>
         <Badge variant="outline" className="font-normal">
           {t(`billPayment.${order.paymentStatus}`)}
