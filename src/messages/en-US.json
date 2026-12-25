@@ -3559,12 +3559,12 @@
     "kpiAvgFlat": "No trend yet",
     "kpiVsYesterdayValue": "vs {value} yesterday",
     "kpiOrdersYesterday": "{value} at the same time yesterday",
-    "kpiAvgFoot": "Daily revenue / paid orders",
+    "kpiAvgFoot": "Daily revenue / paid orders, full refunds excluded",
     "revenuePeriod": "Revenue",
     "ordersPeriod": "Orders",
     "kpiRevenuePeriodFoot": "Total collected over the period",
     "kpiOrdersPeriodFoot": "Orders received over the period",
-    "kpiAvgPeriodFoot": "Collected revenue / paid orders",
+    "kpiAvgPeriodFoot": "Collected revenue / paid orders, full refunds excluded",
     "kpiAvgUp": "Average ticket up",
     "kpiAvgDown": "Average ticket down",
     "kpiTablesActive": "Service in progress",
@@ -5106,7 +5106,7 @@
       "methodRefunded": "{amount} refunded",
       "marginsTitle": "Margin per {item}",
       "marginsTotal": "Margin: {margin} on {coverage}% of sales",
-      "marginsHint": "Sales = (price + options) x quantity, minus the order discount spread across its {items}. A partial refund is not spread across {items} (it does not say which ones): it stays visible in revenue. Food cost = quantities in the recipe card x current stock item cost. With no recipe card, or with a stock item that has no cost, no margin is calculated: complete the cards in Recipes and Inventory.",
+      "marginsHint": "Sales = (price + options) x quantity, minus the order discount spread across its {items}. A partial refund is not spread across {items} (it does not say which ones): it stays visible in revenue. Food cost = quantities in the recipe card x current stock item cost. With no recipe card, or with a stock item that has no cost, no margin is calculated: complete the cards in Recipes and Inventory. A paid option with no recipe card counts as zero cost, so the margin reads too high.",
       "noRecipe": "No recipe card",
       "costIncomplete": "Incomplete cost",
       "colSold": "Sold",
@@ -5126,7 +5126,7 @@
       "lossesHint": "Losses recorded in the inventory (expired, broken, stolen...), valued at current stock item cost. An item without a cost carries the Missing cost badge: its value is not counted.",
       "noLosses": "No losses recorded in this period.",
       "colFoodCostPct": "Food cost %",
-      "marginsHintMenu": "Per {item}: quantity sold, food cost share and margin, as a percentage of the selling price. Food cost = recipe quantities x current stock item cost. With no recipe, or with a stock item that has no cost, no percentage is calculated."
+      "marginsHintMenu": "Per {item}: quantity sold, food cost share and margin, as a percentage of the selling price. Food cost = recipe quantities x current stock item cost. With no recipe, or with a stock item that has no cost, no percentage is calculated. A paid option with no recipe card counts as zero cost, so the margin reads too high."
     },
     "venueReport": {
       "title": "Reports by space",

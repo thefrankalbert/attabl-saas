@@ -3559,12 +3559,12 @@
     "kpiAvgFlat": "Pas encore de tendance",
     "kpiVsYesterdayValue": "Comparé à {value} hier",
     "kpiOrdersYesterday": "{value} hier à la même heure",
-    "kpiAvgFoot": "CA du jour / commandes payées",
+    "kpiAvgFoot": "CA du jour / commandes encaissées, hors remboursées en entier",
     "revenuePeriod": "Chiffre d'affaires",
     "ordersPeriod": "Commandes",
     "kpiRevenuePeriodFoot": "Total encaissé sur la période",
     "kpiOrdersPeriodFoot": "Commandes reçues sur la période",
-    "kpiAvgPeriodFoot": "CA encaissé / commandes payées",
+    "kpiAvgPeriodFoot": "CA encaissé / commandes encaissées, hors remboursées en entier",
     "kpiAvgUp": "Hausse du ticket moyen",
     "kpiAvgDown": "Recul du ticket moyen",
     "kpiTablesActive": "Service en cours",
@@ -5106,7 +5106,7 @@
       "methodRefunded": "{amount} remboursés",
       "marginsTitle": "Marge par {item}",
       "marginsTotal": "Marge : {margin} sur {coverage} % des ventes",
-      "marginsHint": "Ventes = (prix + options) x quantité, remise de la commande déduite au prorata des {items}. Un remboursement partiel n'est pas réparti sur les {items} (on ne sait pas ce qu'il concerne) : il reste visible dans le chiffre d'affaires. Coût matière = quantités de la fiche technique x coût actuel des articles en stock. Sans fiche, ou avec un article en stock sans coût, aucune marge n'est calculée : complétez les fiches dans Fiches techniques et Inventaire.",
+      "marginsHint": "Ventes = (prix + options) x quantité, remise de la commande déduite au prorata des {items}. Un remboursement partiel n'est pas réparti sur les {items} (on ne sait pas ce qu'il concerne) : il reste visible dans le chiffre d'affaires. Coût matière = quantités de la fiche technique x coût actuel des articles en stock. Sans fiche, ou avec un article en stock sans coût, aucune marge n'est calculée : complétez les fiches dans Fiches techniques et Inventaire. Une option payante sans fiche compte pour un coût de 0 : la marge est alors trop haute.",
       "noRecipe": "Pas de fiche technique",
       "costIncomplete": "Coût incomplet",
       "colSold": "Vendus",
@@ -5126,7 +5126,7 @@
       "lossesHint": "Pertes déclarées dans l'inventaire (péremption, casse, vol...), valorisées au coût actuel des articles en stock. Un article sans coût porte le badge Coût manquant : sa valeur n'est pas comptée.",
       "noLosses": "Aucune perte déclarée sur la période.",
       "colFoodCostPct": "Coût matière en %",
-      "marginsHintMenu": "Par {item} : la quantité vendue, la part du coût matière et la marge, en pourcentage du prix de vente. Coût matière = quantités de la fiche technique x coût actuel des articles en stock. Sans fiche, ou avec un article en stock sans coût, aucun pourcentage n'est calculé."
+      "marginsHintMenu": "Par {item} : la quantité vendue, la part du coût matière et la marge, en pourcentage du prix de vente. Coût matière = quantités de la fiche technique x coût actuel des articles en stock. Sans fiche, ou avec un article en stock sans coût, aucun pourcentage n'est calculé. Une option payante sans fiche compte pour un coût de 0 : la marge est alors trop haute."
     },
     "venueReport": {
       "title": "Rapports par espace",

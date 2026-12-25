@@ -10,12 +10,13 @@ BEGIN;
 SET LOCAL lock_timeout = '5s';
 
 CREATE OR REPLACE FUNCTION "private"."montant_ligne"("p_quantite" integer, "p_prix" bigint, "p_options" "jsonb", "p_devise" "text") RETURNS bigint
-    LANGUAGE "sql" IMMUTABLE
+    LANGUAGE "sql" IMMUTABLE PARALLEL SAFE
     SET "search_path" TO ''
     AS $$
   -- Meme formule que create_order_with_items : quantite x (prix + options).
   -- Prix de la ligne en unites mineures, prix des options en unites majeures.
-  -- Une option sans prix numerique vaut 0 : un rapport ne tombe jamais.
+  -- Une option sans prix numerique vaut 0. Commande sans devise (avant le
+  -- 2026-08-09) : enregistree sans decimale, donc facteur 1.
   SELECT p_quantite * (p_prix + CASE
     WHEN p_options IS NULL OR jsonb_typeof(p_options) <> 'array' OR p_options = '[]'::jsonb THEN 0
     ELSE (SELECT round(coalesce(sum(CASE WHEN jsonb_typeof(m -> 'price') = 'number'
@@ -37,9 +38,8 @@ BEGIN
   RETURN QUERY
   SELECT oi.menu_item_id AS item_id, MAX(oi.item_name)::TEXT AS item_name,
     SUM(oi.quantity)::BIGINT AS quantity_sold,
-    SUM(private.montant_ligne(oi.quantity, oi.price_at_order, oi.modifiers, COALESCE(o.display_currency, tn.currency)))::NUMERIC AS revenue
+    SUM(private.montant_ligne(oi.quantity, oi.price_at_order, oi.modifiers, o.display_currency))::NUMERIC AS revenue
   FROM order_items oi JOIN orders o ON o.id = oi.order_id
-    JOIN tenants tn ON tn.id = o.tenant_id
   WHERE o.tenant_id = p_tenant_id AND o.created_at >= p_start_date AND o.created_at <= p_end_date
     AND o.status != 'cancelled' AND o.payment_status IN ('paid', 'partial')
   GROUP BY oi.menu_item_id ORDER BY quantity_sold DESC LIMIT p_limit;
@@ -55,10 +55,9 @@ BEGIN
   RETURN QUERY
   SELECT
     c.name::TEXT AS category,
-    SUM(private.montant_ligne(oi.quantity, oi.price_at_order, oi.modifiers, COALESCE(o.display_currency, tn.currency)))::NUMERIC AS revenue
+    SUM(private.montant_ligne(oi.quantity, oi.price_at_order, oi.modifiers, o.display_currency))::NUMERIC AS revenue
   FROM order_items oi
   JOIN orders o ON o.id = oi.order_id
-  JOIN tenants tn ON tn.id = o.tenant_id
   JOIN menu_items mi ON mi.id = oi.menu_item_id
   JOIN categories c ON c.id = mi.category_id
   WHERE o.tenant_id = p_tenant_id
@@ -91,10 +90,9 @@ BEGIN
            oi.menu_item_id AS plat,
            MAX(oi.item_name)::text AS nom,
            SUM(oi.quantity)::bigint AS qte,
-           SUM(private.montant_ligne(oi.quantity, oi.price_at_order, oi.modifiers, COALESCE(o.display_currency, tn.currency)))::bigint AS ca
+           SUM(private.montant_ligne(oi.quantity, oi.price_at_order, oi.modifiers, o.display_currency))::bigint AS ca
       FROM order_items oi
       JOIN orders o ON o.id = oi.order_id
-      JOIN tenants tn ON tn.id = o.tenant_id
       -- Commandes anterieures a la migration (venue_id vide): zone de leur table.
       LEFT JOIN tables t ON o.venue_id IS NULL AND t.id = o.table_id AND t.tenant_id = o.tenant_id
       LEFT JOIN zones z ON z.id = t.zone_id AND z.tenant_id = o.tenant_id
@@ -143,8 +141,7 @@ BEGIN
            SUM(m.montant) OVER (PARTITION BY oi.order_id)::numeric AS total_lignes
       FROM order_items oi
       JOIN orders o ON o.id = oi.order_id
-      JOIN tenants tn ON tn.id = o.tenant_id
-     CROSS JOIN LATERAL (SELECT private.montant_ligne(oi.quantity, oi.price_at_order, oi.modifiers, COALESCE(o.display_currency, tn.currency)) AS montant) m
+     CROSS JOIN LATERAL (SELECT private.montant_ligne(oi.quantity, oi.price_at_order, oi.modifiers, o.display_currency) AS montant) m
      WHERE o.tenant_id = p_tenant_id
        AND o.created_at >= p_start_date
        AND o.created_at <= p_end_date
