@@ -73,6 +73,13 @@ export function OrderActionsPanel({
   const stepStatuses = (['pending', 'preparing', 'ready'] as const).filter(canSetStatus);
   const canServe = canSetStatus('delivered');
   const showStatusButtons = open && (stepStatuses.length > 0 || canServe);
+  // Recu et facture : commande prete, ou argent deja inscrit (qui paie d'avance
+  // n'attend pas la cuisine). La facture n'ecrit pas de reste a payer : pour un
+  // simple acompte, elle attend que la commande soit prete.
+  const isReady = order.status === 'ready' || order.status === 'delivered';
+  const settled = paymentStatus === 'paid' || paymentStatus === 'refunded';
+  const canPrintInvoice = isReady || settled;
+  const canPrintReceipt = canPrintInvoice || paymentStatus === 'partial';
   const showCheckout =
     !isComp && canPay && order.status !== 'cancelled' && paymentStatus === 'pending';
 
@@ -164,7 +171,7 @@ export function OrderActionsPanel({
             variant="secondary"
             size="sm"
             onClick={onPrintReceipt}
-            disabled={order.status !== 'ready' && order.status !== 'delivered'}
+            disabled={!canPrintReceipt}
             className="h-8 text-xs"
           >
             <HugeiconsIcon size={14} icon={ReceiptTextIcon} strokeWidth={1.5} />
@@ -174,7 +181,7 @@ export function OrderActionsPanel({
             variant="secondary"
             size="sm"
             onClick={onPrintInvoice}
-            disabled={order.status !== 'ready' && order.status !== 'delivered'}
+            disabled={!canPrintInvoice}
             className="h-8 text-xs"
           >
             <HugeiconsIcon size={14} icon={File02Icon} strokeWidth={1.5} />

@@ -387,6 +387,8 @@
     "kitchenTicketPrinted": "Impression ticket cuisine lancée",
     "clientReceiptPrinted": "Impression reçu client lancée",
     "invoicePrinted": "Impression facture lancée",
+    "receiptOffer": "Reçu du client",
+    "receiptOfferAction": "Imprimer le reçu",
     "receiptPaymentsUnavailable": "Impossible de charger les paiements. Réessayez l'impression.",
     "printWindowBlocked": "La fenêtre d'impression a été bloquée par le navigateur. Autorisez les fenêtres surgissantes pour ce site, puis réessayez.",
     "statusUpdated": "Statut mis à jour",
@@ -2992,7 +2994,8 @@
           "reconcile-payments": "Rapprochement des paiements (chaque nuit)",
           "trial-idle-emails": "Relance des essais inactifs (chaque matin)",
           "mobile-money": "Abonnements Orange Money : rappels et gel (chaque heure)",
-          "stock-verification": "Contrôle du stock : écarts, ventes non déduites, annulations (chaque nuit)"
+          "stock-verification": "Contrôle du stock : écarts, ventes non déduites, annulations (chaque nuit)",
+          "stock-digest": "Stock bas : un e-mail résumé par restaurant (chaque matin)"
         },
         "running": "Tourne normalement",
         "silent": "Ne passe plus : à vérifier",
@@ -4230,7 +4233,8 @@
     "city": "Ville",
     "cityPlaceholder": "ex : Ouagadougou",
     "country": "Pays",
-    "countryPlaceholder": "ex : Burkina Faso",
+    "countryPlaceholder": "Choisissez votre pays",
+    "countryUnknown": "Ce pays n'est pas reconnu. Choisissez-le dans la liste : il règle les heures et les moyens de paiement.",
     "phonePlaceholder": "+226 70 00 00 00",
     "modify": "Modifier",
     "recommendedFormat": "Format recommandé : PNG ou JPG",

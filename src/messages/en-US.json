@@ -387,6 +387,8 @@
     "kitchenTicketPrinted": "Kitchen ticket printing started",
     "clientReceiptPrinted": "Client receipt printing started",
     "invoicePrinted": "Invoice printing started",
+    "receiptOffer": "Customer receipt",
+    "receiptOfferAction": "Print receipt",
     "receiptPaymentsUnavailable": "Could not load the payments. Try printing again.",
     "printWindowBlocked": "The print window was blocked by the browser. Allow pop-ups for this site, then try again.",
     "statusUpdated": "Status updated",
@@ -2992,7 +2994,8 @@
           "reconcile-payments": "Payment reconciliation (nightly)",
           "trial-idle-emails": "Idle trial follow-up (every morning)",
           "mobile-money": "Orange Money subscriptions: reminders and freeze (hourly)",
-          "stock-verification": "Stock check: gaps, undeducted sales, cancellations (nightly)"
+          "stock-verification": "Stock check: gaps, undeducted sales, cancellations (nightly)",
+          "stock-digest": "Low stock: one summary e-mail per restaurant (every morning)"
         },
         "running": "Running normally",
         "silent": "Not running anymore: check it",
@@ -4230,7 +4233,8 @@
     "city": "City",
     "cityPlaceholder": "e.g. Ouagadougou",
     "country": "Country",
-    "countryPlaceholder": "e.g. Burkina Faso",
+    "countryPlaceholder": "Choose your country",
+    "countryUnknown": "This country is not recognized. Choose it from the list: it sets the times and the payment methods.",
     "phonePlaceholder": "+226 70 00 00 00",
     "modify": "Edit",
     "recommendedFormat": "Recommended format: PNG or JPG",

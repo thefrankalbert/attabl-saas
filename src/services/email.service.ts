@@ -462,6 +462,10 @@ export const sendAlerteExploitationEmail = async (
   }
 };
 
+/**
+ * Faux : aucune adresse joignable (rien a reessayer). Un envoi rate leve une
+ * erreur, pour que la tache du matin se declare en echec.
+ */
 export const sendStockAlertEmail = async (
   to: string[],
   data: {
@@ -477,15 +481,15 @@ export const sendStockAlertEmail = async (
   },
 ): Promise<boolean> => {
   if (to.length === 0) return false;
-  return (
-    await _svc.sendLowStockAlertEmail(to, {
-      restaurantName: data.tenantName,
-      items: data.items.map((i) => ({
-        name: i.name,
-        currentStock: i.current_stock,
-        threshold: i.min_stock_alert,
-      })),
-      dashboardUrl: data.dashboardUrl,
-    })
-  ).success;
+  const { success, error } = await _svc.sendLowStockAlertEmail(to, {
+    restaurantName: data.tenantName,
+    items: data.items.map((i) => ({
+      name: i.name,
+      currentStock: i.current_stock,
+      threshold: i.min_stock_alert,
+    })),
+    dashboardUrl: data.dashboardUrl,
+  });
+  if (!success && error !== 'ADDRESS_BLOCKED') throw new Error(`stock e-mail: ${error}`);
+  return success;
 };

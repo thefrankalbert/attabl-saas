@@ -10,6 +10,8 @@ const invalidateQueries = vi.hoisted(() => vi.fn());
 type Abonnement = { table: string; onReconnect?: () => void };
 const abonnements = vi.hoisted(() => [] as Abonnement[]);
 
+const offerReceipt = vi.hoisted(() => vi.fn());
+vi.mock('@/hooks/useOfferReceipt', () => ({ useOfferReceipt: () => offerReceipt }));
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
 vi.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({ invalidateQueries }),
@@ -89,6 +91,8 @@ describe('usePOSData - reference de la transaction (ordre 2026-12-05)', () => {
     expect(mutateAsync).toHaveBeenCalledWith(
       expect.objectContaining({ payment_method: 'wave', payment_reference: 'MP-2412' }),
     );
+    // Encaissee : le recu est propose tout de suite.
+    expect(offerReceipt).toHaveBeenCalledWith('t1', 'o1');
   });
 
   it('vente deja payee avec un autre moyen : la caisse le dit, sans annoncer un nouveau paiement', async () => {
@@ -109,6 +113,7 @@ describe('usePOSData - reference de la transaction (ordre 2026-12-05)', () => {
     expect(toast).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'alreadyPaidWith', variant: 'destructive' }),
     );
+    expect(offerReceipt).not.toHaveBeenCalled();
   });
 
   it('paiement refuse par le serveur : la caisse affiche la raison', async () => {

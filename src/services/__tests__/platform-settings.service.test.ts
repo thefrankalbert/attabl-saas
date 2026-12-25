@@ -39,6 +39,7 @@ describe('loadCronHeartbeats', () => {
       'trial-idle-emails',
       'mobile-money',
       'stock-verification',
+      'stock-digest',
     ]);
     expect(res.every((h) => h.needsAttention && h.lastRunAt === null)).toBe(true);
   });
@@ -68,6 +69,12 @@ describe('loadCronHeartbeats', () => {
         { job: 'mobile-money', last_run_at: ago(70), last_status: 'ok', last_duration_ms: 40 },
         {
           job: 'stock-verification',
+          last_run_at: ago(480),
+          last_status: 'ok',
+          last_duration_ms: 25,
+        },
+        {
+          job: 'stock-digest',
           last_run_at: ago(480),
           last_status: 'ok',
           last_duration_ms: 25,
@@ -109,10 +116,16 @@ describe('loadCronHeartbeats', () => {
           last_status: 'error',
           last_duration_ms: 25,
         },
+        {
+          job: 'stock-digest',
+          last_run_at: ago(480),
+          last_status: 'ok',
+          last_duration_ms: 25,
+        },
       ]),
       NOW,
     );
-    expect(res.map((h) => h.needsAttention)).toEqual([true, true, true, false, true, true]);
+    expect(res.map((h) => h.needsAttention)).toEqual([true, true, true, false, true, true, false]);
   });
 });
 
