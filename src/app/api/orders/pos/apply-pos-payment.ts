@@ -21,6 +21,35 @@ export type PosPaymentOutcome = 'paid' | 'not_payable' | 'failed';
 export interface PosPaymentResult {
   outcome: PosPaymentOutcome;
   reason?: string;
+  /**
+   * The sale was already paid with ANOTHER method than the one just sent. The
+   * ledger keeps the first one: the till must say it, or the evening count is
+   * wrong without anyone knowing.
+   */
+  recordedMethod?: string;
+}
+
+/** An order settled earlier, with the method booked then; null if not settled. */
+async function readSettledOrder(
+  supabase: AdminClient,
+  orderId: string,
+  tenantId: string,
+  sentMethod: string,
+): Promise<PosPaymentResult | null> {
+  const { data, error } = await supabase
+    .from('orders')
+    .select('payment_status, payment_method')
+    .eq('id', orderId)
+    .eq('tenant_id', tenantId)
+    .maybeSingle();
+  if (error) {
+    logger.error('POS order: replayed payment state unreadable', error, { orderId });
+    return { outcome: 'failed' };
+  }
+  if (data?.payment_status !== 'paid') return null;
+  return data.payment_method && data.payment_method !== sentMethod
+    ? { outcome: 'paid', recordedMethod: data.payment_method }
+    : { outcome: 'paid' };
 }
 
 /**
@@ -69,10 +98,25 @@ export async function applyPosPayment(
       reference,
       cashTendered,
     });
-    if (result.payment_status === 'paid') return { outcome: 'paid' };
+    if (result.payment_status === 'paid') {
+      // Nothing booked now: an earlier attempt did it, maybe with another method.
+      const settled = result.inserted
+        ? null
+        : await readSettledOrder(supabase, orderId, tenantId, paymentMethod);
+      return settled ?? { outcome: 'paid' };
+    }
     // Not booked: partly paid or otherwise settled by another gesture.
     return { outcome: result.inserted ? 'failed' : 'not_payable' };
   } catch (err) {
+    // Sale already booked under this key with another method (lost answer, then
+    // the cashier picked another one): the money is in, never ask for it again.
+    if (
+      err instanceof ServiceError &&
+      (err.details as { hint?: string } | undefined)?.hint === 'cle_autre_geste'
+    ) {
+      const settled = await readSettledOrder(supabase, orderId, tenantId, paymentMethod);
+      if (settled) return settled;
+    }
     if (err instanceof ServiceError && err.code !== 'INTERNAL') {
       // Cancelled, offered, unknown method, reference refused, out of reach:
       // a definitive answer, with its reason for the cashier.

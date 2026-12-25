@@ -21,6 +21,7 @@ import { useRealtimeSubscription } from '@/hooks/useRealtimeSubscription';
 import { useToast } from '@/components/ui/use-toast';
 import { toast as sonnerToast } from 'sonner';
 import { useSessionState } from '@/hooks/useSessionState';
+import { ALL_PAYMENT_METHOD_IDS } from '@/lib/payments/methods';
 import { calculateOrderTotal } from '@/lib/pricing/tax';
 import { formatCurrency } from '@/lib/utils/currency';
 import { fromMinorUnits } from '@/lib/utils/money';
@@ -49,6 +50,7 @@ export function usePOSData(
   requireCouponOverride?: (couponId: string) => Promise<string | null>,
 ) {
   const t = useTranslations('pos');
+  const tMethod = useTranslations('admin.settings.paymentMethod');
   // Lot 3 : coupon d'un poste dont "Remise" est borne = code d'un responsable.
   const { levels } = usePermissions();
   const discountMode = actMode(levels, 'discount');
@@ -364,6 +366,18 @@ export function usePOSData(
           description: order.paymentErrorCode
             ? `${t(REFERENCE_ERROR_KEYS[order.paymentErrorCode])} ${t('paymentNotRecordedDesc')}`
             : t('paymentNotRecordedDesc'),
+          variant: 'destructive',
+        });
+        options?.onCreated?.();
+      } else if (options?.paymentData && order.recordedMethod) {
+        // The ledger keeps the first method: said out loud, or the evening
+        // count is wrong without anyone knowing.
+        const method = (ALL_PAYMENT_METHOD_IDS as readonly string[]).includes(order.recordedMethod)
+          ? tMethod(`${order.recordedMethod}.label`)
+          : order.recordedMethod;
+        toast({
+          title: t('alreadyPaidWith', { method }),
+          description: t('alreadyPaidWithDesc'),
           variant: 'destructive',
         });
         options?.onCreated?.();
