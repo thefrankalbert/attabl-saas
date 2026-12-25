@@ -64,6 +64,13 @@ describe('ServiceTableBill', () => {
     expect(text()).not.toContain('Déjà payé');
   });
 
+  it('commande a valider et plat sans nom : les deux se disent', () => {
+    const item = { id: 'i1', name: '', quantity: 2, modifiers: [], notes: null };
+    render(ui(ready([order({ awaitingValidation: true, items: [item] })], 5000)));
+    expect(text()).toContain('À valider');
+    expect(text()).toContain('x2 Article');
+  });
+
   it('echec : message et bouton, jamais "aucune commande"', () => {
     render(ui(failed));
     expect(screen.getByRole('alert')).toBeInTheDocument();

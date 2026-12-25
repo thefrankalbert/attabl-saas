@@ -29,7 +29,8 @@ interface BillTable {
 /**
  * Addition ouverte de la table choisie. `refreshKey` change a chaque mouvement
  * de commande recu en direct. Pas de copie gardee sur l'appareil: un montant
- * perime se lirait comme juste. Un echec ou une coupure efface le montant.
+ * perime se lirait comme juste. Un echec, une coupure ou une mise en veille
+ * efface le montant.
  */
 export function useTableBill(
   tenantId: string,
@@ -37,6 +38,7 @@ export function useTableBill(
   refreshKey: number,
 ): TableBillState & { retry: () => void } {
   const [loaded, setLoaded] = useState<{
+    tableId: string;
     seq: number;
     request: string;
     bill: TableBill | null;
@@ -55,14 +57,26 @@ export function useTableBill(
     if (!tableId) return;
     opening.current = {};
     const reload = () => setAttempt((n) => n + 1);
-    const clear = () => setLoaded((prev) => prev && { ...prev, bill: null });
+    // Nouveau jeton: une reponse deja en route ne remet pas l'ancien montant.
+    const cut = () => {
+      opening.current = {};
+      setLoaded({ tableId, seq: lastSeq.current, request: '', bill: null });
+    };
+    // Telephone verrouille: efface en partant, relu au reveil.
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') return reload();
+      opening.current = {};
+      setLoaded(null);
+    };
     window.addEventListener('online', reload);
-    window.addEventListener('offline', clear);
+    window.addEventListener('offline', cut);
+    document.addEventListener('visibilitychange', onVisibility);
     const timer = setInterval(reload, BILL_REFRESH_MS);
     return () => {
       opening.current = null;
       window.removeEventListener('online', reload);
-      window.removeEventListener('offline', clear);
+      window.removeEventListener('offline', cut);
+      document.removeEventListener('visibilitychange', onVisibility);
       clearInterval(timer);
       setLoaded(null);
     };
@@ -86,7 +100,7 @@ export function useTableBill(
       if (opening.current !== mine) return;
       // Dans l'ordre des demandes: une reponse plus ancienne n'ecrase pas une
       // plus recente, mais une rafale de mouvements n'empeche pas d'afficher.
-      setLoaded((prev) => (prev && prev.seq > seq ? prev : { seq, request, bill }));
+      setLoaded((prev) => (prev && prev.seq > seq ? prev : { tableId, seq, request, bill }));
     })();
   }, [tenantId, tableId, tableNumber, displayName, request]);
 
@@ -95,7 +109,8 @@ export function useTableBill(
     setAttempt((n) => n + 1);
   }, []);
 
-  if (!loaded || !tableId) return { status: 'loading', bill: null, refreshing: false, retry };
+  if (!loaded || loaded.tableId !== tableId)
+    return { status: 'loading', bill: null, refreshing: false, retry };
   return {
     status: loaded.bill ? 'ready' : 'error',
     bill: loaded.bill,

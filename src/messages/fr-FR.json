@@ -6206,7 +6206,7 @@
     "billAlreadyPaid": "Déjà payé",
     "billTip": "Pourboire",
     "billServed": "Servie",
-    "billFollowedOnly": "Vous ne voyez pas les commandes suivies par un collègue.",
+    "billFollowedOnly": "Des commandes suivies par un collègue peuvent ne pas s'afficher.",
     "billRefreshing": "mise à jour...",
     "billAwaitingValidation": "À valider",
     "billUnnamedItem": "Article",

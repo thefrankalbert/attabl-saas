@@ -90,7 +90,8 @@ export function ServiceTableDetail({
   useEffect(() => {
     if (!vm) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      // Echap deja pris par une fenetre ou une liste ouverte au-dessus.
+      if (e.key === 'Escape' && !e.defaultPrevented) onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -232,7 +233,8 @@ export function ServiceTableDetail({
                     <SelectTrigger aria-label={labels.selectServer} className="h-9 text-xs">
                       <SelectValue placeholder={labels.selectServer} />
                     </SelectTrigger>
-                    <SelectContent>
+                    {/* Au-dessus du panneau (z-[51]). */}
+                    <SelectContent className="z-[52]">
                       {servers
                         .filter((s) => s.status !== 'break')
                         .map((s) => (

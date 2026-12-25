@@ -27,6 +27,11 @@ describe('buildTableBill', () => {
     expect(buildTableBill([], [])).toEqual({ orders: [], remaining: 0 });
   });
 
+  it('commande QR a valider : signalee', () => {
+    const bill = buildTableBill([order('a', { awaiting_validation: true }), order('b')], []);
+    expect(bill.orders.map((o) => o.awaitingValidation)).toEqual([true, false]);
+  });
+
   it('statut de paiement absent : due en entier, comme une commande a payer', () => {
     const bill = buildTableBill([order('a', { payment_status: null, status: 'served' })], []);
     expect(bill.orders[0].paymentStatus).toBe('pending');

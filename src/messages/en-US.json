@@ -6206,7 +6206,7 @@
     "billAlreadyPaid": "Already paid",
     "billTip": "Tip",
     "billServed": "Served",
-    "billFollowedOnly": "Orders handled by a colleague are not shown.",
+    "billFollowedOnly": "Orders handled by a colleague may not be shown.",
     "billRefreshing": "updating...",
     "billAwaitingValidation": "To confirm",
     "billUnnamedItem": "Item",

@@ -47,6 +47,43 @@ describe('useTableBill', () => {
     expect(result.current.bill?.remaining).toBe(200);
   });
 
+  it('reponse de la table precedente pendant que la suivante charge : ignoree', async () => {
+    let late!: (v: unknown) => void;
+    getTableBill
+      .mockReturnValueOnce(new Promise((resolve) => (late = resolve)))
+      .mockReturnValueOnce(new Promise(() => {}));
+    const { result, rerender } = render(A);
+    rerender({ table: B, tick: 0 });
+    await act(async () => late(bill(999)));
+    expect(result.current).toMatchObject({ status: 'loading', bill: null });
+  });
+
+  it('coupure pendant une lecture : sa reponse ne remet pas de montant', async () => {
+    let late!: (v: unknown) => void;
+    getTableBill
+      .mockResolvedValueOnce(bill(500))
+      .mockReturnValueOnce(new Promise((resolve) => (late = resolve)));
+    const { result, rerender } = render(A);
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    rerender({ table: A, tick: 1 });
+    act(() => void window.dispatchEvent(new Event('offline')));
+    await act(async () => late(bill(500)));
+    expect(result.current).toMatchObject({ status: 'error', bill: null });
+  });
+
+  it('telephone verrouille puis rallume : montant efface, puis relu', async () => {
+    getTableBill.mockResolvedValueOnce(bill(500)).mockResolvedValueOnce(bill(0));
+    const { result } = render(A);
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    const state = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    expect(result.current).toMatchObject({ status: 'loading', bill: null });
+    state.mockReturnValue('visible');
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    await waitFor(() => expect(result.current.bill?.remaining).toBe(0));
+    state.mockRestore();
+  });
+
   it('panneau ferme puis rouvert : relit au lieu de montrer l ancien montant', async () => {
     getTableBill.mockResolvedValueOnce(bill(500));
     const { result, rerender } = render(A);
@@ -102,6 +139,7 @@ describe('useTableBill', () => {
       await act(() => vi.advanceTimersByTimeAsync(BILL_REFRESH_MS));
       expect(getTableBill).toHaveBeenCalledTimes(2);
       rerender({ table: null, tick: 0 });
+      expect(vi.getTimerCount()).toBe(0);
       await act(() => vi.advanceTimersByTimeAsync(BILL_REFRESH_MS * 3));
       expect(getTableBill).toHaveBeenCalledTimes(2);
     } finally {

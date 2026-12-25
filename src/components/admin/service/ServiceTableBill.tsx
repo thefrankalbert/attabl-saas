@@ -94,11 +94,15 @@ function BillContent({ state, currency, onMove }: Props & { onMove: (orderId: st
     );
   }
 
+  const refreshing = state.refreshing && (
+    <span className="ml-2 text-xs font-normal text-app-text-muted">{t('billRefreshing')}</span>
+  );
   const { orders, remaining } = state.bill;
   if (orders.length === 0) {
     return (
       <>
         <AdminEmptyState icon={ServingFoodIcon} title={t('orderEmpty')} compact />
+        {refreshing}
         {followedOnly}
       </>
     );
@@ -109,11 +113,7 @@ function BillContent({ state, currency, onMove }: Props & { onMove: (orderId: st
       <div className="flex items-baseline justify-between gap-3 rounded border border-app-border bg-app-elevated px-3 py-2.5 text-app-text">
         <span className="text-sm font-medium">
           {t('billRemaining')}
-          {state.refreshing && (
-            <span className="ml-2 text-xs font-normal text-app-text-muted">
-              {t('billRefreshing')}
-            </span>
-          )}
+          {refreshing}
         </span>
         {remaining === null ? (
           <span className="text-right text-xs">{t('billUnknown')}</span>
