@@ -28,6 +28,7 @@ import { CommandPalette } from '@/components/features/command-palette/CommandPal
 import { ShortcutsProvider } from '@/contexts/ShortcutsContext';
 import { AdminBreadcrumbs } from '@/components/admin/AdminBreadcrumbs';
 import { NotificationCenter } from '@/components/admin/NotificationCenter';
+import { SupportWhatsappButton } from '@/components/admin/SupportWhatsappButton';
 import { AdminContentWrapper } from '@/components/admin/AdminContentWrapper';
 import { OnboardingResumeDialog } from '@/components/admin/OnboardingResumeDialog';
 import { SoundProvider } from '@/contexts/SoundContext';
@@ -315,7 +316,10 @@ export default async function AdminLayout({
                   userEmail={user.email ?? undefined}
                   userTenants={userTenants}
                   notifications={
-                    <NotificationCenter tenantId={tenant.id} userId={adminUser?.user_id} />
+                    <>
+                      <SupportWhatsappButton />
+                      <NotificationCenter tenantId={tenant.id} userId={adminUser?.user_id} />
+                    </>
                   }
                   breadcrumbs={
                     <AdminBreadcrumbs establishmentType={tenant.establishment_type ?? undefined} />

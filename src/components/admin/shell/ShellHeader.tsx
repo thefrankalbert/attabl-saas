@@ -87,6 +87,8 @@ export function ShellHeader({
               'size-6 shrink-0 rounded-md max-[359px]:hidden',
               // Telephone avec l'avis de mise a jour: la pastille cede sa place au nom.
               'max-sm:group-has-[[data-maj]>button]/header:hidden',
+              // Idem avec le bouton d'aide WhatsApp.
+              'max-sm:group-has-[[data-aide]]/header:hidden',
               !collapsed && 'md:hidden',
             )}
           >
