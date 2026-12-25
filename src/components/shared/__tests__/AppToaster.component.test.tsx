@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { act, render } from '@testing-library/react';
 import { toast } from 'sonner';
+import { MEDIA_QUERIES } from '@/lib/layout/breakpoints';
 import { AppToaster } from '../AppToaster';
 
 let path = '/sites/demo/admin/pos';
@@ -17,11 +18,15 @@ describe('AppToaster', () => {
   const run = (pathname: string, phone: boolean) => {
     path = pathname;
     vi.useFakeTimers();
-    vi.spyOn(window, 'matchMedia').mockReturnValue({
-      matches: phone,
-      addEventListener: () => {},
-      removeEventListener: () => {},
-    } as unknown as MediaQueryList);
+    // Seul le seuil de la caisse repond : celui de sonner (600px) ne doit rien decider.
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query) =>
+        ({
+          matches: phone && query === MEDIA_QUERIES.mobile,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
     const dismiss = vi.spyOn(toast, 'dismiss');
     render(<AppToaster />);
     let ids: (number | string)[] = [];
