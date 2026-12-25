@@ -91,6 +91,22 @@ export function RejectedOrdersDialog({ open, onOpenChange, entries, onDone }: Pr
     window.dispatchEvent(new Event(OUTBOX_CHANGED_EVENT));
   };
 
+  // Annonce avant d'effacer. Une vente deja envoyee ne se perd pas : hors du total.
+  // Un paiement seul ou une ancienne vente n'a pas de somme lisible : "au moins".
+  const unsent = sales.filter(({ entry }) => !entry.notice);
+  const total = unsent.reduce((sum, { entry }) => sum + (entry.detail?.amountMinor ?? 0), 0);
+  const partialTotal = unsent.some(({ entry }) => entry.detail?.amountMinor === undefined);
+
+  // Vente deja envoyee : la retirer n'efface aucune vente, pas de confirmation.
+  const markSeen = async (id: string) => {
+    try {
+      await getOrderOutbox()?.clearRejected([id]);
+    } catch (err) {
+      logger.error('Read sale notice could not leave the list', { err });
+    }
+    window.dispatchEvent(new Event(OUTBOX_CHANGED_EVENT));
+  };
+
   const describe = ({ entry, body }: { entry: OutboxEntry; body: QueuedBody }) => {
     const place = body.table_number
       ? t('table', { name: body.table_number })
