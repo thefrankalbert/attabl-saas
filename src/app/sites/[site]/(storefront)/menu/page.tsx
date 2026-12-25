@@ -4,12 +4,13 @@ import { cookies } from 'next/headers';
 import { getStorefrontMessages } from '@/i18n/storefront-messages';
 import { NextIntlClientProvider } from 'next-intl';
 import ClientMenuDetailPage from '@/components/tenant/ClientMenuDetailPage';
-import { getCachedTenant, getCachedMenuData, getTableOccupied, toPublicTenant } from '@/lib/cache';
+import { getCachedMenuData, getTableOccupied, toPublicTenant } from '@/lib/cache';
 import { keepKnownTable, resolveTableParam, scannedTableCookieName } from '@/lib/qr/table-param';
 import { getStorefrontTenant } from '@/lib/billing/storefront-tenant';
 import { resolvePageTenantSlug } from '@/lib/auth/page-tenant-slug';
 import { computeOpeningState } from '@/lib/opening-hours';
 import { resolveTenantTimezone } from '@/lib/timezones';
+import { storefrontMenuMetadata } from '@/lib/storefront-page-metadata';
 
 export const revalidate = 30;
 
@@ -20,24 +21,7 @@ export async function generateMetadata({
   params: Promise<{ site: string }>;
 }): Promise<Metadata> {
   const { site } = await params;
-  const tenant = await getCachedTenant(site);
-
-  if (!tenant) {
-    // C-024: restaurant inexistant: titre honnete, et jamais indexe.
-    return { title: 'Page introuvable | ATTABL', robots: { index: false, follow: false } };
-  }
-
-  const description = `Consultez le menu de ${tenant.name} et commandez en ligne.`;
-
-  return {
-    title: `${tenant.name} - Menu | ATTABL`,
-    description,
-    openGraph: {
-      title: `${tenant.name} - Menu`,
-      description,
-      ...(tenant.logo_url ? { images: [{ url: tenant.logo_url }] } : {}),
-    },
-  };
+  return storefrontMenuMetadata(site, '/menu');
 }
 
 export default async function MenuDetailPage({

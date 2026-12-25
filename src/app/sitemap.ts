@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { ARTICLES } from '@/app/(marketing)/blog/articles';
+import { isIndexableSite, siteCanonical } from '@/lib/seo';
 import { createAdminClient } from '@/lib/supabase/admin';
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://attabl.com';
@@ -7,7 +8,6 @@ const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://attabl.com';
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Static marketing pages. Per-industry routes (/restaurants, /hotels, ...) now
   // 308-redirect to /solutions#ind-*, so only the canonical /solutions is listed.
-  const now = new Date();
   const marketingRoutes: {
     path: string;
     changeFrequency: MetadataRoute.Sitemap[number]['changeFrequency'];
@@ -26,7 +26,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
   const staticPages: MetadataRoute.Sitemap = marketingRoutes.map((r) => ({
     url: `${BASE_URL}${r.path}`,
-    lastModified: now,
     changeFrequency: r.changeFrequency,
     priority: r.priority,
   }));
@@ -48,12 +47,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       .is('deleted_at', null);
 
     if (tenants) {
-      tenantPages = tenants.map((tenant) => ({
-        url: `${BASE_URL}/sites/${tenant.slug}`,
-        lastModified: tenant.updated_at ? new Date(tenant.updated_at) : new Date(),
-        changeFrequency: 'daily' as const,
-        priority: 0.6,
-      }));
+      // La liste indexable de lib/seo; accueil et carte, a leur adresse canonique.
+      tenantPages = tenants
+        .filter((tenant) => isIndexableSite(tenant.slug))
+        .flatMap((tenant) =>
+          (['', '/menu'] as const).map((path) => ({
+            url: siteCanonical(tenant.slug, path),
+            ...(tenant.updated_at ? { lastModified: new Date(tenant.updated_at) } : {}),
+            changeFrequency: 'daily' as const,
+            priority: 0.6,
+          })),
+        );
     }
   } catch {
     // Sitemap generation should never fail - return static pages only

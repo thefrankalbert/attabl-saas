@@ -13,13 +13,13 @@ vi.mock('framer-motion', async () => {
     useReducedMotion: () => env.reduced,
     AnimatePresence: ({ children }: { children: React.ReactNode }) => children,
     motion: {
-      span: ({ children }: { children: React.ReactNode }) =>
-        React.createElement('span', { 'data-mot-actif': true }, children),
+      span: (props: { 'data-texte': string }) =>
+        React.createElement('span', { 'data-mot-actif': true, 'data-texte': props['data-texte'] }),
     },
   };
 });
 
-const actif = () => document.querySelector('[data-mot-actif]')?.textContent;
+const actif = () => document.querySelector('[data-mot-actif]')?.getAttribute('data-texte');
 const tick = (n = 1) => act(() => vi.advanceTimersByTime(2400 * n));
 
 function monter() {
@@ -71,5 +71,7 @@ describe('RotatingWord', () => {
     const { container } = monter();
     expect(container.querySelectorAll('.invisible')).toHaveLength(3);
     expect(container.querySelector('.sr-only')?.textContent).toBe('restaurant');
+    // Un seul mot dans le texte du titre: les autres sont dessines en CSS.
+    expect(container.querySelector('h2, span')?.textContent).toBe('restaurant');
   });
 });

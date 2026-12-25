@@ -42,20 +42,23 @@ export function WordRotate({
   return (
     <span className={cn('inline-grid overflow-hidden', className)}>
       {words.map((word) => (
-        <span key={word} aria-hidden="true" className="invisible [grid-area:1/1]">
-          {word}
-        </span>
+        // Mots de reservation en CSS: le titre ne contient pas tous les mots colles.
+        <span
+          key={word}
+          aria-hidden="true"
+          data-reserve={word}
+          className="invisible [grid-area:1/1] before:content-[attr(data-reserve)]"
+        />
       ))}
       <AnimatePresence initial={false}>
         <motion.span
           key={words[index]}
           data-mot-actif
           aria-hidden="true"
-          className="[grid-area:1/1]"
+          data-texte={words[index]}
+          className="[grid-area:1/1] before:content-[attr(data-texte)]"
           {...motionProps}
-        >
-          {words[index]}
-        </motion.span>
+        />
       </AnimatePresence>
     </span>
   );

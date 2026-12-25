@@ -4,6 +4,8 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowLeft01Icon } from '@hugeicons/core-free-icons';
 import { ARTICLES, ARTICLE_DATE_FORMAT, type ArticleKey } from '@/app/(marketing)/blog/articles';
 import { CTA_PRIMARY, MUTED } from '@/components/marketing/page/MarketingPage';
+import { JsonLd } from '@/components/shared/JsonLd';
+import { SITE_URL } from '@/lib/seo';
 import { cn } from '@/lib/utils';
 
 type Block =
@@ -17,8 +19,35 @@ export async function BlogArticle({ articleKey }: { articleKey: ArticleKey }) {
   if (!meta) return null;
   const blocks = Object.values(t.raw(`articles.${articleKey}.body`) as Record<string, Block>);
 
+  const url = `${SITE_URL}/blog/${meta.slug}`;
+  const title = t(`articles.${articleKey}.title`);
+  const publisher = { '@type': 'Organization', name: 'ATTABL', url: SITE_URL };
+
   return (
     <article className="px-5 pb-20 pt-12 lg:px-8 lg:pb-28 lg:pt-16">
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'BlogPosting',
+          headline: title,
+          datePublished: meta.date,
+          image: `${SITE_URL}/icons/icon-512.png`,
+          mainEntityOfPage: url,
+          author: publisher,
+          publisher,
+        }}
+      />
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { name: 'ATTABL', item: SITE_URL },
+            { name: 'Blog', item: `${SITE_URL}/blog` },
+            { name: title, item: url },
+          ].map((entry, i) => ({ '@type': 'ListItem', position: i + 1, ...entry })),
+        }}
+      />
       <div className="mx-auto max-w-[68ch]">
         <Link
           href="/blog"

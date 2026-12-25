@@ -70,7 +70,7 @@ export function ActiveOrderCard({ order, tenantSlug, currency }: ActiveOrderCard
                 >
                   <Image
                     src={it.image_url!}
-                    alt=""
+                    alt={it.name}
                     width={44}
                     height={44}
                     className="h-full w-full object-cover"
