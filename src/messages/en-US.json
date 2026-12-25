@@ -386,6 +386,8 @@
     "kitchenTicketPrinted": "Kitchen ticket printing started",
     "clientReceiptPrinted": "Client receipt printing started",
     "invoicePrinted": "Invoice printing started",
+    "receiptOffer": "Customer receipt",
+    "receiptOfferAction": "Print receipt",
     "receiptPaymentsUnavailable": "Could not load the payments. Try printing again.",
     "printWindowBlocked": "The print window was blocked by the browser. Allow pop-ups for this site, then try again.",
     "statusUpdated": "Status updated",

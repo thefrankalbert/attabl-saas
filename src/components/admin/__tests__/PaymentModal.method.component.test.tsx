@@ -18,6 +18,8 @@ vi.mock('@/contexts/SubscriptionContext', () => ({
 }));
 vi.mock('@/components/admin/orders/CompOrderDialog', () => ({ default: () => null }));
 vi.mock('@/components/ui/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
+const { offerReceipt } = vi.hoisted(() => ({ offerReceipt: vi.fn() }));
+vi.mock('@/hooks/useOfferReceipt', () => ({ useOfferReceipt: () => offerReceipt }));
 
 const order = {
   id: 'o1',
@@ -167,6 +169,7 @@ describe('PaymentModal - moyen de paiement', () => {
     fireEvent.click(validate);
     await waitFor(() => expect(submitOrder).toHaveBeenCalledTimes(1));
     expect(sentMethod()).toBe('card');
+    await waitFor(() => expect(offerReceipt).toHaveBeenCalledWith('t1', 'o1'));
   });
 
   it('un reglage qui arrive apres le montage ecarte la carte deja choisie', async () => {
