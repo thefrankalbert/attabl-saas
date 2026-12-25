@@ -73,11 +73,13 @@ export interface OutboxStore {
   getAll(): Promise<OutboxEntry[]>;
   delete(id: string): Promise<void>;
   /**
-   * Journal des entrees definitivement perdues (OFF-06). Optionnel: un store en
-   * memoire (tests) peut s'en passer, le drain degrade alors vers l'ancien
-   * comportement "en memoire seulement".
+   * Fait passer une entree de la file au journal des operations non envoyees
+   * (OFF-06), en UNE transaction : elle est toujours dans l'un des deux, meme si
+   * l'application se ferme au milieu. Renvoie false si l'entree n'est plus en
+   * file (l'autre contexte l'a traitee). Optionnel: un store en memoire (tests)
+   * peut s'en passer, l'entree est alors seulement retiree.
    */
-  putRejected?(entry: OutboxEntry): Promise<void>;
+  reject?(entry: OutboxEntry): Promise<boolean>;
   listRejected?(): Promise<OutboxEntry[]>;
   /** Efface les seules entrees citees : le service worker peut en avoir ajoute depuis. */
   clearRejected?(ids: string[]): Promise<void>;
@@ -325,6 +327,19 @@ export function createOutbox(store: OutboxStore) {
       let succeeded = 0;
       let skippedForeign = 0;
       const permanentlyFailed: OutboxEntry[] = [];
+      // OFF-06: une entree abandonnee doit SURVIVRE au contexte qui l'a constatee
+      // (service worker sans React, page rechargee). Une ecriture en echec leve :
+      // l'entree reste en file au lieu de disparaitre.
+      const giveUp = async (entry: OutboxEntry) => {
+        const kept: OutboxEntry = { ...entry };
+        delete kept.claimedAt;
+        if (store.reject) {
+          if (!(await store.reject(kept))) return;
+        } else {
+          await store.delete(kept.id);
+        }
+        permanentlyFailed.push(kept);
+      };
       // Ressources dont une entree vient d'etre repoussee (OFF-08). Tant qu'une
       // entree d'un scope n'est pas passee, on ne joue pas les suivantes du meme
       // scope, sinon elles s'appliqueraient dans le desordre. Les autres
@@ -370,25 +385,19 @@ export function createOutbox(store: OutboxStore) {
           continue;
         }
 
-        // Expiration AVANT tout appel reseau: une commande trop vieille ne doit
-        // pas partir toute seule, meme si le serveur l'accepterait volontiers.
-        if (now - entry.createdAt > maxAgeFor(entry.endpoint)) {
-          try {
-            await store.delete(entry.id);
-            permanentlyFailed.push({ ...entry, lastError: 'expired' });
-          } catch {
-            // Suppression impossible: on laisse l'entree, elle expirera au drain
-            // suivant. Surtout ne pas la rejouer.
-          }
-          continue;
-        }
-
         // OFF-09. Reservation atomique AVANT le reseau. Sans elle, le drain de
         // la page et celui du service worker rejouent la meme entree, et le
         // perdant reecrit une entree que le gagnant vient de supprimer: la
         // commande ressuscite et le compteur ment a l'operateur.
         if (store.claim) {
-          const reserved = await store.claim(entry.id, now, CLAIM_TTL_MS);
+          let reserved: boolean;
+          try {
+            reserved = await store.claim(entry.id, now, CLAIM_TTL_MS);
+          } catch {
+            // Appareil plein: reserver est impossible, mais les ventes doivent
+            // partir. Un double envoi est reconnu par le serveur (meme id).
+            reserved = true;
+          }
           if (!reserved) {
             // Un autre contexte s'en occupe (ou l'a deja traitee). Sa ressource
             // reste bloquee: laisser passer la suivante casserait l'ordre par
@@ -396,6 +405,20 @@ export function createOutbox(store: OutboxStore) {
             if (entry.scopeKey) blockedScopes.add(entry.scopeKey);
             continue;
           }
+        }
+
+        // Expiration APRES la reservation (sinon une vente que l'autre contexte est
+        // en train d'envoyer serait aussi annoncee non envoyee) et AVANT le reseau: une commande trop vieille ne doit
+        // pas partir toute seule, meme si le serveur l'accepterait volontiers.
+        if (now - entry.createdAt > maxAgeFor(entry.endpoint)) {
+          try {
+            await giveUp({ ...entry, lastError: 'expired' });
+          } catch {
+            // Ecriture impossible: l'entree reste en file, elle expirera au drain
+            // suivant. Surtout ne pas la rejouer.
+            if (entry.scopeKey) blockedScopes.add(entry.scopeKey);
+          }
+          continue;
         }
 
         let outcome: ReplayOutcome;
@@ -420,8 +443,7 @@ export function createOutbox(store: OutboxStore) {
           }
 
           if (outcome.kind === 'permanent') {
-            await store.delete(entry.id);
-            permanentlyFailed.push({ ...entry, lastError: outcome.reason });
+            await giveUp({ ...entry, lastError: outcome.reason });
             continue;
           }
 
@@ -435,8 +457,7 @@ export function createOutbox(store: OutboxStore) {
           }
           const attempts = entry.attempts + 1;
           if (attempts > MAX_ATTEMPTS) {
-            await store.delete(entry.id);
-            permanentlyFailed.push({ ...entry, attempts, lastError: outcome.reason });
+            await giveUp({ ...entry, attempts, lastError: outcome.reason });
             continue;
           }
           await writeBack(store, { ...entry, attempts, lastError: outcome.reason });
@@ -445,28 +466,10 @@ export function createOutbox(store: OutboxStore) {
           // plus recent et la table se retrouverait sans serveur.
           if (entry.scopeKey) blockedScopes.add(entry.scopeKey);
         } catch {
-          // Store op failed for this entry; leave it queued and move on.
+          // Store op failed for this entry; leave it queued and move on. What
+          // targets the same resource waits, or it would apply out of order.
+          if (entry.scopeKey) blockedScopes.add(entry.scopeKey);
           continue;
-        }
-      }
-
-      // OFF-06: une entree perdue doit SURVIVRE au contexte qui l'a constatee.
-      // Sans ce journal, `permanentlyFailed` n'existait que dans la valeur de
-      // retour: le drain du service worker (Background Sync) la jetait purement
-      // et simplement, et cote page elle ne vivait que dans un state React,
-      // efface au premier rechargement. Une commande ENCAISSEE expiree a
-      // MAX_AGE_MS disparaissait donc sans que personne ne le voie, compteur
-      // revenu a zero - exactement le trou en caisse que ce lot doit rendre
-      // visible. On persiste ici, en un seul endroit, pour que les deux
-      // appelants en beneficient sans avoir a y penser.
-      if (permanentlyFailed.length > 0 && store.putRejected) {
-        for (const entry of permanentlyFailed) {
-          try {
-            await store.putRejected(entry);
-          } catch {
-            // Journal indisponible: on ne perd pas le drain pour autant, la
-            // valeur de retour reste exacte pour l'appelant en cours.
-          }
         }
       }
 

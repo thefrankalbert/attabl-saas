@@ -4697,7 +4697,7 @@
     },
     "logoutBlocked": "Cannot sign out yet",
     "logoutBlockedDesc": "{count, plural, one {# order is not sent yet.} other {# orders are not sent yet.}} Reconnect to the network and wait for the counter to reach zero.",
-    "logoutLostDesc": "{count, plural, one {# order could not be sent and is lost.} other {# orders could not be sent and are lost.}} Write them down before continuing, then click Sign out again.",
+    "logoutLostDesc": "{count, plural, one {# order could not be sent. It stays} other {# orders could not be sent. They stay}} in this device's unsent operations. Enter them again before you leave, then click Sign out again.",
     "logoutForceExplain": "If you sign out now, these orders are not lost: they stay on this tablet and will be sent when you sign back in here. Nobody else can send them for you.",
     "logoutStay": "Stay signed in",
     "logoutForce": "Sign out anyway",

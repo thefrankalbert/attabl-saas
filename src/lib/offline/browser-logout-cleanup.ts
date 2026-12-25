@@ -49,7 +49,7 @@ export async function prepareLogoutInBrowser(
             currentTenantId: identity?.tenantId,
           });
           // permanentlyFailed inclut les entrees EXPIREES, que le drain vient de
-          // supprimer. C'est la derniere occasion de les signaler.
+          // ranger dans la liste des operations non envoyees.
           return { lost: drainResult.permanentlyFailed.length };
         },
         deleteQueryCache: deleteQueryCacheDb,
