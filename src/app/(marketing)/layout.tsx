@@ -6,6 +6,9 @@ import Header from '@/components/marketing/Header';
 import Footer from '@/components/marketing/Footer';
 import { InAppMode } from '@/components/marketing/InAppMode';
 import { dmSerifDisplayTitres } from '@/app/fonts-titres';
+import { JsonLd } from '@/components/shared/JsonLd';
+import { MARKETING_OPEN_GRAPH } from '@/lib/seo';
+import { OFFICIAL_SUPPORT_PHONE } from '@/lib/support-contact';
 
 export const revalidate = 3600; // ISR: regenerate every hour
 
@@ -17,11 +20,7 @@ export const metadata: Metadata = {
   },
   description:
     'Menu digital, commandes, stock et rapports en temps réel. Pour restaurants, hôtels et fast-foods.',
-  openGraph: {
-    siteName: 'ATTABL',
-    type: 'website',
-    locale: 'fr_FR',
-  },
+  openGraph: MARKETING_OPEN_GRAPH,
 };
 
 const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://attabl.com';
@@ -30,13 +29,27 @@ const BASE_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://attabl.com';
 const organizationLd = {
   '@context': 'https://schema.org',
   '@type': 'Organization',
-  name: 'Attabl',
+  name: 'ATTABL',
   url: BASE_URL,
+  logo: `${BASE_URL}/icons/icon-512.png`,
   description:
     'Menu digital, commandes, stock et rapports en temps réel. Pour restaurants, hôtels et fast-foods.',
   email: 'contact@attabl.com',
-  image: `${BASE_URL}/opengraph-image`,
-  areaServed: ['Burkina Faso', "Cote d'Ivoire", 'Senegal', 'Cameroun', 'Gabon', 'Tchad', 'Congo'],
+  telephone: OFFICIAL_SUPPORT_PHONE,
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: 'Saaba',
+    addressLocality: 'Ouagadougou',
+    addressCountry: 'BF',
+  },
+  areaServed: ['Burkina Faso', "Côte d'Ivoire", 'Sénégal', 'Cameroun', 'Gabon', 'Tchad', 'Congo'],
+};
+
+const websiteLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: 'ATTABL',
+  url: BASE_URL,
 };
 
 export default async function MarketingLayout({ children }: { children: React.ReactNode }) {
@@ -49,14 +62,8 @@ export default async function MarketingLayout({ children }: { children: React.Re
       <div
         className={`${dmSerifDisplayTitres.variable} marketing-shell overflow-x-clip bg-white font-[family-name:var(--font-geist-sans)] text-zinc-950 antialiased dark:bg-zinc-950 dark:text-zinc-50`}
       >
-        <script
-          type="application/ld+json"
-          // Static, app-controlled data - safe to inline (not user-generated).
-          // Escape "<" so no string could ever break out of the script tag.
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(organizationLd).replace(/</g, '\\u003c'),
-          }}
-        />
+        <JsonLd data={organizationLd} />
+        <JsonLd data={websiteLd} />
         <InAppMode />
         <Header />
         <main>{children}</main>

@@ -7,6 +7,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { PrinterIcon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { Card } from '@/components/ui/card';
 import { useToast } from '@/components/ui/use-toast';
 import { logger } from '@/lib/logger';
 import { buildTablePdf, type ExportFormat } from '@/lib/pdf/table-pdf';
@@ -73,14 +74,25 @@ export function StockReportClient({
   );
 
   const table = useMemo(
-    () => buildStockReport(stock, model, currency, labels),
-    [stock, model, currency, labels],
+    () => buildStockReport(stock, model, currency, labels, locale),
+    [stock, model, currency, labels, locale],
   );
+
+  // Cartes telephone: la ligne de total n'a pas de nom, son libelle devient le titre.
+  const cards = [
+    ...table.rows,
+    ...(table.totals
+      ? [table.totals.map((v, i) => (i === 0 ? labels.total : v === labels.total ? '' : v))]
+      : []),
+  ];
 
   const subtitle = t('stockGeneratedOn', { date: generatedAt, count: stock.length });
 
   function downloadCsv() {
-    const blob = new Blob([`\uFEFF${reportToCsv(table)}`], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob(
+      [`\uFEFF${reportToCsv(buildStockReport(stock, model, currency, labels))}`],
+      { type: 'text/csv;charset=utf-8;' },
+    );
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -92,8 +104,6 @@ export function StockReportClient({
   async function downloadPdf() {
     setBusy('pdf');
     try {
-      // Decimales au format de la langue dans le PDF (l'ecran et le CSV gardent "3.50").
-      const pdfTable = buildStockReport(stock, model, currency, labels, locale);
       const doc = await buildTablePdf({
         title: model === 'count-sheet' ? t('model_count-sheet') : t('stockReportTitle'),
         footer: tPdf('footer'),
@@ -102,12 +112,12 @@ export function StockReportClient({
             ? [tPdf('countedBy'), tPdf('date'), tPdf('signature')]
             : undefined,
         emphasize: (col, text) =>
-          col === pdfTable.columns.findIndex((c) => c.key === 'status') && text === labels.low,
+          col === table.columns.findIndex((c) => c.key === 'status') && text === labels.low,
         restaurantName: tenant.name,
         meta: [subtitle],
-        columns: pdfTable.columns,
-        rows: pdfTable.rows,
-        totals: pdfTable.totals,
+        columns: table.columns,
+        rows: table.rows,
+        totals: table.totals,
         orientation,
       });
       doc.save(`stock-${model}-${fileDay(timeZone)}.pdf`);
@@ -173,12 +183,35 @@ export function StockReportClient({
         </div>
       </div>
 
+      {/* Telephone: la feuille A4 reduite est illisible, on montre les lignes en
+          cartes. La feuille reste celle qui s'imprime. */}
+      <div data-testid="report-cards" className="space-y-3 md:hidden print:hidden">
+        {cards.map((row, ri) => (
+          <Card key={ri} className="p-4">
+            <p className="font-medium text-app-text break-words">{row[0]}</p>
+            <dl className="mt-2 space-y-1 text-sm">
+              {table.columns.slice(1).map((c, ci) =>
+                row[ci + 1] ? (
+                  <div key={c.key} className="flex justify-between gap-3">
+                    <dt className="text-app-text-secondary">{c.label}</dt>
+                    <dd className="text-right tabular-nums text-app-text">{row[ci + 1]}</dd>
+                  </div>
+                ) : null,
+              )}
+            </dl>
+          </Card>
+        ))}
+        {table.rows.length === 0 && (
+          <p className="text-center text-sm text-app-text-muted">{subtitle}</p>
+        )}
+      </div>
+
       {/* Sheet preview */}
       <div
         tabIndex={0}
         role="region"
         aria-label={t('stockReportTitle')}
-        className="overflow-x-auto rounded-xl border border-app-border bg-app-elevated p-4 print:overflow-visible print:border-0 print:bg-transparent print:p-0"
+        className="hidden overflow-x-auto rounded-xl border border-app-border bg-app-elevated p-4 md:block print:block print:overflow-visible print:border-0 print:bg-transparent print:p-0"
       >
         <InventoryReportSheet
           tenant={tenant}

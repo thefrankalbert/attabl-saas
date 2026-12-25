@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
+import { NAP_ADDRESS } from '@/lib/seo';
+import { BURKINA_PHONE_DIGITS, BURKINA_PHONE_DISPLAY } from './home/whatsapp';
 
 const COL_LINK = 'inline-block py-1 hover:text-white';
 const LEGAL_LINK = 'inline-block py-1 underline-offset-4 hover:text-white hover:underline';
@@ -50,6 +52,15 @@ export default async function Footer() {
           >
             contact@attabl.com
           </a>
+          <address className="text-[15px] not-italic text-white/60">
+            ATTABL, {NAP_ADDRESS}
+            <a
+              href={`tel:+${BURKINA_PHONE_DIGITS}`}
+              className="block py-1.5 text-white/80 hover:text-white"
+            >
+              {BURKINA_PHONE_DISPLAY}
+            </a>
+          </address>
         </div>
         {columns.map((col) => (
           <div key={col.title}>

@@ -221,3 +221,25 @@ describe('Editeur de permissions: l ecran suit le serveur', () => {
     expect(sw).toHaveAttribute('data-state', 'checked');
   });
 });
+
+describe('Editeur de permissions sous lg (un poste a la fois)', () => {
+  it('une seule liste, sans tableau, et l interrupteur enregistre le poste choisi', async () => {
+    // Le magasin media lit matchMedia a chaque rendu.
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ success: true }) });
+    render(<PermissionsClient initialOverrides={{}} />);
+    expect(screen.queryByRole('table')).toBeNull();
+    fireEvent.click(
+      screen.getByRole('switch', { name: `perm.menu_view - ${posteLabelKey(STAFF_POSTES[0])}` }),
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(600);
+    });
+    const body = JSON.parse(String(fetchMock.mock.calls[0][1].body)) as { poste: string };
+    expect(body.poste).toBe(STAFF_POSTES[0]);
+  });
+});

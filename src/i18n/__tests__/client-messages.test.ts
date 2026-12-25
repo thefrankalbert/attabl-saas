@@ -169,7 +169,7 @@ describe('messages envoyes au navigateur', () => {
   });
 
   it('chaque zone de src/app a un layout qui fournit des messages', () => {
-    const withoutPages = new Set(['api', 'actions', 'fonts', '__tests__']);
+    const withoutPages = new Set(['api', 'actions', 'fonts', 'llms.txt', '__tests__']);
     const missing = readdirSync(APP, { withFileTypes: true })
       .filter((entry) => entry.isDirectory() && !withoutPages.has(entry.name))
       .map((entry) => entry.name)

@@ -258,6 +258,7 @@ export default function MenusClient({
             tenantSlug={tenantSlug}
             menus={menus}
             searchQuery={searchQuery}
+            onClearSearch={() => setSearchQuery('')}
             loading={loading}
             selectedIds={selectedIds}
             onToggleSelect={toggleSelect}

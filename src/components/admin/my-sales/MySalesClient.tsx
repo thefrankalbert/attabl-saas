@@ -44,7 +44,7 @@ export default function MySalesClient({
   const { data, isLoading, error, refetch } = useMySales(tenantId, period, timezone);
 
   return (
-    <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
+    <div className="flex flex-1 flex-col">
       <div className="shrink-0 space-y-4">
         <AdminPageHeader
           title={t('title')}
@@ -52,7 +52,7 @@ export default function MySalesClient({
         />
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide mt-4">
+      <div className="mt-4">
         {error ? (
           <ReportLoadError
             title={t('loadError')}
