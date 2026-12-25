@@ -9,6 +9,7 @@ import { actionUpdateTenantSettings } from '@/app/actions/tenant-settings';
 import { useTranslations } from 'next-intl';
 import { logger } from '@/lib/logger';
 import { openingHoursSchema } from '@/lib/validations/tenant.schema';
+import { findSettingsCountry } from '@/lib/validations/platform-client.schema';
 import { teamSizeSchema } from '@/lib/validations/establishment.schema';
 import type { TeamSize } from '@/lib/establishment-types';
 import {
@@ -233,9 +234,11 @@ export function useSettingsData(tenant: SettingsTenant): UseSettingsDataReturn {
       if ((data.logo_url ?? '') !== logoInitial) {
         formData.append('logoUrl', data.logo_url ?? '');
       }
-      // Same rule for the country: a stored name the app does not recognise is
-      // refused by the server and must not block the other settings.
-      if (data.country && data.country !== form.formState.defaultValues?.country) {
+      // A recognised country is always sent, changed or not: the server derives
+      // the timezone from it, which repairs one stored before the name was known.
+      // A name the app does not recognise is refused there and must not block
+      // the other settings.
+      if (data.country && findSettingsCountry(data.country)) {
         formData.append('country', data.country);
       }
       formData.append('notificationSoundId', selectedSoundId);
