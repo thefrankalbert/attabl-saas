@@ -67,6 +67,11 @@ export const ARTICLES: readonly ArticleMeta[] = [
   },
 ];
 
+/** Date avec fuseau (minuit UTC, le meme jour que la date affichee). */
+export function articlePublishedAt({ date }: ArticleMeta): string {
+  return `${date}T00:00:00Z`;
+}
+
 export const ARTICLE_DATE_FORMAT = {
   day: 'numeric',
   month: 'long',

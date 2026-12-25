@@ -111,6 +111,16 @@ export function normalizeCountry(raw: string): string {
   return NAME_TO_CODE[up] ?? up;
 }
 
+/**
+ * Code pays ISO 3166-1 alpha-2 d'un nom saisi librement, ou rien s'il n'est pas
+ * reconnu ("Congo" seul designe deux pays).
+ */
+export function countryIsoCode(raw: string | null | undefined): string | undefined {
+  if (!raw || raw.trim().toUpperCase() === 'CONGO') return undefined;
+  const code = normalizeCountry(raw);
+  return code in COUNTRY_TZ ? code : undefined;
+}
+
 /** Resolve an IANA timezone for the given tenant (or fall back to the default). */
 export function resolveTenantTimezone(tenant: { country?: string | null }): string {
   if (!tenant.country) return DEFAULT_TIMEZONE;

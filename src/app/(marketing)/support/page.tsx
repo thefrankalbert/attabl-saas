@@ -23,12 +23,8 @@ import {
   BURKINA_PHONE_DISPLAY,
   WHATSAPP_LINK,
 } from '@/components/marketing/home/whatsapp';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion';
+import { Accordion, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { FaqAnswer } from '@/components/marketing/page/FaqAnswer';
 import {
   CTA_LINK,
   CTA_PRIMARY,
@@ -168,9 +164,9 @@ export default async function SupportPage() {
                 <AccordionTrigger className="min-h-11 py-5 text-left text-[18px] font-medium text-encre hover:no-underline dark:text-white">
                   {t(`faq.items.${k}.q`)}
                 </AccordionTrigger>
-                <AccordionContent className={cn('pb-5 text-[16px] leading-[1.6]', MUTED)}>
+                <FaqAnswer className={cn('pb-5 text-[16px] leading-[1.6]', MUTED)}>
                   {t(`faq.items.${k}.a`)}
-                </AccordionContent>
+                </FaqAnswer>
               </AccordionItem>
             ))}
           </Accordion>

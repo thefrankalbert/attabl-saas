@@ -2,7 +2,12 @@ import Link from 'next/link';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowLeft01Icon } from '@hugeicons/core-free-icons';
-import { ARTICLES, ARTICLE_DATE_FORMAT, type ArticleKey } from '@/app/(marketing)/blog/articles';
+import {
+  ARTICLES,
+  ARTICLE_DATE_FORMAT,
+  articlePublishedAt,
+  type ArticleKey,
+} from '@/app/(marketing)/blog/articles';
 import { CTA_PRIMARY, MUTED } from '@/components/marketing/page/MarketingPage';
 import { JsonLd } from '@/components/shared/JsonLd';
 import { SITE_URL } from '@/lib/seo';
@@ -30,7 +35,7 @@ export async function BlogArticle({ articleKey }: { articleKey: ArticleKey }) {
           '@context': 'https://schema.org',
           '@type': 'BlogPosting',
           headline: title,
-          datePublished: meta.date,
+          datePublished: articlePublishedAt(meta),
           image: `${SITE_URL}/icons/icon-512.png`,
           mainEntityOfPage: url,
           author: publisher,
