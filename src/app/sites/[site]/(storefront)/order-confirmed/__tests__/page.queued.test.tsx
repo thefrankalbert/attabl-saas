@@ -20,6 +20,7 @@ import { useOrderOutbox } from '@/hooks/useOrderOutbox';
 import { StorefrontOfflineIndicator } from '@/components/tenant/client/StorefrontOfflineIndicator';
 
 const replace = vi.hoisted(() => vi.fn());
+const locale = vi.hoisted(() => ({ value: 'fr-FR' }));
 
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams('queued=1&ref=r1'),
@@ -29,7 +30,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('next-intl', () => ({
   useTimeZone: () => 'Africa/Abidjan',
   useTranslations: () => (key: string) => key,
-  useLocale: () => 'fr-FR',
+  useLocale: () => locale.value,
 }));
 vi.mock('@/contexts/TenantContext', () => ({
   useTenant: () => ({ slug: 'resto', tenantId: 't1', tenant: { currency: 'XOF' } }),
@@ -79,6 +80,7 @@ describe('commande en file: la page dit ce qu il en est advenu', () => {
   afterEach(async () => {
     cleanup();
     replace.mockReset();
+    locale.value = 'fr-FR';
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
     localStorage.clear();
@@ -127,7 +129,10 @@ describe('commande en file: la page dit ce qu il en est advenu', () => {
     });
     server(500, {});
     screenAndBanner();
-    await screen.findByText('orderRefusedTitle', {}, { timeout: 3000 });
+    // Le serveur l'a peut-etre enregistree avant de tomber: ne pas dire "non envoyee".
+    await screen.findByText('orderUnconfirmedTitle', {}, { timeout: 3000 });
+    expect(screen.getByText('orderExpiredCallWaiter')).toBeInTheDocument();
+    expect(screen.queryByText('orderRefusedTitle')).toBeNull();
     expect(screen.queryByText('http_500')).toBeNull();
   });
 
@@ -135,9 +140,47 @@ describe('commande en file: la page dit ce qu il en est advenu', () => {
     accepted();
     await queue({ now: 0 });
     screenAndBanner();
-    await screen.findByText('orderExpiredWhy', {}, { timeout: 3000 });
+    await screen.findByText('orderUnconfirmedWhy', {}, { timeout: 3000 });
     expect(screen.queryByText('expired')).toBeNull();
     expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('en anglais: refusee, sans la phrase francaise du serveur', async () => {
+    locale.value = 'en-US';
+    server(400, { error: 'Plat retire de la carte' });
+    await queue();
+    screenAndBanner();
+    await screen.findByText('orderRefusedTitle', {}, { timeout: 3000 });
+    expect(screen.queryByText('Plat retire de la carte')).toBeNull();
+  });
+
+  it('a valider par un serveur: la page suivante le sait', async () => {
+    server(200, { success: true, orderId: 'o9', awaitingValidation: true });
+    await queue();
+    screenAndBanner();
+    await waitFor(() => expect(replace).toHaveBeenCalled(), { timeout: 3000 });
+    expect(replace.mock.calls[0][0]).toMatch(/orderId=o9&validation=1$/);
+  });
+
+  it('stockage plein: la page bascule et la preuve reste pour plus tard', async () => {
+    accepted();
+    await queue();
+    vi.stubGlobal('localStorage', {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error('QuotaExceededError');
+      },
+    });
+    screenAndBanner();
+    await arrived();
+    expect(await store.listRejected!()).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'close' })).toBeNull();
+    vi.unstubAllGlobals();
+    accepted();
+    cleanup();
+    screenAndBanner();
+    await waitFor(() => expect(orderIds()).toEqual(['o9']));
+    await waitFor(async () => expect(await store.listRejected!()).toEqual([]));
   });
 
   it('bandeau ferme puis page rechargee: toujours refusee', async () => {

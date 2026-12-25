@@ -11,6 +11,7 @@ import { useTranslations } from 'next-intl';
 import { useNetworkStatus } from '@/hooks/useNetworkStatus';
 import { useOrderOutbox } from '@/hooks/useOrderOutbox';
 import { Button } from '@/components/ui/button';
+import { isServerRefusal } from '@/lib/offline/guest-outcome';
 import { cn } from '@/lib/utils';
 
 /**
@@ -33,10 +34,10 @@ export function StorefrontOfflineIndicator({ slug }: { slug: string }) {
   const t = useTranslations('tenant');
 
   const showRejected = rejected.length > 0;
-  // D6: une commande convive trop vieille (10 min) n'est pas partie : le
-  // convive doit le savoir et appeler un serveur, pas attendre.
-  const expiredGuestOrder = rejected.some(
-    (entry) => entry.endpoint === '/api/orders' && entry.lastError === 'expired',
+  // D6: une commande convive trop vieille (10 min) ne partira plus, et rien ne
+  // dit si elle est arrivee : le convive doit appeler un serveur, pas attendre.
+  const unconfirmedGuestOrder = rejected.some(
+    (entry) => entry.endpoint === '/api/orders' && !isServerRefusal(entry.lastError),
   );
   const showPending = pending > 0;
 
@@ -101,7 +102,7 @@ export function StorefrontOfflineIndicator({ slug }: { slug: string }) {
             strokeWidth={1.5}
             className="h-4 w-4 shrink-0"
           />
-          {expiredGuestOrder
+          {unconfirmedGuestOrder
             ? t('orderExpiredCallWaiter')
             : t('orderQueuedFailed', { count: rejected.length })}
         </Button>

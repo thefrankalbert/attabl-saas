@@ -38,7 +38,7 @@ import { useClientOrderNotification } from '@/hooks/useClientOrderNotification';
 import { fromMinorUnits } from '@/lib/utils/money';
 import { logger } from '@/lib/logger';
 import { useStorefrontHref } from '@/lib/storefront-href';
-import { readGuestOutcome, type GuestOutcome } from '@/lib/offline/guest-outcome';
+import { isServerRefusal, readGuestOutcome, type GuestOutcome } from '@/lib/offline/guest-outcome';
 import {
   lineDetails,
   lineUnitTotal,
@@ -335,11 +335,10 @@ function OrderConfirmedContent() {
   // no server order id yet, so the fetch/tracking effects above no-op (they
   // early-return on !orderId) and we render an optimistic confirmation.
   if (queued && !orderId) {
-    // Motif montre seulement s'il se lit : une phrase du serveur (redigee en
-    // francais), jamais un code ("http_500", "expired").
-    const reason =
-      lost?.reason && /\s/.test(lost.reason) && locale.startsWith('fr') ? lost.reason : null;
-    const expired = lost?.reason === 'expired';
+    // Sans refus net du serveur, il a peut-etre la commande: ne pas dire "non envoyee".
+    const refused = isServerRefusal(lost?.reason);
+    // Phrases du serveur redigees en francais ; jamais un code ("http_500").
+    const reason = refused && locale.startsWith('fr') ? lost?.reason : null;
     return (
       <div className="flex h-full flex-col bg-white">
         <div className="relative flex flex-1 flex-col items-center justify-center px-7 text-center">
@@ -353,13 +352,12 @@ function OrderConfirmedContent() {
           </div>
           <h1 className="mt-[26px] text-[24px] font-semibold tracking-[-0.7px] text-[var(--color-ink)]">
             {lost
-              ? // Apres un delai depasse, le serveur l'a peut-etre : ne pas dire "non envoyee".
-                t(checking && expired ? 'orderUnconfirmedTitle' : 'orderRefusedTitle')
+              ? t(refused ? 'orderRefusedTitle' : 'orderUnconfirmedTitle')
               : t(checking ? 'orderCheckingTitle' : 'orderQueuedTitle')}
           </h1>
-          {(reason || expired) && (
+          {(reason || (lost && !refused)) && (
             <p className="mt-2 max-w-[280px] text-[14px] font-semibold leading-[1.5] text-[var(--color-ink)]">
-              {reason ?? t('orderExpiredWhy')}
+              {reason ?? t('orderUnconfirmedWhy')}
             </p>
           )}
           <p className="mt-2 max-w-[280px] text-[14px] leading-[1.5] text-[var(--color-ink-2)]">
