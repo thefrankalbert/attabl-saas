@@ -34,7 +34,7 @@ vi.mock('@/lib/supabase/client', () => {
       },
       then: (resolve: (value: unknown) => unknown) => Promise.resolve(answer()).then(resolve),
     };
-    for (const name of ['eq', 'in', 'neq', 'gte', 'lt', 'order', 'limit']) {
+    for (const name of ['eq', 'in', 'is', 'neq', 'gte', 'lt', 'order', 'limit']) {
       chain[name] = (column: string) => {
         call.filters.push(`${name}:${column}`);
         return chain;
@@ -56,7 +56,8 @@ describe('usePosUnpaidOrders', () => {
     const { result } = renderHook(() => usePosUnpaidOrders('t1'));
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.unpaidOrders).toHaveLength(1);
-    expect(result.current.unpaidOrders[0].amount_due).toBe(3000);
+    expect(result.current.unpaidOrders[0]).toMatchObject({ amount_due: 3000, has_refund: true });
+    expect(result.current.recentCount).toBe(1);
     expect(result.current.olderCount).toBe(4);
     expect(h.calls.every((call) => call.filters.includes('eq:tenant_id'))).toBe(true);
   });
@@ -66,10 +67,16 @@ describe('usePosUnpaidOrders', () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
     const list = () => h.calls.filter((call) => call.table === 'orders' && !call.head).at(-1);
     expect(list()?.filters).toContain('gte:created_at');
+    const refreshBefore = result.current.refresh;
     act(() => result.current.showOlder(true));
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.older).toBe(true);
     expect(list()?.filters).toContain('lt:created_at');
     expect(list()?.filters).not.toContain('gte:created_at');
+    expect(list()?.filters).toContain('is:house_account_id');
+
+    // Un rafraichissement garde avant la bascule relit la portee du moment.
+    await act(() => refreshBefore());
+    expect(list()?.filters).toContain('lt:created_at');
   });
 });

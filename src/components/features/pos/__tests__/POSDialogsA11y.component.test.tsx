@@ -95,7 +95,7 @@ describe('POSUnpaidPanel : payer en plusieurs fois et notes anciennes', () => {
         onShowOlder={onShowOlder}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'toSettleSplit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'toSettleSplitLabel' }));
     expect(onSplit).toHaveBeenCalledWith(expect.objectContaining({ id: 'A' }));
     expect(onSelect).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'toSettleOlderShow' }));

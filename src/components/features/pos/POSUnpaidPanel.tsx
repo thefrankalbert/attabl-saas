@@ -11,12 +11,13 @@ import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import { cn } from '@/lib/utils';
 import { formatCurrencyMinor } from '@/lib/utils/money';
 import { dueFor } from '@/services/payment.calc';
+import type { UnpaidOrder } from '@/hooks/usePosUnpaidOrders';
 import type { Order, CurrencyCode } from '@/types/admin.types';
 
 interface POSUnpaidPanelProps {
   open: boolean;
   onClose: () => void;
-  orders: Order[];
+  orders: UnpaidOrder[];
   loading: boolean;
   /** The list failed to load: say so (an empty list read as "nothing to settle"). */
   loadFailed?: boolean;
@@ -29,7 +30,8 @@ interface POSUnpaidPanelProps {
   onSplit: (order: Order) => void;
   /** The list shows the unpaid orders older than 7 days instead of the recent ones. */
   older: boolean;
-  olderCount: number;
+  /** null: the count could not be read. */
+  olderCount: number | null;
   onShowOlder: (older: boolean) => void;
 }
 
@@ -108,10 +110,12 @@ export default function POSUnpaidPanel({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-3">
-          {(older || olderCount > 0) && (
+          {(older || olderCount !== 0) && (
             <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-app-border px-4 py-2">
               <p className="text-sm text-app-text">
-                {older ? t('toSettleOlderShown') : t('toSettleOlder', { count: olderCount })}
+                {older || olderCount === null
+                  ? t('toSettleOlderShown')
+                  : t('toSettleOlder', { count: olderCount })}
               </p>
               <Button
                 type="button"
@@ -125,7 +129,7 @@ export default function POSUnpaidPanel({
           )}
           {truncatedAt !== undefined && !loading && (
             <p className="mb-2 text-xs text-app-text-muted">
-              {t('toSettleTruncated', { count: truncatedAt })}
+              {t(older ? 'toSettleTruncatedOlder' : 'toSettleTruncated', { count: truncatedAt })}
             </p>
           )}
           {loading ? (
@@ -167,7 +171,7 @@ export default function POSUnpaidPanel({
                       onClick={() => onSelect(order)}
                       className={cn(
                         'flex h-auto w-full items-center justify-between gap-3 rounded-none px-4 py-3 text-left',
-                        'min-h-[44px] hover:bg-app-bg',
+                        'min-h-[44px] hover:bg-app-bg focus-visible:ring-inset focus-visible:ring-offset-0',
                       )}
                     >
                       <span className="min-w-0">
@@ -182,6 +186,13 @@ export default function POSUnpaidPanel({
                             ? `#${order.order_number} - ${t('itemsCount', { count: itemCount })}`
                             : t('itemsCount', { count: itemCount })}
                         </span>
+                        {(order.house_account_id || order.has_refund) && (
+                          <span className="block truncate text-xs text-app-text-muted">
+                            {t(
+                              order.house_account_id ? 'toSettleHouseAccount' : 'toSettleRefunded',
+                            )}
+                          </span>
+                        )}
                       </span>
                       <span className="shrink-0 text-right text-sm font-bold text-app-text">
                         {order.amount_due != null && (
@@ -209,7 +220,12 @@ export default function POSUnpaidPanel({
                         type="button"
                         variant="ghost"
                         onClick={() => onSplit(order)}
-                        className="min-h-[44px] w-full justify-start rounded-none border-t border-app-border px-4 text-sm text-app-text-secondary"
+                        className="min-h-[44px] w-full justify-start rounded-none border-t border-app-border px-4 text-sm text-app-text-secondary focus-visible:ring-inset focus-visible:ring-offset-0"
+                        aria-label={t('toSettleSplitLabel', {
+                          name: isRealTable
+                            ? t('tableWithNumber', { table: order.table_number })
+                            : `#${label}`,
+                        })}
                       >
                         {t('toSettleSplit')}
                       </Button>

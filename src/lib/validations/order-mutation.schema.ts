@@ -61,6 +61,8 @@ export const orderMutationSchema = z.discriminatedUnion('type', [
     // invalide, jamais un refus : une entree hors ligne ancienne n'a pas ce
     // champ et l'outbox ne rejoue pas un 400.
     cashTenderedMinor: cashTenderedField,
+    // Montant que l'ecran a fait payer. Absent d'une entree mise en file avant.
+    expectedMinor: z.number().int().nonnegative().optional(),
   }),
   // OFF-12. Les actions AU NIVEAU ARTICLE de l'ecran cuisine passaient en direct,
   // hors outbox. Un cuisinier qui marque 14 articles "prets" pendant une coupure

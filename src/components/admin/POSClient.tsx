@@ -56,6 +56,7 @@ export default function POSClient({ tenantId }: POSClientProps) {
     truncated: unpaidTruncated,
     older: unpaidOlder,
     olderCount: unpaidOlderCount,
+    recentCount: unpaidRecentCount,
     showOlder: showOlderUnpaid,
     refresh: refreshUnpaid,
   } = usePosUnpaidOrders(tenantId);
@@ -133,7 +134,7 @@ export default function POSClient({ tenantId }: POSClientProps) {
               mobileView={mobileView}
               onMobileView={setMobileView}
               cartCount={pos.cart.length}
-              unpaidCount={canPay ? unpaidOrders.length : undefined}
+              unpaidCount={canPay ? unpaidRecentCount : undefined}
               onOpenUnpaid={() => setShowUnpaid(true)}
               onBack={() => router.back()}
             />

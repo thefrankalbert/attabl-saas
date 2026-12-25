@@ -45,25 +45,37 @@ export function remainingDueMinor(
  * placed QR order appears, and a just-settled order disappears, without a manual
  * refresh. RLS scopes the browser client to the caller's tenant.
  */
-/** Cap of the "A encaisser" list (the newest are kept). */
+export type UnpaidOrder = Order & {
+  /** Un remboursement a deja ete fait sur cette note. */
+  has_refund?: boolean;
+  house_account_id?: string | null;
+};
+
+/** Cap of the "A encaisser" list (the newest are kept; the oldest in `older` mode). */
 export const UNPAID_LIMIT = 100;
 
 export function usePosUnpaidOrders(tenantId: string) {
   const [supabase] = useState(() => createClient());
-  const [unpaidOrders, setUnpaidOrders] = useState<Order[]>([]);
+  const [unpaidOrders, setUnpaidOrders] = useState<UnpaidOrder[]>([]);
   const [loading, setLoading] = useState(true);
   // A failed load used to show an empty list ("nothing to settle") with a 0
   // badge: the cashier must see it failed and be able to retry.
   const [loadFailed, setLoadFailed] = useState(false);
   const [truncated, setTruncated] = useState(false);
   const [older, setOlder] = useState(false);
-  const [olderCount, setOlderCount] = useState(0);
+  // La portee lue par `load`, a jour meme pour un appel parti avant la bascule.
+  const olderRef = useRef(false);
+  /** null = compte illisible. */
+  const [olderCount, setOlderCount] = useState<number | null>(0);
+  /** Notes recentes, pour la pastille : ne suit pas la bascule. */
+  const [recentCount, setRecentCount] = useState(0);
   // Every realtime event reloads: an OLDER response arriving after a newer one
   // put a just-settled order back in the list. Only the latest load may write.
   const loadSeq = useRef(0);
 
   const load = useCallback(async () => {
     const seq = ++loadSeq.current;
+    const showingOlder = olderRef.current;
     try {
       // Cash-desk scope: orders from the last 7 days, capped at 100 (unbounded
       // history made the panel unusable). Older unpaid orders are counted, and
@@ -76,10 +88,14 @@ export function usePosUnpaidOrders(tenantId: string) {
         .in('payment_status', ['pending', 'partial'])
         .neq('status', 'cancelled');
       const [{ data, error }, { count, error: countError }] = await Promise.all([
-        (older ? unpaid.lt('created_at', since) : unpaid.gte('created_at', since))
+        (showingOlder
+          ? // Une note sur ardoise se regle sur l'ardoise : elle n'est pas oubliee.
+            unpaid.lt('created_at', since).is('house_account_id', null)
+          : unpaid.gte('created_at', since)
+        )
           // Newest first, so the cap hides the OLDEST, not the order the cashier
           // is looking for; shown oldest first below.
-          .order('created_at', { ascending: false })
+          .order('created_at', { ascending: showingOlder })
           .limit(UNPAID_LIMIT),
         supabase
           .from('orders')
@@ -87,6 +103,7 @@ export function usePosUnpaidOrders(tenantId: string) {
           .eq('tenant_id', tenantId)
           .in('payment_status', ['pending', 'partial'])
           .neq('status', 'cancelled')
+          .is('house_account_id', null)
           .lt('created_at', since),
       ]);
 
@@ -112,8 +129,9 @@ export function usePosUnpaidOrders(tenantId: string) {
         }
       }
 
-      // Un acompte rendu en partie reste dans la liste avec son solde exact : une
-      // note 'partial' s'ouvre sur sa fiche, seul ecran qui decide du reste.
+      // Un acompte rendu en partie, ou une note remboursee puis reencaissee en
+      // partie, reste dans la liste avec son solde exact et la mention d'un
+      // remboursement : elle s'ouvre sur sa fiche, seul ecran qui decide du reste.
       const mapped = (data || []).map(
         (row: Record<string, unknown> & { order_items?: Array<Record<string, unknown>> }) => ({
           ...row,
@@ -126,6 +144,9 @@ export function usePosUnpaidOrders(tenantId: string) {
                   tendersByOrder.get(row.id as string) ?? [],
                 )
               : undefined,
+          has_refund: (tendersByOrder.get(row.id as string) ?? []).some(
+            (t) => t.status === 'refunded',
+          ),
           items: (row.order_items || []).map((oi) => ({
             id: oi.id as string,
             name: (oi.item_name as string) || '',
@@ -141,9 +162,11 @@ export function usePosUnpaidOrders(tenantId: string) {
       );
 
       if (seq !== loadSeq.current) return;
-      setUnpaidOrders((mapped as Order[]).reverse());
+      const list = mapped as UnpaidOrder[];
+      setUnpaidOrders(showingOlder ? list : list.reverse());
+      if (!showingOlder) setRecentCount(list.length);
       setTruncated((data || []).length >= UNPAID_LIMIT);
-      if (!countError) setOlderCount(count ?? 0);
+      setOlderCount(countError ? null : (count ?? 0));
       setLoadFailed(false);
     } catch (loadError) {
       logger.error('POS unpaid orders loading error', loadError);
@@ -151,7 +174,7 @@ export function usePosUnpaidOrders(tenantId: string) {
     } finally {
       if (seq === loadSeq.current) setLoading(false);
     }
-  }, [supabase, tenantId, older]);
+  }, [supabase, tenantId]);
 
   useEffect(() => {
     load();
@@ -175,10 +198,15 @@ export function usePosUnpaidOrders(tenantId: string) {
     },
   });
 
-  const showOlder = useCallback((next: boolean) => {
-    setLoading(true);
-    setOlder(next);
-  }, []);
+  const showOlder = useCallback(
+    (next: boolean) => {
+      olderRef.current = next;
+      setOlder(next);
+      setLoading(true);
+      void load();
+    },
+    [load],
+  );
 
   return {
     unpaidOrders,
@@ -188,6 +216,7 @@ export function usePosUnpaidOrders(tenantId: string) {
     /** La liste montre les notes de plus de 7 jours au lieu des recentes. */
     older,
     olderCount,
+    recentCount,
     showOlder,
     refresh: load,
   };
