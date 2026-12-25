@@ -92,6 +92,14 @@ jobs:
       # CI with the repository secrets, so a flaw there is a real risk too.
       - name: Audit all dependencies
         run: pnpm audit --audit-level=high
+      # `pnpm audit` ne voit un avis Next.js qu'une fois recopie dans la base
+      # mondiale GitHub: le 2026-12-24, ceux du 15/12 n'y etaient pas encore.
+      # On lit donc aussi le depot de Next.js. Panne de l'API: avertissement seul.
+      # Sortie: ^avis-nextjs: OK|TOUCHE|INDISPONIBLE
+      - name: Avis de securite du depot Next.js
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/verifier-avis-nextjs.mjs
 
   workflow-lint:
     name: Workflow Lint (actionlint)
