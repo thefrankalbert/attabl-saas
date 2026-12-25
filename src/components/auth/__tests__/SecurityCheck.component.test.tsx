@@ -138,6 +138,19 @@ describe('SecurityCheck', () => {
     ).toBeInTheDocument();
   });
 
+  it('second controle muet: sa ligne vide ne prend aucune place (temoin: le premier la reserve)', () => {
+    const { container } = render(
+      <NextIntlClientProvider locale="fr-FR" messages={fr}>
+        <SecurityCheck siteKey="k" token="a" onToken={vi.fn()} />
+        <SecurityCheck siteKey="k" token="b" onToken={vi.fn()} silent firstDone />
+      </NextIntlClientProvider>,
+    );
+    const [first, second] = container.querySelectorAll('p[aria-live]');
+    expect(first).toHaveClass('min-h-[1lh]');
+    expect(second).toHaveClass('sr-only');
+    expect(second).not.toHaveClass('min-h-[1lh]');
+  });
+
   describe('interaction demandee, reessai et nettoyage', () => {
     const f = fr.auth.form;
 

@@ -244,7 +244,13 @@ export function SecurityCheck({
         <>
           <p
             aria-live="polite"
-            className={`min-h-[1lh] text-center text-[12px] leading-snug ${failed ? 'text-[var(--destructive)]' : 'text-[var(--muted)]'}`}
+            // Second controle sans rien a dire: hors flux, sinon sa ligne vide apparait au
+            // premier jeton et pousse le bas de la page (CLS mesure sur la connexion).
+            className={
+              silent && !message
+                ? 'sr-only'
+                : `min-h-[1lh] text-center text-[12px] leading-snug ${failed ? 'text-[var(--destructive)]' : 'text-[var(--muted)]'}`
+            }
           >
             {message}
           </p>
