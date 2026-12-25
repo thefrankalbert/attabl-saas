@@ -197,6 +197,7 @@ export default function PaymentModal({
             amount: formatCurrency(totalWithTip, displayCurrency),
             tip: extraTip > 0 ? formatCurrency(extraTip, displayCurrency) : undefined,
           },
+          toMinorUnits(totalWithTip, orderCurrency),
         );
         setIsProcessing(false);
         if (outcome.kind === 'error') {

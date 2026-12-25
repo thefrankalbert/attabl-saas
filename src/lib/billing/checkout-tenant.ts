@@ -16,6 +16,8 @@ type CheckoutTenantRow = {
   tenant_id: string;
   tenants: {
     name: string;
+    /** Fuseau du restaurant, pour la date de fin d'essai affichee. */
+    country?: string | null;
     stripe_customer_id: string | null;
     stripe_subscription_id: string | null;
     trial_ends_at: string | null;
@@ -50,7 +52,7 @@ export type ResolveCheckoutTenantResult =
     };
 
 const COLONNES_FACTURATION =
-  'tenant_id, tenants(name, stripe_customer_id, stripe_subscription_id, trial_ends_at, subscription_status, suspended_at, deleted_at)';
+  'tenant_id, tenants(name, country, stripe_customer_id, stripe_subscription_id, trial_ends_at, subscription_status, suspended_at, deleted_at)';
 
 const COLONNES_DROITS = 'postes, permission_overrides';
 

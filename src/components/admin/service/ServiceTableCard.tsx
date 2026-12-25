@@ -2,6 +2,7 @@
 
 import { useId } from 'react';
 import type { DragEvent, MouseEvent } from 'react';
+import { useTimeZone } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Cancel01Icon } from '@hugeicons/core-free-icons';
 import { Badge } from '@/components/ui/badge';
@@ -74,13 +75,14 @@ export function ServiceTableCard({
   onDragLeave,
   onDrop,
 }: Props) {
+  const timeZone = useTimeZone();
   const { table, status, assignment, since } = vm;
   const canAssign = useCanManageFloor();
   const metaId = useId();
   const displayId = table.display_name || table.table_number;
   const sinceLabel =
     since && status === 'occupied'
-      ? `${labels.occupied} - ${labels.sinceSince} ${formatTimeHHMM(since)}`
+      ? `${labels.occupied} - ${labels.sinceSince} ${formatTimeHHMM(since, timeZone)}`
       : statusLabel(status, labels);
 
   const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
@@ -188,7 +190,7 @@ export function ServiceTableCard({
         )}
         {since && status === 'occupied' && (
           <span className="shrink-0 font-mono text-[10px] text-app-text-muted">
-            {formatTimeHHMM(since)}
+            {formatTimeHHMM(since, timeZone)}
           </span>
         )}
       </div>

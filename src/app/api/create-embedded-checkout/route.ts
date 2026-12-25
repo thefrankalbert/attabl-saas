@@ -9,6 +9,7 @@ import { verifyOrigin } from '@/lib/csrf';
 import { refuseIfPaidByOrangeMoney } from '@/lib/billing/orange-money/guard';
 import { withStripeBreaker } from '@/lib/stripe/circuit-breaker';
 import { resolveCheckoutTenant } from '@/lib/billing/checkout-tenant';
+import { resolveTenantTimezone } from '@/lib/timezones';
 import { classifyExistingSubscription } from '@/lib/billing/existing-subscription';
 import {
   clearStaleSubscriptionId,
@@ -281,7 +282,10 @@ export async function POST(request: Request) {
       );
     }
 
-    return NextResponse.json({ clientSecret: session.client_secret });
+    return NextResponse.json({
+      clientSecret: session.client_secret,
+      timeZone: resolveTenantTimezone({ country: tenantData?.country }),
+    });
   } catch (error: unknown) {
     logger.error('Stripe embedded checkout error', error);
     const { status, body } = toCheckoutApiError(error);

@@ -20,7 +20,8 @@ export type PayExistingOutcome =
  * `reference` is the transaction reference typed from the phone or the card
  * terminal (required for every method but cash). `cashTenderedMinor` is the
  * cash handed over by the customer (cash only, integer minor units, receipt
- * information): it travels in the queued body like the rest.
+ * information): it travels in the queued body like the rest. `expectedMinor`
+ * is the amount the screen asked for: the server refuses if it changed.
  */
 export async function payExistingOrder(
   orderId: string,
@@ -30,12 +31,13 @@ export async function payExistingOrder(
   reference?: string,
   cashTenderedMinor?: number,
   detail?: OutboxDetail,
+  expectedMinor?: number,
 ): Promise<PayExistingOutcome> {
   const result = await submitOrder({
     endpoint: '/api/orders/mutations',
     clientRequestId,
     detail,
-    body: { type: 'pay', orderId, method, tipMinor, reference, cashTenderedMinor },
+    body: { type: 'pay', orderId, method, tipMinor, reference, cashTenderedMinor, expectedMinor },
   });
   if (result.status === 'rejected' || result.status === 'failed') {
     return { kind: 'error', message: result.error };

@@ -32,6 +32,7 @@ const APPEARANCE = {
 
 interface CheckoutViewProps {
   clientSecret: string;
+  timeZone: string | undefined;
   plan: SelfServicePlan;
   interval: BillingInterval;
   onIntervalChange: (interval: BillingInterval) => void;
@@ -43,6 +44,7 @@ interface CheckoutViewProps {
  */
 export function CheckoutView({
   clientSecret,
+  timeZone,
   plan,
   interval,
   onIntervalChange,
@@ -82,7 +84,7 @@ export function CheckoutView({
           </div>
 
           <aside className="min-w-0 lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
-            <CheckoutSummary plan={plan} interval={interval} />
+            <CheckoutSummary plan={plan} interval={interval} timeZone={timeZone} />
           </aside>
 
           <div className="min-w-0 lg:col-start-1 lg:row-start-2">

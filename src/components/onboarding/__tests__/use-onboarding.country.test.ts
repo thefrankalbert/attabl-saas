@@ -64,6 +64,31 @@ describe('useOnboarding : pays obligatoire', () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
     });
 
+  it.each(['radio', 'radiogroup', 'tab'])(
+    'fleche droite sur un choix (%s) : l ecran ne change pas',
+    async (role) => {
+      const { result } = await resume({ ...draft, country: 'Cameroun', currency: 'XAF' });
+      const before = result.current.screenKey;
+      const list = document.createElement('div');
+      list.setAttribute('role', role === 'tab' ? 'tablist' : 'group');
+      const item = list.appendChild(document.createElement('button'));
+      item.setAttribute('role', role);
+      document.body.appendChild(list);
+      act(() => {
+        item.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      });
+      expect(result.current.screenKey).toBe(before);
+      // Temoin : la meme fleche hors du choix change bien d'ecran.
+      act(() => {
+        document.body.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+        );
+      });
+      expect(result.current.screenKey).not.toBe(before);
+      list.remove();
+    },
+  );
+
   it('fleche droite : lit le pays a jour, dans les deux sens', async () => {
     const { result } = await resume({ ...draft, country: '', currency: '' });
     act(() => result.current.updateData({ country: 'Cameroun', currency: 'XAF' }));

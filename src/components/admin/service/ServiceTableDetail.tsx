@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type ComponentProps } from 'react';
+import { useTimeZone } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Cancel01Icon,
@@ -80,6 +81,7 @@ export function ServiceTableDetail({
   onReassigned,
   labels,
 }: Props) {
+  const timeZone = useTimeZone();
   const { toast } = useToast();
   const [freeing, setFreeing] = useState(false);
   const canAssign = useCanManageFloor();
@@ -169,7 +171,7 @@ export function ServiceTableDetail({
             {since && (
               <Badge variant="outline" className="gap-1.5 font-normal">
                 <HugeiconsIcon icon={Clock01Icon} size={14} strokeWidth={1.5} />
-                {labels.arrivalRow} {formatTimeHHMM(since)}
+                {labels.arrivalRow} {formatTimeHHMM(since, timeZone)}
               </Badge>
             )}
           </div>

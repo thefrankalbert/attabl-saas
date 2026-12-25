@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { orderDisplayLabel } from '@/components/admin/orders/order-display-label';
 import type { DragEvent } from 'react';
+import { useTimeZone } from 'next-intl';
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react';
 import {
   CheckmarkCircle02Icon,
@@ -349,6 +350,7 @@ function OrderCard({
   labels: Props['labels'];
   onMarkDelivered: (orderId: string) => void;
 }) {
+  const timeZone = useTimeZone();
   const items = order.items ?? [];
   const minutes = getElapsedMinutes(order.created_at, now);
   return (
@@ -370,7 +372,7 @@ function OrderCard({
           </span>
         </div>
         <span className="font-mono text-[10px] text-app-text-muted">
-          {formatTimeHHMM(order.created_at)}
+          {formatTimeHHMM(order.created_at, timeZone)}
         </span>
       </div>
       <div className="mb-2 text-[11px] leading-[1.5] text-app-text-secondary">
