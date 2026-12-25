@@ -159,6 +159,16 @@ export function createIdbOutboxStore(): OutboxStore {
         dbi.close();
       }
     },
+    async updateRejected(entry: OutboxEntry): Promise<void> {
+      const dbi = await openDb();
+      try {
+        const tx = dbi.transaction(REJECTED_STORE, 'readwrite');
+        await promisify(tx.objectStore(REJECTED_STORE).put(entry));
+        await txDone(tx);
+      } finally {
+        dbi.close();
+      }
+    },
   };
 }
 

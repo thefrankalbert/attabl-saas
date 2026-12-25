@@ -18,11 +18,11 @@
     "offlineMode": "Mode hors ligne - Les données enregistrées sont affichées",
     "connectionRestored": "Connexion rétablie - Synchronisation en cours...",
     "outboxPending": "{count, plural, one {# commande en attente d'envoi} other {# commandes en attente d'envoi}}",
-    "outboxRejected": "{count, plural, one {# opération non envoyée.} other {# opérations non envoyées.}}",
+    "outboxRejected": "{count, plural, one {# opération à vérifier.} other {# opérations à vérifier.}}",
     "rejectedOrders": {
       "view": "Voir le détail",
-      "title": "Opérations non envoyées",
-      "description": "Ressaisissez les ventes et les paiements, vérifiez le reste, puis videz la liste.",
+      "title": "Opérations à vérifier",
+      "description": "Renvoyez les ventes. Le reste se vérifie ou se ressaisit à la main. Videz la liste quand tout est réglé.",
       "sale": "Vente",
       "payment": "Paiement",
       "table": "Table {name}",
@@ -35,8 +35,31 @@
       "updates": "{count, plural, one {# changement non envoyé (statut de commande ou serveur de table).} other {# changements non envoyés (statuts de commande ou serveurs de table).}} Vérifiez les écrans Commandes et Salle et service.",
       "coupon": "Code promo {code}",
       "tip": "Dont pourboire {amount}",
-      "confirmTitle": "Tout est ressaisi ?",
-      "confirmDescription": "{count, plural, one {Cette opération n'existe nulle part ailleurs. Elle sera effacée de cet appareil.} other {Ces # opérations n'existent nulle part ailleurs. Elles seront effacées de cet appareil.}}"
+      "confirmTitle": "Tout est réglé ?",
+      "confirmDescription": "{count, plural, one {Cette ligne sera effacée de cet appareil. Une vente non envoyée n'existe nulle part ailleurs.} other {Ces # lignes seront effacées de cet appareil. Une vente non envoyée n'existe nulle part ailleurs.}}",
+      "confirmTotal": "Montant des ventes effacées : {amount}",
+      "seen": "Vu",
+      "seenLabel": "Vu : {title}",
+      "resend": "Renvoyer",
+      "resendLabel": "Renvoyer : {title}",
+      "resendTitle": "Renvoyer cette vente ?",
+      "resendDescription": "Elle comptera dans la journée et la caisse d'aujourd'hui. L'heure de la vente est écrite dans la note de la commande.",
+      "resendColleague": "Vente faite par un collègue : elle comptera dans votre caisse.",
+      "served": "Déjà servie",
+      "servedYes": "Rien ne part en cuisine, le stock est mis à jour.",
+      "servedNo": "La commande part en cuisine.",
+      "resendDone": "Vente envoyée",
+      "resendAlready": "Vente déjà enregistrée, rien n'a été ajouté",
+      "resendDue": "Les prix ont changé : il reste {amount} à encaisser. La vente est dans \"À encaisser\".",
+      "resendExcess": "Les prix ont baissé : le client a donné {amount} de trop.",
+      "resendUnpaid": "Le paiement n'est pas confirmé. Ouvrez la commande pour voir si elle reste à encaisser.",
+      "resendRefused": "Vente refusée : {reason}. Elle reste dans cette liste.",
+      "resendUnreachable": "Pas de réponse. La vente reste dans cette liste, réessayez quand la connexion revient.",
+      "confirmTotalAtLeast": "Montant des ventes effacées : au moins {amount}",
+      "resendOverbooked": "La caisse a inscrit {amount} de plus que l'argent reçu. Appelez un responsable.",
+      "resendOtherMethod": "Elle est enregistrée en {method}. Si le client a payé autrement, appelez un responsable.",
+      "manualSale": "À ressaisir à la caisse : la somme reçue n'a pas été gardée.",
+      "manualPayment": "À encaisser depuis la commande : un paiement seul ne se renvoie pas."
     },
     "aria": {
       "back": "Retour",
@@ -4390,7 +4413,8 @@
     "currenciesGroupTitle": "Monnaies",
     "listenSound": "Écouter {name}",
     "stopSound": "Arrêter {name}",
-    "proOffer": "Offre Pro"
+    "proOffer": "Offre Pro",
+    "signOutListLeft": "{count, plural, one {# opération reste} other {# opérations restent}} à vérifier sur cet appareil. Appuyez de nouveau pour vous déconnecter quand même : la liste sera gardée ici."
   },
   "espaces": {
     "title": "Espaces",
@@ -4697,7 +4721,7 @@
     },
     "logoutBlocked": "Déconnexion impossible",
     "logoutBlockedDesc": "{count, plural, one {# commande n'est pas encore envoyée.} other {# commandes ne sont pas encore envoyées.}} Rétablissez la connexion et attendez que le compteur retombe à zéro.",
-    "logoutLostDesc": "{count, plural, one {# commande n'a pas pu être envoyée. Elle reste} other {# commandes n'ont pas pu être envoyées. Elles restent}} dans les opérations non envoyées de cet appareil. Ressaisissez-les avant de partir, puis cliquez de nouveau sur Déconnexion.",
+    "logoutLostDesc": "{count, plural, one {# opération reste} other {# opérations restent}} à vérifier sur cet appareil : vente non envoyée ou montant différent. Ouvrez la liste avant de partir, puis cliquez de nouveau sur Déconnexion.",
     "logoutForceExplain": "Les commandes encore en attente ne sont pas perdues : elles restent sur cette tablette et repartiront quand vous vous reconnecterez ici. Personne d'autre ne peut les envoyer à votre place.",
     "logoutStay": "Rester connecté",
     "logoutForce": "Se déconnecter quand même",
@@ -6309,7 +6333,8 @@
     "hidePassword": "Masquer le mot de passe",
     "signOut": "Se déconnecter",
     "signOutFailed": "Déconnexion impossible. Réessayez.",
-    "signOutBlocked": "Des commandes attendent encore d'être envoyées. Rétablissez la connexion internet, puis réessayez."
+    "signOutBlocked": "Des commandes attendent encore d'être envoyées. Rétablissez la connexion internet, puis réessayez.",
+    "signOutListLeft": "{count, plural, one {# opération reste} other {# opérations restent}} à vérifier sur cet appareil. Appuyez de nouveau pour vous déconnecter quand même : la liste sera gardée ici."
   },
   "tenant": {
     "changeMenu": "Changer de carte",

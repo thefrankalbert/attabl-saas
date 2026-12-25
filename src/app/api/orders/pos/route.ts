@@ -13,6 +13,7 @@ import { assertOrderFeaturesAllowed } from '@/services/plan-enforcement.service'
 import { fetchMenuItemsByIds } from '@/lib/menu-items-query';
 import { scheduleDestock } from '../schedule-destock';
 import { refuseUnknownRestaurant } from '@/lib/auth/restaurant-inconnu';
+import { deferredSaleNote, deferredSeller, markDeferredSaleServed } from './deferred-sale';
 import { applyPosPayment, type PosPaymentResult } from './apply-pos-payment';
 import {
   paymentReferenceFor,
@@ -53,6 +54,10 @@ function orderResponse(
     success: true,
     ...body,
     ...(payment !== undefined ? { paid: payment.outcome === 'paid' } : {}),
+    // Vente envoyee plus tard, prix change : reste a encaisser, ou trop-percu.
+    ...(payment?.due ? { due: payment.due } : {}),
+    ...(payment?.excess ? { excess: payment.excess } : {}),
+    ...(payment?.overbooked ? { overbooked: payment.overbooked } : {}),
     // Refus definitif de la reference (deja servie, manquante, invalide) : un
     // CODE, que la caisse traduit pour dire pourquoi la vente est partie en
     // cuisine sans etre payee. Jamais le message francais du serveur.
@@ -121,6 +126,8 @@ export async function POST(request: Request) {
       payment_method,
       payment_reference,
       cash_tendered_minor,
+      collected_minor,
+      deferred,
       tip_amount,
       notes,
       coupon_code,
@@ -190,8 +197,13 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
-    const payOrder = async (orderId: string): Promise<PosPaymentResult | undefined> => {
+    const payOrder = async (
+      orderId: string,
+      orderTotal: number,
+    ): Promise<PosPaymentResult | undefined> => {
       if (!payment_method) return undefined;
+      // Vente offerte par un coupon, payante au prix du jour : rien n'a ete recu.
+      if (collected_minor === 0 && orderTotal > 0) return { outcome: 'not_payable' };
       if (referenceIssue) return { outcome: 'not_payable', reason: referenceIssue };
       return applyPosPayment(
         adminSupabase,
@@ -202,6 +214,7 @@ export async function POST(request: Request) {
         client_request_id ?? null,
         paymentReferenceFor(payment_method, payment_reference),
         cashTenderedFor(payment_method, cash_tendered_minor),
+        collected_minor || null,
       );
     };
 
@@ -269,7 +282,10 @@ export async function POST(request: Request) {
     if (client_request_id) {
       const existing = await orderService.findOrderByClientRequestId(tenant_id, client_request_id);
       if (existing) {
-        const payment = await payOrder(existing.orderId);
+        if (deferred?.served) {
+          await markDeferredSaleServed(adminSupabase, existing.orderId, tenant_id);
+        }
+        const payment = await payOrder(existing.orderId, existing.total);
         return orderResponse(
           {
             orderId: existing.orderId,
@@ -320,7 +336,7 @@ export async function POST(request: Request) {
       adminSupabase
         .from('tenants')
         .select(
-          'currency, tax_rate, service_charge_rate, enable_tax, enable_service_charge, subscription_plan, subscription_status, trial_ends_at',
+          'currency, tax_rate, service_charge_rate, enable_tax, enable_service_charge, subscription_plan, subscription_status, trial_ends_at, timezone',
         )
         .eq('id', tenant_id)
         .is('deleted_at', null)
@@ -344,6 +360,23 @@ export async function POST(request: Request) {
         { error: 'Configuration du restaurant non trouvee' },
         { status: 404 },
       );
+    }
+
+    if (deferred) {
+      // Deja servie : la table a change de clients, la vente ne rejoint pas leur note.
+      const formerTable = deferred.served ? ticketTable : undefined;
+      if (deferred.served) ticketTable = undefined;
+      ticketNotes = [
+        deferredSaleNote(
+          deferred,
+          tenant.timezone,
+          await deferredSeller(adminSupabase, deferred, tenant_id, user.id),
+        ),
+        formerTable && `Table ${formerTable}`,
+        ticketNotes,
+      ]
+        .filter(Boolean)
+        .join(' - ');
     }
 
     // Plan gate: reject paid service modes (delivery/room service) and tips the
@@ -561,6 +594,7 @@ export async function POST(request: Request) {
     // already created this order and destocked. Undo the coupon claim we made
     // above (the deduped result is a success, so the catch never unclaimed),
     // heal the payment/status idempotently, and skip destock/notif.
+    if (deferred?.served) await markDeferredSaleServed(adminSupabase, result.orderId, tenant_id);
     if (result.deduplicated) {
       if (couponResult?.couponId) {
         try {
@@ -571,7 +605,7 @@ export async function POST(request: Request) {
           });
         }
       }
-      const dedupPayment = await payOrder(result.orderId);
+      const dedupPayment = await payOrder(result.orderId, result.total);
       return orderResponse(
         {
           orderId: result.orderId,
@@ -586,7 +620,7 @@ export async function POST(request: Request) {
     // 10. Record the payment, if any (idempotent). The order itself stays
     // 'pending': it goes to the kitchen whether paid or not. `paid` tells the
     // till whether the money is really booked.
-    const payment = await payOrder(result.orderId);
+    const payment = await payOrder(result.orderId, result.total);
 
     // 10b. Record an auditable coupon redemption (audit H11), best-effort.
     const redeemedCouponId = couponResult?.couponId;
@@ -657,6 +691,8 @@ export async function POST(request: Request) {
     // after(): meme garantie que le chemin convive (route.helpers.ts), la
     // promesse ne meurt plus avec la fonction gelee apres la reponse.
     after(async () => {
+      // Deja servie : rien a preparer, personne a prevenir.
+      if (deferred?.served) return;
       try {
         const { error: notifError } = await adminSupabase.from('notifications').insert({
           tenant_id,
