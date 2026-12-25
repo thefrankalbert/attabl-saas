@@ -54,6 +54,9 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
   // Sections de la fiche: base du plat, puis une par taille et par supplement.
   const [scopes, setScopes] = useState<RecipeScope[]>([]);
   const [loadingRecipe, setLoadingRecipe] = useState(false);
+  // Plat dont la fiche affichee vient bien de la base. Sans elle, enregistrer
+  // enverrait une fiche vide (ou celle d'un autre plat) et effacerait la vraie.
+  const [loadedItemId, setLoadedItemId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const { toast } = useToast();
@@ -113,6 +116,7 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
     async (menuItemId: string) => {
       const seq = ++loadSeqRef.current;
       setLoadingRecipe(true);
+      setLoadedItemId(null);
       try {
         const [recipes, itemScopes] = await Promise.all([
           inventoryService.getRecipesForItem(menuItemId, tenantId),
@@ -121,6 +125,7 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
         if (seq !== loadSeqRef.current) return;
         setScopes(buildScopes(itemScopes));
         setRecipeLines(linesFromRecipes(recipes, tc('unknown')));
+        setLoadedItemId(menuItemId);
       } catch (err) {
         if (seq !== loadSeqRef.current) return;
         // Jamais la fiche du plat precedent sous le titre de celui-ci.
@@ -143,6 +148,7 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
       setSelectedItemId(null);
       setRecipeLines([]);
       setScopes([]);
+      setLoadedItemId(null);
       setLoadingRecipe(false);
       return;
     }
@@ -213,8 +219,11 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
     setRecipeLines((prev) => prev.filter((line) => line.lineId !== lineId));
   };
 
+  const recipeLoaded = selectedItemId !== null && loadedItemId === selectedItemId;
+
   const handleSave = async () => {
-    if (!selectedItemId || !canEdit) return;
+    if (!selectedItemId || !recipeLoaded || !canEdit) return;
+    const seq = loadSeqRef.current;
 
     const linesToSave = recipeLines.filter((line) => parseQuantity(line.quantity_needed) > 0);
 
@@ -257,7 +266,8 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
       );
 
       await queryClient.invalidateQueries({ queryKey: ['recipes-data', tenantId] });
-      await loadRecipe(selectedItemId);
+      // Un autre plat choisi entre-temps garde sa propre fiche.
+      if (seq === loadSeqRef.current) await loadRecipe(selectedItemId);
     } catch (err) {
       const message = err instanceof ServiceError ? err.message : t('recipeSaveError');
       toast({ title: message, variant: 'destructive' });
@@ -369,6 +379,7 @@ export default function RecipesClient({ tenantId }: RecipesClientProps) {
                 canEdit={canEdit}
                 inventoryHref={inventoryHref}
                 saving={saving}
+                recipeLoaded={recipeLoaded}
                 onUpdateLine={updateLine}
                 onRemoveLine={removeLine}
                 onAddLine={addLine}
