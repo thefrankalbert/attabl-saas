@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { ALL_PAYMENT_METHOD_IDS } from '@/lib/payments/methods';
 import { paymentReferenceField } from './payment-reference.schema';
-import { cashTenderedField } from './cash-tendered.schema';
+import { cashTenderedField, collectedAmountField } from './cash-tendered.schema';
 
 /**
  * Plafond du pourboire, en unites de la devise du restaurant. Sans plafond, un
@@ -182,6 +182,17 @@ export const createPOSOrderSchema = z
     // Somme remise par le client (especes), unites mineures. Abandonnee si
     // invalide, jamais un refus : elle ne doit pas faire perdre la vente.
     cash_tendered_minor: cashTenderedField,
+    // Ajoute a la mise en file, jamais au premier envoi (submit-order.ts).
+    collected_minor: collectedAmountField,
+    // Vente renvoyee a la main depuis les operations non envoyees.
+    deferred: z
+      .object({
+        sold_at: z.number().int().positive().max(8.64e15),
+        served: z.boolean(),
+        // Compte qui a fait la vente, pour la note seulement : aucun droit n'en depend.
+        sold_by: z.string().uuid().optional(),
+      })
+      .optional(),
     tip_amount: z.number().min(0).max(MAX_TIP_AMOUNT).optional(),
     notes: z.string().max(500).optional(),
     coupon_code: z.string().max(50).optional(),

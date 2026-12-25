@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { CenteredSkeleton } from '@/components/shared/CenteredSkeleton';
 import { useTenant } from '@/contexts/TenantContext';
-import { useTranslations, useLocale } from 'next-intl';
+import { useTranslations, useLocale, useTimeZone } from 'next-intl';
 import { useDisplayCurrency } from '@/contexts/CurrencyContext';
 import { useCart } from '@/contexts/CartContext';
 import { getCartItemKey } from '@/components/tenant/cart/CartItemsList';
@@ -16,8 +16,6 @@ import { lineDetails, lineUnitTotal, parseLineModifiers } from '@/lib/utils/orde
 import { planReorder } from '@/lib/utils/reorder-lines';
 import { logger } from '@/lib/logger';
 import { useStorefrontHref } from '@/lib/storefront-href';
-import { format } from 'date-fns';
-import { fr } from 'date-fns/locale';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
   Add01Icon,
@@ -47,7 +45,7 @@ export default function OrderDetailPage() {
   const href = useStorefrontHref(tenantSlug);
   const t = useTranslations('tenant');
   const locale = useLocale();
-  const dateLocale = locale.startsWith('fr') ? fr : undefined;
+  const timeZone = useTimeZone();
   const router = useRouter();
   const { addToCart, items } = useCart();
   const { formatDisplayPrice } = useDisplayCurrency();
@@ -184,7 +182,11 @@ export default function OrderDetailPage() {
               .join(', ') || null,
           phone: tenant?.phone ?? null,
           orderNumber: order.order_number,
-          dateTime: format(new Date(order.created_at), 'dd/MM/yyyy HH:mm', { locale: dateLocale }),
+          dateTime: new Date(order.created_at).toLocaleString(locale, {
+            dateStyle: 'short',
+            timeStyle: 'short',
+            timeZone,
+          }),
           table: order.table_number,
           lines: order.items.map((i) => {
             const details = lineDetails(i.notes, i.modifiers);
@@ -220,7 +222,7 @@ export default function OrderDetailPage() {
     } finally {
       setDownloadingReceipt(false);
     }
-  }, [order, tenant, t, dateLocale, orderCurrency, subtotal, toast]);
+  }, [order, tenant, t, locale, timeZone, orderCurrency, subtotal, toast]);
 
   if (loading) {
     return (
@@ -244,7 +246,13 @@ export default function OrderDetailPage() {
     );
   }
 
-  const dateStr = format(new Date(order.created_at), 'dd MMM - HH:mm', { locale: dateLocale });
+  const dateStr = new Date(order.created_at).toLocaleString(locale, {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone,
+  });
 
   return (
     <div

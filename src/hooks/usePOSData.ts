@@ -24,7 +24,7 @@ import { useSessionState } from '@/hooks/useSessionState';
 import { ALL_PAYMENT_METHOD_IDS } from '@/lib/payments/methods';
 import { calculateOrderTotal } from '@/lib/pricing/tax';
 import { formatCurrency } from '@/lib/utils/currency';
-import { fromMinorUnits } from '@/lib/utils/money';
+import { fromMinorUnits, toMinorUnits } from '@/lib/utils/money';
 import type { ServiceType, PricingBreakdown } from '@/types/admin.types';
 import type { PaymentReferenceErrorCode } from '@/lib/validations/payment-reference.schema';
 
@@ -299,6 +299,10 @@ export function usePOSData(
     orderKeyRef.current = clientRequestId;
     writeOrderKey(clientRequestId);
     const announcedTotal = pricing.total;
+    const announcedMinor = toMinorUnits(
+      announcedTotal + (options?.paymentData?.tipAmount ?? 0),
+      currency,
+    );
 
     try {
       const order = await createOrder.mutateAsync({
@@ -316,6 +320,7 @@ export function usePOSData(
         payment_method: options?.paymentData?.paymentMethod,
         payment_reference: options?.paymentData?.paymentReference,
         cash_tendered_minor: options?.paymentData?.cashTenderedMinor,
+        collected_minor: options?.paymentData ? announcedMinor : undefined,
         tip_amount: options?.paymentData?.tipAmount,
         notes: orderNotes || undefined,
         coupon_code: appliedCoupon?.code,
@@ -338,6 +343,8 @@ export function usePOSData(
             return `${item.quantity} x ${item.name}${options.length ? ` (${options.join(', ')})` : ''}`;
           }),
           amount: formatCurrency(announcedTotal + (options?.paymentData?.tipAmount ?? 0), currency),
+          amountMinor: announcedMinor,
+          currency,
           tip: options?.paymentData?.tipAmount
             ? formatCurrency(options.paymentData.tipAmount, currency)
             : undefined,

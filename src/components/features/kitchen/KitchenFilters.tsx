@@ -11,7 +11,7 @@ import {
   MinimizeScreenIcon,
   Search01Icon,
 } from '@hugeicons/core-free-icons';
-import { useLocale } from 'next-intl';
+import { useLocale, useTimeZone } from 'next-intl';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -53,6 +53,7 @@ export default function KitchenFilters({
   const t = useTranslations('kitchen');
   const tc = useTranslations('common');
   const locale = useLocale();
+  const timeZone = useTimeZone();
   const [now, setNow] = useState(() => new Date());
   const [searchOpen, setSearchOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -67,12 +68,14 @@ export default function KitchenFilters({
     weekday: 'short',
     month: 'short',
     day: 'numeric',
+    timeZone,
   });
   const timeStr = now.toLocaleTimeString(locale, {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
     hour12: false,
+    timeZone,
   });
 
   return (

@@ -30,6 +30,8 @@ export default function SecurityAccountSection() {
   const [sendingLink, setSendingLink] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  // Operations a verifier deja annoncees : le prochain essai passe, sauf s'il y en a de nouvelles.
+  const [lostSeen, setLostSeen] = useState(0);
 
   const sendPasswordLink = async () => {
     setSendingLink(true);
@@ -62,10 +64,16 @@ export default function SecurityAccountSection() {
   const signOutEverywhere = async () => {
     setSigningOut(true);
     try {
-      const { blocked } = await prepareLogoutInBrowser({ force: false });
-      if (blocked) {
+      const { blocked, pending, lost } = await prepareLogoutInBrowser({ force: false });
+      if (blocked && pending === 0 && lost <= lostSeen) {
+        await prepareLogoutInBrowser({ force: true });
+      } else if (blocked) {
+        setLostSeen(pending === 0 ? lost : 0);
         setConfirmOpen(false);
-        toast({ title: t('signOutBlocked'), variant: 'destructive' });
+        toast({
+          title: pending > 0 ? t('signOutBlocked') : t('signOutListLeft', { count: lost }),
+          variant: 'destructive',
+        });
         return;
       }
       // scope=global: toutes les sessions du compte sont revoquees (la

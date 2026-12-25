@@ -1,6 +1,6 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useTimeZone, useTranslations } from 'next-intl';
 import type { Order } from '@/types/admin.types';
 import { PAYMENT_META, STATUS_META, TONE, orderStatusClock } from './orders-table.constants';
 
@@ -12,6 +12,7 @@ import { PAYMENT_META, STATUS_META, TONE, orderStatusClock } from './orders-tabl
 export function useOrderRowView(o: Order, locale: string, nowMs: number | null) {
   const t = useTranslations('admin');
   const to = useTranslations('orders');
+  const timeZone = useTimeZone();
 
   const meta = STATUS_META[o.status] ?? STATUS_META.pending;
   const created = new Date(o.created_at);
@@ -36,7 +37,7 @@ export function useOrderRowView(o: Order, locale: string, nowMs: number | null) 
     timeLabel:
       nowMs === null
         ? '--:--'
-        : created.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }),
+        : created.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', timeZone }),
     // Une seule pastille de duree par ligne (elle remplace l'ancien "il y a X"):
     // depuis quand la commande est dans son etat, coloree quand elle tarde.
     rel:

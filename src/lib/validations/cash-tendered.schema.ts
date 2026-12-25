@@ -23,6 +23,19 @@ export const cashTenderedField = z
   .optional()
   .catch(undefined);
 
+/**
+ * Somme recue du client pour une vente envoyee plus tard, pourboire compris, en
+ * unites mineures. Le serveur n'inscrit jamais plus : si les prix ont change
+ * entre-temps, le reste demeure du. Invalide = abandonnee, comme ci-dessus.
+ */
+export const collectedAmountField = z
+  .number()
+  .int()
+  .min(0)
+  .max(CASH_TENDERED_MAX_MINOR)
+  .optional()
+  .catch(undefined);
+
 /** La somme remise ne voyage que pour les especes. */
 export function cashTenderedFor(
   method: string | null | undefined,

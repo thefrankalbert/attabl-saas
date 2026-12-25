@@ -221,23 +221,59 @@ describe('order.service Wave 26 additions', () => {
     expect(result).toEqual([{ id: 'o1' }]);
   });
 
-  it('getCurrentOrderForTable filters by tenant_id and table_number', async () => {
+  it('getTableBill filters every read by tenant_id and by the open visit', async () => {
+    const order = { id: 'o1', status: 'ready', payment_status: 'partial', total: 5000 };
     const supabase = buildSupabase({
-      tables: { data: { table_number: 'T7', display_name: 'Table 7' }, error: null },
-      orders: { data: { id: 'o1' }, error: null },
+      table_sessions: { data: [{ id: 's1' }], error: null },
+      orders: { data: [order], error: null },
+      payments: { data: [{ order_id: 'o1', amount: 2000, status: 'completed' }], error: null },
     });
     const svc = createOrderService(asSupabase(supabase));
-    const result = await svc.getCurrentOrderForTable('tenant-A', 'table-1');
-    const ordersChain = supabase._chains.orders?.[0];
-    expect(ordersChain).toBeDefined();
-    expect(hasTenantFilter(ordersChain!, 'tenant-A')).toBe(true);
-    const filtersByTableNumber = ordersChain!._calls.filter(
-      (c) =>
-        (c.method === 'eq' && c.args[0] === 'table_number') ||
-        (c.method === 'in' && c.args[0] === 'table_number'),
-    );
-    expect(filtersByTableNumber.length).toBeGreaterThan(0);
-    expect(result).toEqual({ id: 'o1' });
+    const bill = await svc.getTableBill('tenant-A', { table_number: 'T7', display_name: 'Salle' });
+    for (const table of ['table_sessions', 'orders', 'payments']) {
+      expect(hasTenantFilter(supabase._chains[table][0], 'tenant-A'), table).toBe(true);
+    }
+    expect(supabase._chains.table_sessions[0]._calls).toContainEqual({
+      method: 'in',
+      args: ['table_number', ['T7', 'Salle']],
+    });
+    expect(supabase._chains.orders[0]._calls).toContainEqual({
+      method: 'in',
+      args: ['session_id', ['s1']],
+    });
+    expect(supabase._chains.table_sessions[0]._calls).toContainEqual({
+      method: 'eq',
+      args: ['status', 'open'],
+    });
+    expect(supabase._chains.orders[0]._calls).toContainEqual({
+      method: 'neq',
+      args: ['status', 'cancelled'],
+    });
+    expect(bill.remaining).toBe(3000);
+  });
+
+  it.each(['table_sessions', 'orders', 'payments'])(
+    'getTableBill: %s unreadable is an error, never an empty table',
+    async (table) => {
+      const supabase = buildSupabase({
+        table_sessions: { data: [{ id: 's1' }], error: null },
+        orders: { data: [{ id: 'o1', payment_status: 'partial', total: 5000 }], error: null },
+        payments: { data: [], error: null },
+        [table]: { data: null, error: { message: 'down' } },
+      });
+      await expect(
+        createOrderService(asSupabase(supabase)).getTableBill('tenant-A', { table_number: 'T7' }),
+      ).rejects.toMatchObject({ code: 'INTERNAL' });
+    },
+  );
+
+  it('getTableBill: free table reads no order', async () => {
+    const free = buildSupabase({ table_sessions: { data: [], error: null } });
+    const bill = await createOrderService(asSupabase(free)).getTableBill('tenant-A', {
+      table_number: 'T7',
+    });
+    expect(bill).toEqual({ orders: [], remaining: 0 });
+    expect(free._chains.orders ?? []).toHaveLength(0);
   });
 });
 

@@ -3,16 +3,18 @@
  * preview. Le quota mensuel est partage avec la production; la panne du 17/12
  * l'a deja vide.
  */
+import { readFileSync } from 'node:fs';
+
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const init = vi.fn();
 vi.mock('@sentry/nextjs', () => ({
   init: (...args: unknown[]) => init(...args),
-  captureRouterTransitionStart: vi.fn(),
 }));
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   vi.resetModules();
   init.mockClear();
 });
@@ -41,6 +43,29 @@ describe.each(CONFIGS)('$fichier', ({ fichier, env, dsn }) => {
     await import(fichier);
     expect(init.mock.calls[0][0]).toMatchObject({ enabled: true });
   });
+});
+
+it('navigateur: aucune mesure de vitesse, et zod sans eval (SAAS-42)', async () => {
+  await import('../instrumentation-client');
+  expect(init.mock.calls[0][0]).not.toHaveProperty('tracesSampleRate');
+  const { config } = await import('zod');
+  expect(config().jitless).toBe(true);
+});
+
+it('navigateur: une erreur garde le nom de sa page', async () => {
+  vi.stubGlobal('location', { pathname: '/login' });
+  await import('../instrumentation-client');
+  const { beforeSend } = init.mock.calls[0][0];
+  expect(beforeSend({})).toMatchObject({ transaction: '/login' });
+  expect(beforeSend({ transaction: '/autre' })).toMatchObject({ transaction: '/autre' });
+});
+
+it('excludeTracing garde les mesures du serveur: core et node restent externes', () => {
+  const source = readFileSync('next.config.mjs', 'utf8');
+  const externes = source.match(/serverExternalPackages: \[([^\]]*)\]/)?.[1];
+  expect(source).toContain('excludeTracing: true');
+  expect(externes).toContain("'@sentry/core'");
+  expect(externes).toContain("'@sentry/node'");
 });
 
 /**

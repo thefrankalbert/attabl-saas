@@ -31,15 +31,13 @@ const QUERY_CACHE_DB = 'attabl-query-cache';
 export interface LogoutCleanupDeps {
   /** Nombre d'ecritures encore en file. */
   countPending: () => Promise<number>;
+  /** Tente de vider la file. Ce qui ne partira plus passe dans la liste des non envoyees. */
+  drain: () => Promise<unknown>;
   /**
-   * Tente de vider la file, et rend le nombre d'ecritures qui ne partiront plus
-   * toutes seules (refus serveur, ou expiration au-dela de MAX_AGE_MS).
-   *
-   * Ce retour n'est pas decoratif. Le drain les sort de la file et les range dans
-   * la liste des operations non envoyees: sans ce nombre, le compteur retombe a
-   * zero et l'operateur part sans savoir qu'il a des ventes a ressaisir.
+   * Operations deja dans la liste des non envoyees, celles d'avant comprises:
+   * partir sans le dire les laisserait oubliees sur l'appareil.
    */
-  drain: () => Promise<{ lost: number }>;
+  countRejected: () => Promise<number>;
   /** Supprime la base de cache de lecture. */
   deleteQueryCache: () => Promise<void>;
   /** Etat reseau au moment de la deconnexion. */
@@ -52,9 +50,8 @@ export interface LogoutCleanupResult {
   /** Nombre d'ecritures encore en attente. */
   pending: number;
   /**
-   * Ecritures abandonnees pendant la tentative (refus serveur ou expiration).
-   * On bloque aussi la deconnexion dans ce cas: l'operateur qui part doit
-   * l'apprendre maintenant. Elles restent dans la liste de cet appareil.
+   * Operations dans la liste des non envoyees de cet appareil. On bloque aussi dans
+   * ce cas: l'operateur qui part doit l'apprendre maintenant.
    */
   lost: number;
 }
@@ -93,19 +90,19 @@ export async function prepareLogout(
   options: PrepareLogoutOptions = {},
 ): Promise<LogoutCleanupResult> {
   let pending = await deps.countPending();
-  let lost = 0;
 
   // Hors ligne, drainer ne servirait a rien: on ne consomme pas le budget de
   // tentatives de la file pour une simple deconnexion.
   if (pending > 0 && deps.isOnline()) {
-    const result = await deps.drain();
-    lost = result.lost;
+    await deps.drain();
     pending = await deps.countPending();
   }
 
+  const lost = await deps.countRejected();
+
   if ((pending > 0 || lost > 0) && !options.force) {
     // On ne purge RIEN et on ne deconnecte pas: soit il reste des commandes a
-    // envoyer, soit certaines viennent d'etre abandonnees et l'operateur doit
+    // envoyer, soit la liste des non envoyees n'est pas vide et l'operateur doit
     // l'apprendre maintenant, pas decouvrir un trou en caisse en fin de service.
     return { blocked: true, pending, lost };
   }

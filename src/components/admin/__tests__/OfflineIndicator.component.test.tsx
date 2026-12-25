@@ -100,11 +100,32 @@ describe('ventes hors ligne refusees', () => {
     fireEvent.click(screen.getByRole('button', { name: /Voir le détail/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Vider la liste' }));
     const confirm = within(await screen.findByRole('alertdialog'));
-    expect(confirm.getByText(/^Ces 4 opérations n'existent nulle part ailleurs/)).toBeVisible();
+    expect(confirm.getByText(/^Ces 4 lignes seront effacées/)).toBeVisible();
     // Un seul appui ne suffit pas : c'est le dernier endroit ou ces ventes existent.
     expect(outbox.dismissRejected).not.toHaveBeenCalled();
     fireEvent.click(confirm.getByRole('button', { name: 'Vider la liste' }));
     expect(outbox.dismissRejected).toHaveBeenCalledOnce();
+  });
+
+  it('vente envoyee en arriere-plan avec un ecart : le dit, sans bouton Renvoyer', async () => {
+    const detail = { lines: [], amount: '5 000 FCFA', amountMinor: 5000, currency: 'XAF' };
+    const body = { items: [{ quantity: 1 }], payment_method: 'cash', collected_minor: 5000 };
+    outbox.rejected = [
+      entry({ body, detail, notice: { due: 500, orderNumber: 'CMD-9' } }),
+      entry({ body, detail }),
+      entry({ endpoint: '/api/orders/mutations', body: { type: 'pay', method: 'cash' } }),
+    ];
+    show();
+    fireEvent.click(screen.getByRole('button', { name: /Voir le détail/ }));
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.getByText(/il reste 500 FCFA à encaisser/)).toBeInTheDocument();
+    expect(dialog.getByText(/Vente envoyée CMD-9/)).toBeInTheDocument();
+    expect(dialog.getAllByRole('button', { name: /^Renvoyer/ })).toHaveLength(1);
+    expect(dialog.getByText(/un paiement seul ne se renvoie pas/)).toBeInTheDocument();
+    expect(dialog.getAllByRole('button', { name: /^Vu : / })).toHaveLength(1);
+    // La vente deja envoyee ne se perd pas : seule l'autre compte dans la somme effacee.
+    fireEvent.click(dialog.getByRole('button', { name: 'Vider la liste' }));
+    expect(await screen.findByText(/au moins 5\s000 FCFA/)).toBeInTheDocument();
   });
 
   it('en anglais, aucun texte manquant', async () => {

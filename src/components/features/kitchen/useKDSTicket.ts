@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useLocale, useTimeZone, useTranslations } from 'next-intl';
 import type {
   KitchenOrder,
   KitchenOrderItem,
@@ -37,6 +37,7 @@ export function useKDSTicket({
   const t = useTranslations('kitchen');
   const tc = useTranslations('common');
   const locale = useLocale();
+  const timeZone = useTimeZone();
 
   // Extract short order number: "CMD-20260403-001" -> "001"
   const shortOrderNumber = useMemo(() => {
@@ -101,8 +102,13 @@ export function useKDSTicket({
     const d = new Date(order.created_at);
     d.setMinutes(d.getMinutes() + 20);
     // Same locale and 24 h clock as the KDS header clock (KitchenFilters).
-    return d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hour12: false });
-  }, [order.created_at, locale]);
+    return d.toLocaleTimeString(locale, {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+      timeZone,
+    });
+  }, [order.created_at, locale, timeZone]);
 
   // --- Status badge ----------------------------------------
   const badge = STATUS_BADGE[order.status] || STATUS_BADGE.pending;

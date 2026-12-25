@@ -2,6 +2,7 @@
 
 import { getOrderOutbox, persistOutboxIdentity } from './outbox-idb';
 import { getOutboxIdentity } from './outbox-identity';
+import { belongsHere } from './rejected-scope';
 import { replayOrderEntry } from './submit-order';
 import {
   deleteQueryCacheDb,
@@ -43,15 +44,14 @@ export async function prepareLogoutInBrowser(
         // piegerait l'utilisateur, incapable de les drainer comme de se deconnecter.
         countPending: () =>
           outbox.countDrainable({ userId: identity?.userId, tenantId: identity?.tenantId }),
-        drain: async () => {
-          const drainResult = await outbox.drain(replayOrderEntry, {
+        drain: () =>
+          outbox.drain(replayOrderEntry, {
             currentUserId: identity?.userId,
             currentTenantId: identity?.tenantId,
-          });
-          // permanentlyFailed inclut les entrees EXPIREES, que le drain vient de
-          // ranger dans la liste des operations non envoyees.
-          return { lost: drainResult.permanentlyFailed.length };
-        },
+          }),
+        // Meme tri que le bandeau: seulement les pertes de CE restaurant.
+        countRejected: async () =>
+          (await outbox.listRejected()).filter((entry) => belongsHere(entry, 'staff')).length,
         deleteQueryCache: deleteQueryCacheDb,
         isOnline: () => (typeof navigator === 'undefined' ? true : navigator.onLine),
       },

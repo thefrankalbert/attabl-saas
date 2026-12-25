@@ -15,6 +15,7 @@ const tenant = vi.hoisted(() => ({
     is_active: true,
     subscription_status: 'active',
     primary_color: null as string | null,
+    country: 'Cameroun',
   },
 }));
 
@@ -63,6 +64,7 @@ async function renderLayout(primaryColor: string | null) {
   );
   const brand = find(tree, (el) => el.type === TenantBrandProvider);
   return {
+    timeZone: (tree as AnyElement).props.timeZone,
     style: (root?.props.style ?? {}) as Record<string, string>,
     providerColor: (brand?.props.initialColors as { primaryColor: string } | undefined)
       ?.primaryColor,
@@ -90,5 +92,11 @@ describe('StorefrontLayout - tenant CTA color', () => {
     expect(style['--brand-cta']).toBe('#CCFF00');
     expect(style['--brand-cta-fg']).toBe('#000000');
     expect(providerColor).toBe('#CCFF00');
+  });
+});
+
+describe('StorefrontLayout - fuseau du restaurant', () => {
+  it('heure des commandes du client: celle du restaurant, pas du serveur', async () => {
+    expect((await renderLayout(null)).timeZone).toBe('Africa/Douala');
   });
 });

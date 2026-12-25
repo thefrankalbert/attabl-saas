@@ -19,7 +19,9 @@ Sentry.init({
   environment: process.env.VERCEL_ENV || 'local',
 
   // Performance Monitoring
-  // Lower sample rate for edge since middleware runs on every request
+  // Lower sample rate for edge since middleware runs on every request.
+  // No effect in a build: `excludeTracing` (next.config.mjs) removes tracing from
+  // edge code, and the project has none (the proxy runs on Node).
   tracesSampleRate: process.env.NODE_ENV === 'production' ? 0.05 : 1.0,
 
   // Sentry v11 collecte par defaut identite, cookies, corps et requetes SQL:
@@ -33,8 +35,8 @@ Sentry.init({
   // messages du logger etaient regroupes sous le titre "sendToSentry".
   attachStacktrace: false,
 
-  // SENTRY_DEBUG=1 (set on Vercel previews only) prints the SDK start-up and
-  // each send in the runtime logs: the way to check Sentry really runs there.
+  // No effect in a build: `excludeDebugStatements` (next.config.mjs) removes the
+  // SDK messages from edge code.
   debug: process.env.SENTRY_DEBUG === '1',
 
   // Token URLs (token_hash, code) must not reach Sentry from the edge either

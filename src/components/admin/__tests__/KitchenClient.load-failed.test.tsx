@@ -11,6 +11,7 @@ import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/re
 let kitchenState: Record<string, unknown> = {};
 vi.mock('@/hooks/useKitchenData', () => ({ useKitchenData: () => kitchenState }));
 vi.mock('next-intl', () => ({
+  useTimeZone: () => 'Africa/Abidjan',
   useTranslations: (ns: string) => (k: string) => `${ns}.${k}`,
 }));
 vi.mock('@/hooks/useContextualShortcuts', () => ({ useContextualShortcuts: () => undefined }));
