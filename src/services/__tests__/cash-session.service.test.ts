@@ -100,3 +100,36 @@ describe('createCashSessionService : messages des refus de la base', () => {
     });
   });
 });
+
+describe('createCashSessionService : especes hors service (gerant)', () => {
+  const since = '2026-12-24T20:00:00Z';
+
+  it('apercu et historique rendent le montant et sa date', async () => {
+    const row = { hors_service: 1000, hors_service_depuis: since };
+    const preview = await createCashSessionService(
+      client({ data: { attendu: 5000, ...row } }, { id: 's-1' }).supabase,
+    ).preview(TENANT, 's-1');
+    expect(preview).toMatchObject({ expected: 5000, offShiftCash: 1000, offShiftSince: since });
+    const [first] = await createCashSessionService(client({ data: [row] }).supabase).listSessions(
+      TENANT,
+    );
+    expect(first).toMatchObject({ offShiftCash: 1000, offShiftSince: since });
+  });
+
+  it('base sans la migration 20261229090000 : 0, aucune erreur', async () => {
+    const preview = await createCashSessionService(
+      client({ data: { attendu: 5000 } }, { id: 's-1' }).supabase,
+    ).preview(TENANT, 's-1');
+    expect(preview).toMatchObject({ offShiftCash: 0, offShiftSince: null });
+    const [first] = await createCashSessionService(client({ data: [{}] }).supabase).listSessions(
+      TENANT,
+    );
+    expect(first).toMatchObject({ offShiftCash: 0, offShiftSince: null });
+  });
+
+  it('le caissier ne les recoit jamais, meme si la reponse en contenait', async () => {
+    const { supabase } = client({ data: { hors_service: 777, session: null } });
+    const view = await createCashSessionService(supabase).myCash(TENANT);
+    expect(JSON.stringify(view)).not.toContain('777');
+  });
+});

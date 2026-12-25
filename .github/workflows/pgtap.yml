@@ -113,6 +113,14 @@ jobs:
             bash scripts/__tests__/stock-concurrence.test.sh | tee stock-concurrence.log
           grep -qE '^stock-concurrence: [0-9]+/[0-9]+ passed$' stock-concurrence.log
 
+      - name: Vente et cloture de caisse au meme moment (hors pgTAP)
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          CAISSE_CONCURRENCE_TEST_DB_URL="postgresql://postgres:postgres@127.0.0.1:5433/attabl_pgtap" \
+            bash scripts/__tests__/caisse-concurrence.test.sh | tee caisse-concurrence.log
+          grep -qE '^caisse-concurrence: [0-9]+/[0-9]+ passed$' caisse-concurrence.log
+
       - name: Droits des appels du client (rpc et tables de src/)
         # Depuis 20261214120000, une fonction ou une table NOUVELLE de public
         # n'est plus ouverte par defaut : sans GRANT explicite, l'appel casse en
