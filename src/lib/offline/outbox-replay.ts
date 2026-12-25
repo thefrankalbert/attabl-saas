@@ -188,7 +188,10 @@ export async function replayOrderEntry(
   // Convive : nommer ce qui ne passe plus (l'article retire), pas seulement le dire.
   const named =
     entry.endpoint === GUEST_ORDER_ENDPOINT && errBody.error && Array.isArray(errBody.details)
-      ? errBody.details.join(', ')
+      ? errBody.details
+          .filter((detail) => typeof detail === 'string')
+          .slice(0, 3)
+          .join(', ')
       : '';
   return { kind: 'permanent', reason: named ? `${reason} : ${named}` : reason };
 }

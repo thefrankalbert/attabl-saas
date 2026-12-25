@@ -20,6 +20,7 @@ import Link from 'next/link';
 import { useState, useCallback, useRef, useMemo, useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { logger } from '@/lib/logger';
+import { parseDepth, withDepth } from '@/lib/nav-depth';
 import { useStorefrontHref } from '@/lib/storefront-href';
 import { submitOrder } from '@/lib/offline/submit-order';
 import { rememberOrderId } from '@/lib/offline/guest-outcome';
@@ -48,6 +49,18 @@ import { useAppShell } from '@/components/tenant/app-shell/app-shell-context';
 import { QueuedOrderScreen } from '@/components/tenant/client-orders/QueuedOrderScreen';
 
 const NOTES_MAX_LENGTH = 200;
+
+/**
+ * Commande en file decrite par l'adresse. L'attente garde l'entree d'historique
+ * du panier : au retour arriere, Next remonte CETTE page a l'adresse de l'attente.
+ */
+function queuedOrderFromAddress(): { ref: string | null; checking: boolean } | null {
+  if (typeof window === 'undefined') return null;
+  const { pathname, search } = window.location;
+  const params = new URLSearchParams(search);
+  if (!pathname.endsWith('/order-confirmed') || params.get('queued') !== '1') return null;
+  return { ref: params.get('ref'), checking: params.get('check') === '1' };
+}
 
 function mapCartItemsForOrderApi(items: CartItem[]) {
   return items.map((item) => ({
@@ -138,10 +151,7 @@ export default function CartPage() {
 
   // Commande en file : l'attente s'affiche ICI, sans rien charger (reseau coupe,
   // une navigation echouerait). L'onglet Panier rouvre ensuite le panier.
-  const [queuedOrder, setQueuedOrder] = useState<{
-    ref: string | null;
-    checking: boolean;
-  } | null>(null);
+  const [queuedOrder, setQueuedOrder] = useState(queuedOrderFromAddress);
   const pathname = usePathname();
   useEffect(() => {
     if (pathname?.endsWith('/cart')) setQueuedOrder(null);
@@ -418,7 +428,7 @@ export default function CartPage() {
         setQueuedOrder({ ref: queuedRef, checking: !!result.unconfirmed });
         // Meme adresse qu'avant, sans requete : un rechargement retombe dessus.
         window.history.replaceState(
-          null,
+          withDepth(null, parseDepth(window.history.state) ?? 0),
           '',
           href(`/order-confirmed?queued=1&ref=${queuedRef}${result.unconfirmed ? '&check=1' : ''}`),
         );
