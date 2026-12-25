@@ -38,6 +38,18 @@ fi
 # (kill -9), nettoyer a la main: `supabase stop --no-backup` +
 # `lsof -ti :3100 | xargs kill -9` + `git checkout -- supabase/migrations/ && rm -rf supabase/config.toml`.
 KEEP_UP="${JOURNEY_KEEP_UP:-}"
+# JOURNEY_PROD=1 -> sert la version CONSTRUITE (next build puis next start), comme
+# la production, sans contournement de connexion. Utilise par le test d'intrusion
+# (.github/workflows/dast.yml). Sans Upstash, les adresses a limite stricte
+# refusent les demandes: comportement voulu de la production.
+APP_CMD="pnpm dev"
+AUTH_BYPASS="true"
+READY_TRIES=80
+if [ -n "${JOURNEY_PROD:-}" ]; then
+  APP_CMD="pnpm build && pnpm start"
+  AUTH_BYPASS=""
+  READY_TRIES=240
+fi
 DEV_PORT="3100"
 LOCAL_DB="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
 MIG_BAK="$(mktemp -d)"
@@ -190,12 +202,12 @@ NEXT_PUBLIC_SUPABASE_URL="$API_URL" \
   NEXT_PUBLIC_STRIPE_PRICE_PRO_YEARLY="${NEXT_PUBLIC_STRIPE_PRICE_PRO_YEARLY:-}" \
   NEXT_PUBLIC_STRIPE_PRICE_BUSINESS_MONTHLY="${NEXT_PUBLIC_STRIPE_PRICE_BUSINESS_MONTHLY:-}" \
   NEXT_PUBLIC_STRIPE_PRICE_BUSINESS_YEARLY="${NEXT_PUBLIC_STRIPE_PRICE_BUSINESS_YEARLY:-}" \
-  ALLOW_DEV_AUTH_BYPASS=true PORT="$DEV_PORT" pnpm dev >/tmp/journeys-dev.log 2>&1 &
+  ALLOW_DEV_AUTH_BYPASS="$AUTH_BYPASS" PORT="$DEV_PORT" bash -c "$APP_CMD" >/tmp/journeys-dev.log 2>&1 &
 DEV_PID=$!
 
 log "attente du dev server..."
 DEV_READY=""
-for _ in $(seq 1 80); do
+for _ in $(seq 1 "$READY_TRIES"); do
   code="$(curl -s -o /dev/null -w "%{http_code}" "http://localhost:$DEV_PORT/api/health" 2>/dev/null)"
   [ "$code" = "200" ] || [ "$code" = "503" ] && { log "dev pret (health=$code)"; DEV_READY=1; break; }
   sleep 3
@@ -203,7 +215,7 @@ done
 
 if [ -n "$KEEP_UP" ]; then
   # Sans ce garde, un dev server mort annoncait quand meme "BANC PRET".
-  [ -n "$DEV_READY" ] || { echo "dev server non pret apres 240 s (voir /tmp/journeys-dev.log)"; exit 1; }
+  [ -n "$DEV_READY" ] || { echo "serveur non pret apres $((READY_TRIES * 3)) s (voir /tmp/journeys-dev.log)"; exit 1; }
   log "BANC PRET: app=http://localhost:$DEV_PORT  api=$API_URL  studio=http://127.0.0.1:54323"
   log "SERVICE_ROLE_LOCAL=$SERVICE"
   log "ANON_LOCAL=$ANON"
