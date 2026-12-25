@@ -7,7 +7,8 @@ import {
 } from '@hugeicons/core-free-icons';
 
 import { useState, useCallback, type RefObject } from 'react';
-import { useTranslations } from 'next-intl';
+import { useTimeZone, useTranslations } from 'next-intl';
+import { isoToZonedDay, resolveTenantTimezone } from '@/lib/timezones';
 import { toast } from 'sonner';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Button } from '@/components/ui/button';
@@ -30,8 +31,8 @@ type ExportAction = 'pdf' | 'png' | 'svg' | null;
 
 // --- Helpers ------------------------------------------
 
-function buildFilename(slug: string, ext: string): string {
-  const date = new Date().toISOString().slice(0, 10);
+function buildFilename(slug: string, ext: string, timeZone?: string): string {
+  const date = isoToZonedDay(new Date().toISOString(), timeZone ?? resolveTenantTimezone({}));
   return `qr-${slug}-${date}.${ext}`;
 }
 
@@ -49,6 +50,7 @@ async function getJsPDF(): Promise<(typeof import('jspdf'))['jsPDF']> {
 
 export function QRExportBar({ config, previewRef, tenantSlug, onExported }: QRExportBarProps) {
   const t = useTranslations('qrCodes');
+  const timeZone = useTimeZone();
   const [loading, setLoading] = useState<ExportAction>(null);
 
   // --- PDF Export -------------------------------------
@@ -82,7 +84,7 @@ export function QRExportBar({ config, previewRef, tenantSlug, onExported }: QREx
       });
 
       addQrPng(pdf, imgData, 0, 0, pdfWidth, pdfHeight);
-      pdf.save(buildFilename(tenantSlug, 'pdf'));
+      pdf.save(buildFilename(tenantSlug, 'pdf', timeZone));
       onExported?.();
     } catch (err) {
       logger.error('[QRExportBar] PDF export failed', err);
@@ -90,7 +92,15 @@ export function QRExportBar({ config, previewRef, tenantSlug, onExported }: QREx
     } finally {
       setLoading(null);
     }
-  }, [previewRef, config.templateWidth, config.templateHeight, tenantSlug, t, onExported]);
+  }, [
+    previewRef,
+    config.templateWidth,
+    config.templateHeight,
+    tenantSlug,
+    timeZone,
+    t,
+    onExported,
+  ]);
 
   // --- PNG Export -------------------------------------
 
@@ -111,7 +121,7 @@ export function QRExportBar({ config, previewRef, tenantSlug, onExported }: QREx
 
       const dataUrl = canvas.toDataURL('image/png');
       const link = document.createElement('a');
-      link.download = buildFilename(tenantSlug, 'png');
+      link.download = buildFilename(tenantSlug, 'png', timeZone);
       link.href = dataUrl;
       link.click();
       onExported?.();
@@ -121,7 +131,7 @@ export function QRExportBar({ config, previewRef, tenantSlug, onExported }: QREx
     } finally {
       setLoading(null);
     }
-  }, [previewRef, tenantSlug, t, onExported]);
+  }, [previewRef, tenantSlug, timeZone, t, onExported]);
 
   // --- SVG Export -------------------------------------
 
@@ -144,7 +154,7 @@ export function QRExportBar({ config, previewRef, tenantSlug, onExported }: QREx
       const url = URL.createObjectURL(blob);
 
       const link = document.createElement('a');
-      link.download = buildFilename(tenantSlug, 'svg');
+      link.download = buildFilename(tenantSlug, 'svg', timeZone);
       link.href = url;
       link.click();
 
@@ -156,7 +166,7 @@ export function QRExportBar({ config, previewRef, tenantSlug, onExported }: QREx
     } finally {
       setLoading(null);
     }
-  }, [previewRef, tenantSlug, t, onExported]);
+  }, [previewRef, tenantSlug, timeZone, t, onExported]);
 
   // --- Render -----------------------------------------
 

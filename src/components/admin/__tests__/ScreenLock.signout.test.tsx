@@ -9,6 +9,7 @@ import { MotionGlobalConfig } from 'framer-motion';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('next-intl', () => ({
+  useTimeZone: () => 'Africa/Abidjan',
   useTranslations: () => (cle: string) => cle,
   useLocale: () => 'fr-FR',
 }));
@@ -72,6 +73,29 @@ describe('ScreenLock : se deconnecter', () => {
       redirect: 'manual',
     });
     expect(assign).toHaveBeenCalledWith('/login');
+  });
+
+  it('liste a verifier seule : le premier appui le dit, le second deconnecte', async () => {
+    preparer.mockResolvedValue({ blocked: true, pending: 0, lost: 1 });
+    await cliquerSortie();
+    expect(screen.getByText('signOutListLeft')).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'signOut' }));
+    });
+    expect(preparer).toHaveBeenLastCalledWith({ force: true });
+    expect(assign).toHaveBeenCalledWith('/login');
+  });
+
+  it('une operation de plus entre les deux appuis : annoncee avant de sortir', async () => {
+    preparer.mockResolvedValue({ blocked: true, pending: 0, lost: 1 });
+    await cliquerSortie();
+    preparer.mockResolvedValue({ blocked: true, pending: 0, lost: 2 });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'signOut' }));
+    });
+    expect(preparer).not.toHaveBeenCalledWith({ force: true });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('commandes hors ligne en attente : pas de deconnexion, message', async () => {

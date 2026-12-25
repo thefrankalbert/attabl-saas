@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useLocale, useTimeZone, useTranslations } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
 import { Loader2, Lock, WifiOff } from '@/lib/icons';
 import { Button } from '@/components/ui/button';
@@ -38,6 +38,7 @@ const parseMajor = (raw: string): number | null => {
 export default function CashierPanel({ tenantId, currency, canClose }: CashierPanelProps) {
   const t = useTranslations('cashRegister');
   const locale = useLocale();
+  const timeZone = useTimeZone();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { data: view, isLoading, error } = useMyCash(tenantId, true);
@@ -132,6 +133,7 @@ export default function CashierPanel({ tenantId, currency, canClose }: CashierPa
                 time: new Date(view.session.openedAt).toLocaleTimeString(locale, {
                   hour: '2-digit',
                   minute: '2-digit',
+                  timeZone,
                 }),
               })}
             </p>

@@ -31,7 +31,7 @@ describe('submitOrder', () => {
     const fetchImpl = vi.fn(async (url: string, init?: RequestInit) => {
       void url;
       if (init) captured.push(init);
-      return jsonResponse(200, { orderId: 'o1' });
+      return jsonResponse(200, { success: true, orderId: 'o1' });
     });
 
     const result = await submitOrder({
@@ -42,7 +42,7 @@ describe('submitOrder', () => {
       outbox,
     });
 
-    expect(result).toEqual({ status: 'sent', data: { orderId: 'o1' } });
+    expect(result).toEqual({ status: 'sent', data: { success: true, orderId: 'o1' } });
     const sentBody = JSON.parse(captured[0]?.body as string);
     expect(sentBody.client_request_id).toBe('key-1');
     expect(sentBody.table_number).toBe('5');
@@ -90,6 +90,19 @@ describe('submitOrder', () => {
    * le serveur creait la commande, et la page disait "pas encore arrivee".
    * On retente UNE fois avec la meme cle: si le serveur a la commande, il la rend.
    */
+  it('portail wifi qui repond 200 sans confirmer : la vente est mise en file', async () => {
+    const { outbox, entries } = fakeOutbox();
+    const result = await submitOrder({
+      endpoint: '/api/orders/pos',
+      body: {},
+      clientRequestId: 'k-portail',
+      fetchImpl: vi.fn(async () => jsonResponse(200, {})) as unknown as typeof fetch,
+      outbox,
+    });
+    expect(result).toEqual({ status: 'queued' });
+    expect(entries).toHaveLength(1);
+  });
+
   it('retries once with the same key after a timeout and returns sent', async () => {
     const { outbox, entries } = fakeOutbox();
     const bodies: string[] = [];
@@ -98,7 +111,7 @@ describe('submitOrder', () => {
       calls += 1;
       bodies.push(init?.body as string);
       if (calls === 1) throw new DOMException('timed out', 'TimeoutError');
-      return jsonResponse(200, { orderId: 'o-late' });
+      return jsonResponse(200, { success: true, orderId: 'o-late' });
     });
 
     const result = await submitOrder({
@@ -109,7 +122,7 @@ describe('submitOrder', () => {
       outbox,
     });
 
-    expect(result).toEqual({ status: 'sent', data: { orderId: 'o-late' } });
+    expect(result).toEqual({ status: 'sent', data: { success: true, orderId: 'o-late' } });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
     expect(bodies[0]).toBe(bodies[1]);
     expect(JSON.parse(bodies[1] ?? '{}').client_request_id).toBe('key-timeout');
@@ -290,7 +303,7 @@ describe('replayOrderEntry', () => {
   const entry = { endpoint: '/api/orders/pos', body: { client_request_id: 'k' } };
 
   it('returns success on 2xx', async () => {
-    const fetchImpl = vi.fn(async () => jsonResponse(200, { orderId: 'o' }));
+    const fetchImpl = vi.fn(async () => jsonResponse(200, { success: true, orderId: 'o' }));
     expect(await replayOrderEntry(entry, fetchImpl as unknown as typeof fetch)).toEqual({
       kind: 'success',
     });

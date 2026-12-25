@@ -8,7 +8,7 @@ import messages from '@/messages/fr-FR.json';
 import { CurrentPlanPanel } from '../CurrentPlanPanel';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => (
-  <NextIntlClientProvider locale="fr-FR" messages={messages}>
+  <NextIntlClientProvider locale="fr-FR" messages={messages} timeZone="Africa/Abidjan">
     {children}
   </NextIntlClientProvider>
 );

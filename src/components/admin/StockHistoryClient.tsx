@@ -3,7 +3,7 @@
 import { useState, useMemo, useCallback } from 'react';
 import { usePathname } from 'next/navigation';
 import { useSessionState } from '@/hooks/useSessionState';
-import { useTranslations, useLocale } from 'next-intl';
+import { useTranslations, useLocale, useTimeZone } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Alert02Icon, Search01Icon, UserGroupIcon } from '@hugeicons/core-free-icons';
 import { ListRowsSkeleton } from '@/components/admin/skeletons/ListRowsSkeleton';
@@ -35,6 +35,7 @@ export default function StockHistoryClient({ tenantId }: StockHistoryClientProps
   const t = useTranslations('stockHistory');
   const tc = useTranslations('common');
   const locale = useLocale();
+  const timeZone = useTimeZone();
   const pathname = usePathname();
   const inventoryHref = pathname.replace(/\/stock-history.*$/, '/inventory');
 
@@ -106,20 +107,25 @@ export default function StockHistoryClient({ tenantId }: StockHistoryClientProps
         year: 'numeric',
         hour: '2-digit',
         minute: '2-digit',
+        timeZone,
       }),
-    [locale],
+    [locale, timeZone],
   );
 
   const formatDateShort = useCallback(
     (dateStr: string) =>
-      new Date(dateStr).toLocaleDateString(locale, { day: '2-digit', month: 'short' }),
-    [locale],
+      new Date(dateStr).toLocaleDateString(locale, { day: '2-digit', month: 'short', timeZone }),
+    [locale, timeZone],
   );
 
   const formatTime = useCallback(
     (dateStr: string) =>
-      new Date(dateStr).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }),
-    [locale],
+      new Date(dateStr).toLocaleTimeString(locale, {
+        hour: '2-digit',
+        minute: '2-digit',
+        timeZone,
+      }),
+    [locale, timeZone],
   );
 
   const columns = useStockHistoryColumns({ locale, formatDateShort, formatTime });

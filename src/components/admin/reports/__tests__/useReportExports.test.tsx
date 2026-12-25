@@ -31,6 +31,7 @@ vi.mock('jspdf-autotable', () => ({
   },
 }));
 vi.mock('next-intl', () => ({
+  useTimeZone: () => 'Africa/Abidjan',
   useTranslations: () => (key: string) => key,
 }));
 vi.mock('@/components/ui/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }));

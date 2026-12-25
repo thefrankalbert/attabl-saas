@@ -8,10 +8,13 @@
  * the WebWorker lib without pulling in DOM types.
  */
 
-import type { ReplayOutcome } from './outbox';
+import type { ReplayOutcome, SaleNotice } from './outbox';
 
 /** Background Sync tag the SW listens on to drain the outbox on reconnect. */
 export const OUTBOX_SYNC_TAG = 'attabl-outbox';
+
+/** Route de vente de la caisse. */
+export const POS_ORDER_ENDPOINT = '/api/orders/pos';
 
 /** Route de commande du convive, sans session. */
 const GUEST_ORDER_ENDPOINT = '/api/orders';
@@ -84,6 +87,26 @@ export async function readJson(
   }
 }
 
+const positive = (value: unknown) => (typeof value === 'number' && value > 0 ? value : undefined);
+
+/** Ce que le caissier doit savoir d'une vente acceptee ; undefined quand tout est regle. */
+export function saleNotice(body: Record<string, unknown>): SaleNotice | undefined {
+  const due = positive(body.due);
+  const excess = positive(body.excess);
+  const overbooked = positive(body.overbooked);
+  const unpaid = body.paid === false && !due;
+  const recordedMethod = typeof body.recordedMethod === 'string' ? body.recordedMethod : undefined;
+  if (!due && !excess && !overbooked && !unpaid && !recordedMethod) return undefined;
+  return {
+    due,
+    excess,
+    overbooked,
+    unpaid: unpaid || undefined,
+    recordedMethod,
+    orderNumber: typeof body.orderNumber === 'string' ? body.orderNumber : undefined,
+  };
+}
+
 /**
  * Dit au serveur quel restaurant est vise. Le service worker n'a pas de page
  * d'origine, et la page a pu changer de restaurant depuis le geste. Meme
@@ -124,7 +147,15 @@ export async function replayOrderEntry(
   }
 
   const verdict = classifyStatus(response.status, entry.endpoint);
-  if (verdict === 'success') return { kind: 'success' };
+  if (verdict === 'success') {
+    const body = await readJson(response);
+    // Un portail wifi repond 200 avec sa propre page : rien n'est enregistre, l'entree reste.
+    if (body.success !== true) {
+      return { kind: 'retry', reason: 'not_confirmed', countsAsAttempt: false };
+    }
+    if (entry.endpoint !== POS_ORDER_ENDPOINT) return { kind: 'success' };
+    return { kind: 'success', notice: saleNotice(body) };
+  }
   if (verdict === 'retry' && (response.status === 401 || response.status === 403)) {
     const refusal = await readJson(response);
     if (isDefinitiveRefusal(response.status, refusal)) {

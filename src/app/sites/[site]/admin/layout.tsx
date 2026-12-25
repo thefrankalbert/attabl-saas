@@ -23,6 +23,7 @@ import { OfflineIndicator } from '@/components/admin/OfflineIndicator';
 import { OutboxIdentity } from '@/components/shared/OutboxIdentity';
 import { OrderReadyAlert } from '@/components/admin/OrderReadyAlert';
 import { APP_VERSION } from '@/lib/app-version';
+import { resolveTenantTimezone } from '@/lib/timezones';
 import { CommandPalette } from '@/components/features/command-palette/CommandPalette';
 import { ShortcutsProvider } from '@/contexts/ShortcutsContext';
 import { AdminBreadcrumbs } from '@/components/admin/AdminBreadcrumbs';
@@ -272,7 +273,9 @@ export default async function AdminLayout({
   );
 
   return (
-    <NextIntlClientProvider>
+    // Fuseau du RESTAURANT pour tout le tableau de bord (useTimeZone, useFormatter):
+    // sans lui, chaque ecran affichait l'heure de l'appareil ou celle du serveur (D051).
+    <NextIntlClientProvider timeZone={resolveTenantTimezone(tenant)}>
       <div>
         {/* Owner only: the onboarding (and its save/complete routes) is the
           owner's job; a waiter or a cook was offered a button leading to a

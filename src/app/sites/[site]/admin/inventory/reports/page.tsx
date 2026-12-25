@@ -1,4 +1,5 @@
 import { getTenant } from '@/lib/cache';
+import { resolveTenantTimezone } from '@/lib/timezones';
 import { createClient } from '@/lib/supabase/server';
 import { createInventoryService } from '@/services/inventory.service';
 import { canAccessFeature } from '@/lib/plans/features';
@@ -56,7 +57,10 @@ export default async function InventoryReportsPage({
   const stock = await createInventoryService(supabase).getStockStatus(tenant.id);
 
   // Format the date server-side to avoid a hydration mismatch.
-  const generatedAt = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long' }).format(new Date());
+  const generatedAt = new Intl.DateTimeFormat('fr-FR', {
+    dateStyle: 'long',
+    timeZone: resolveTenantTimezone(tenant),
+  }).format(new Date());
 
   return (
     <div className="flex-1 min-h-0 overflow-y-auto">

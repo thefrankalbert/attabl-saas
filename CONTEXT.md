@@ -99,14 +99,14 @@ nouveau dev (ou un agent IA) en 2 minutes.
 
 ### 🚨 Sentry — Monitoring d'erreurs
 
-**Rôle** : capture automatique des erreurs (client + serveur + edge), source maps, performance monitoring.
+**Rôle** : capture automatique des erreurs (client + serveur + edge), source maps, performance monitoring (serveur seulement).
 
 **Env vars** :
 
 - `SENTRY_DSN` — DSN serveur
 - `NEXT_PUBLIC_SENTRY_DSN` — DSN client
 
-**Dépendance** : `@sentry/nextjs ^10.38.0`
+**Dépendance** : `@sentry/nextjs ^11.27.0`
 
 **Fichiers clés** :
 

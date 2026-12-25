@@ -165,7 +165,7 @@ export function useStockHistoryColumns({
         enableSorting: false,
       },
     ],
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: formatDateShort/formatTime derive only from locale (already a dep), so listing their identities is redundant and would rebuild columns needlessly (2026-06-18)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional: formatDateShort/formatTime derive only from locale (already a dep) and the restaurant time zone (fixed by the admin layout), so listing their identities is redundant and would rebuild columns needlessly (2026-06-18)
     [locale, t],
   );
 }

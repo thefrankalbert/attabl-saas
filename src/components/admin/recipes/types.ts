@@ -82,8 +82,6 @@ export function scopeIds(key: string): { variant_id: string | null; modifier_id:
 
 export type RecipeFilter = 'with' | 'without';
 
-export const EMPTY_RECIPE_IDS = new Set<string>();
-
 export function newLineId(): string {
   return `line-${crypto.randomUUID()}`;
 }

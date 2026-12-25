@@ -77,7 +77,7 @@ describe('ventes refusees : chacun les siennes', () => {
   });
 
   it('page rechargee : la vente en file part, meme si l identite arrive apres le bandeau', async () => {
-    const post = vi.fn(async () => new Response('{}', { status: 200 }));
+    const post = vi.fn(async () => new Response('{"success":true}', { status: 200 }));
     vi.stubGlobal('fetch', post);
     await store.put({
       id: 'en-file',

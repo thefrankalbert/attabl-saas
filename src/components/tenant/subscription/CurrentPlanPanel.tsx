@@ -1,6 +1,6 @@
 'use client';
 
-import { useTranslations, useLocale } from 'next-intl';
+import { useTranslations, useLocale, useTimeZone } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Loading03Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
@@ -58,6 +58,7 @@ export function CurrentPlanPanel({
 }: CurrentPlanPanelProps) {
   const t = useTranslations('admin');
   const locale = useLocale();
+  const timeZone = useTimeZone();
 
   const statusLabel = (() => {
     switch (status) {
@@ -81,6 +82,7 @@ export function CurrentPlanPanel({
         day: 'numeric',
         month: 'long',
         year: 'numeric',
+        timeZone,
       })
     : null;
 

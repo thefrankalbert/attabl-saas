@@ -90,6 +90,8 @@ export interface SubmitOrderArgs {
   /** Body WITHOUT the key; client_request_id is injected here. */
   body: Record<string, unknown>;
   clientRequestId: string;
+  /** Champs ajoutes au corps seulement s'il part en file (vente envoyee plus tard). */
+  whenQueued?: Record<string, unknown>;
   /** Overridable for tests. */
   fetchImpl?: typeof fetch;
   outbox?: Outbox | null;
@@ -108,6 +110,7 @@ export async function submitOrder({
   endpoint,
   body,
   clientRequestId,
+  whenQueued,
   fetchImpl = fetch,
   outbox = getOrderOutbox(),
   now = Date.now(),
@@ -132,7 +135,7 @@ export async function submitOrder({
     const entry = await outbox.enqueue({
       id: clientRequestId,
       endpoint,
-      body: fullBody,
+      body: { ...fullBody, ...whenQueued },
       now,
       ownerUserId: identity?.userId,
       ownerTenantId: identity?.tenantId,
@@ -203,7 +206,10 @@ export async function submitOrder({
   }
   const verdict = classifyStatus(response.status, endpoint);
   if (verdict === 'success') {
-    return { status: 'sent', data: await readJson(response) };
+    const data = await readJson(response);
+    // Un portail wifi repond 200 avec sa propre page : rien n'est enregistre.
+    if (data.success !== true) return queue('not_confirmed');
+    return { status: 'sent', data };
   }
   if (verdict === 'permanent') {
     const errBody = await readJson(response);
