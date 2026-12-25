@@ -262,6 +262,7 @@ export default function SuppliersClient({ tenantId }: SuppliersClientProps) {
                   columns={columns}
                   data={filtered}
                   storageKey="suppliers"
+                  cardsBelowXl
                   mobileConfig={{
                     renderCard: (supplier) => (
                       <SupplierCard
@@ -269,6 +270,9 @@ export default function SuppliersClient({ tenantId }: SuppliersClientProps) {
                         openEdit={openEdit}
                         onToggleActive={handleToggleActive}
                         canEdit={canEdit}
+                        confirmingDelete={deleteConfirm === supplier.id}
+                        setDeleteConfirm={setDeleteConfirm}
+                        onDelete={handleDelete}
                       />
                     ),
                   }}

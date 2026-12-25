@@ -78,7 +78,7 @@ export default function AuditLogClient({
   };
 
   return (
-    <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
+    <div className="flex flex-1 flex-col">
       <div className="shrink-0 space-y-4">
         <AdminPageHeader
           title={t('title')}
@@ -97,7 +97,7 @@ export default function AuditLogClient({
         />
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide mt-4">
+      <div className="mt-4">
         {/* Log entries */}
         {loading ? (
           <ListRowsSkeleton />

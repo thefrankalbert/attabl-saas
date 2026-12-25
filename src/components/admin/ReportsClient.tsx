@@ -146,7 +146,7 @@ export default function ReportsClient({
   if (loading || !mounted) return <ReportsSkeleton />;
 
   return (
-    <div className="flex flex-1 min-h-0 flex-col overflow-hidden">
+    <div data-page-libre className="flex flex-1 flex-col">
       <ReportsSummaryHeader
         fmt={fmt}
         period={period}
@@ -162,8 +162,7 @@ export default function ReportsClient({
         withMoney={withMoney}
       />
 
-      {/* -- Scrollable content -- */}
-      <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide mt-4">
+      <div className="mt-4">
         <div className="space-y-4">
           {withMoney ? (
             <>
