@@ -1,7 +1,11 @@
-import type { OutboxEntry } from './outbox';
-import { classifyStatus, readJson, siteReferrer } from './outbox-replay';
-
-export const POS_ORDER_ENDPOINT = '/api/orders/pos';
+import type { OutboxEntry, SaleNotice } from './outbox';
+import {
+  classifyStatus,
+  POS_ORDER_ENDPOINT,
+  readJson,
+  saleNotice,
+  siteReferrer,
+} from './outbox-replay';
 
 /** Au plus long, l'attente d'un envoi demande a la main. */
 const RESEND_TIMEOUT_MS = 20_000;
@@ -20,6 +24,7 @@ interface SaleBody {
 export function canResend(entry: OutboxEntry): boolean {
   const body = (entry.body ?? {}) as SaleBody;
   return (
+    !entry.notice &&
     entry.endpoint === POS_ORDER_ENDPOINT &&
     Array.isArray(body.items) &&
     (!body.payment_method || typeof body.collected_minor === 'number')
@@ -32,12 +37,7 @@ export type ResendResult =
       /** Le serveur l'avait deja : rien n'a ete ajoute. */
       already: boolean;
       orderNumber?: string;
-      /** Paiement envoye mais non inscrit : a encaisser depuis la liste. */
-      unpaid: boolean;
-      /** Reste a encaisser, unites mineures (les prix ont monte). */
-      due?: number;
-      /** Recu en trop, unites mineures (les prix ont baisse). */
-      excess?: number;
+      notice?: SaleNotice;
     }
   | { kind: 'refused'; reason?: string; details?: string[] }
   /** Pas de reponse utilisable : la vente reste dans la liste, a reessayer. */
@@ -73,9 +73,7 @@ export async function resendSale(
       kind: 'sent',
       already: body.deduplicated === true,
       orderNumber: typeof body.orderNumber === 'string' ? body.orderNumber : undefined,
-      unpaid: body.paid === false && typeof body.due !== 'number',
-      due: typeof body.due === 'number' ? body.due : undefined,
-      excess: typeof body.excess === 'number' ? body.excess : undefined,
+      notice: saleNotice(body),
     };
   }
   if (response.status >= 500 || response.status === 429 || response.status === 408) {

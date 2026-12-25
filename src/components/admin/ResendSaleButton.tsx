@@ -23,7 +23,7 @@ import type { OutboxEntry } from '@/lib/offline/outbox';
 import { getOrderOutbox } from '@/lib/offline/outbox-idb';
 import { OUTBOX_CHANGED_EVENT } from '@/lib/offline/submit-order';
 import { resendSale } from '@/lib/offline/resend-sale';
-import { formatCurrencyMinor } from '@/lib/utils/money';
+import { useSaleNoticeText } from '@/hooks/useSaleNoticeText';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f-]{27}$/i;
 
@@ -37,12 +37,11 @@ interface Props {
 export function ResendSaleButton({ entry, title }: Props) {
   const t = useTranslations('common.rejectedOrders');
   const tc = useTranslations('common');
+  const noticeText = useSaleNoticeText();
   const servedId = useId();
   const [served, setServed] = useState(true);
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-
-  const money = (minor: number) => formatCurrencyMinor(minor, entry.detail?.currency);
 
   const send = async () => {
     if (sending) return;
@@ -67,13 +66,7 @@ export function ResendSaleButton({ entry, title }: Props) {
     }
 
     // Le message reste jusqu'a ce que le caissier le ferme : il dit quoi faire de l'argent.
-    const warning = result.due
-      ? t('resendDue', { amount: money(result.due) })
-      : result.unpaid
-        ? t('resendUnpaid')
-        : result.excess
-          ? t('resendExcess', { amount: money(result.excess) })
-          : null;
+    const warning = result.notice ? noticeText(result.notice, entry) : null;
     const show = warning ? toast.warning : toast.success;
     show(
       [t(result.already ? 'resendAlready' : 'resendDone'), result.orderNumber]

@@ -33,6 +33,8 @@ export interface PosPaymentResult {
   due?: number;
   /** Received above the bill (prices went down), integer minor units. */
   excess?: number;
+  /** Booked above what was received (first answer lost), integer minor units. */
+  overbooked?: number;
 }
 
 /** An order settled earlier, with the method booked then; null if not settled. */
@@ -56,6 +58,28 @@ async function readSettledOrder(
   return data.payment_method && data.payment_method !== sentMethod
     ? { outcome: 'paid', recordedMethod: data.payment_method }
     : { outcome: 'paid' };
+}
+
+/** The sale is already booked under its key: what the ledger holds against what was received. */
+async function readBookedGap(
+  supabase: AdminClient,
+  tenantId: string,
+  clientRequestId: string | null,
+  collected: number,
+): Promise<Pick<PosPaymentResult, 'excess' | 'overbooked'>> {
+  if (!clientRequestId) return {};
+  const { data, error } = await supabase
+    .from('payments')
+    .select('amount')
+    .eq('tenant_id', tenantId)
+    .eq('client_request_id', clientRequestId)
+    .maybeSingle();
+  if (error || !data) {
+    logger.error('POS order: booked amount unreadable', error, { clientRequestId });
+    return {};
+  }
+  const gap = collected - Number(data.amount);
+  return gap > 0 ? { excess: gap } : gap < 0 ? { overbooked: -gap } : {};
 }
 
 /**
@@ -126,7 +150,7 @@ export async function applyPosPayment(
     }
     // Our own row (new, or found again by its key) does not cover the bill.
     if (collected !== null && result.payment_id && result.payment_status === 'partial') {
-      return { outcome: 'partial', due: result.due };
+      return { outcome: 'partial', due: result.due - result.net };
     }
     // Not booked: partly paid or otherwise settled by another gesture.
     return { outcome: result.inserted ? 'failed' : 'not_payable' };
@@ -138,6 +162,10 @@ export async function applyPosPayment(
       (err.details as { hint?: string } | undefined)?.hint === 'cle_autre_geste'
     ) {
       const settled = await readSettledOrder(supabase, orderId, tenantId, paymentMethod);
+      if (settled?.outcome === 'paid' && collected !== null) {
+        const gap = await readBookedGap(supabase, tenantId, clientRequestId, collected);
+        return { ...settled, ...gap };
+      }
       if (settled) return settled;
     }
     if (err instanceof ServiceError && err.code !== 'INTERNAL') {

@@ -17,7 +17,7 @@ export function deferredSaleNote(sale: DeferredSale, timeZone: string | null): s
     new Intl.DateTimeFormat('fr-FR', {
       timeZone: timeZone || 'Africa/Abidjan',
       ...options,
-    }).format(sale.sold_at);
+    }).format(Math.min(sale.sold_at, Date.now()));
   const day = format({ day: '2-digit', month: '2-digit' });
   const time = format({ hour: '2-digit', minute: '2-digit' });
   return `${sale.served ? 'DÉJÀ SERVIE, NE PAS PRÉPARER. ' : ''}Vente du ${day} à ${time}, envoyée plus tard`;

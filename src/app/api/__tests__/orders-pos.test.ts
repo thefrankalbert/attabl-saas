@@ -1295,6 +1295,15 @@ describe('POST /api/orders/pos - vente renvoyee depuis les operations non envoye
     expect(ordersChain.eq).toHaveBeenCalledWith('tenant_id', 'tenant-abc');
   });
 
+  it('deja servie : personne n est prevenu, et un second renvoi la sort encore de la cuisine', async () => {
+    await send({ deferred: deferred(true) });
+    expect(mockNotificationInsert).not.toHaveBeenCalled();
+    vi.mocked(ordersChain.update as () => unknown).mockClear();
+    mockFindByClientRequestId.mockResolvedValue({ orderId: 'o1', orderNumber: 'P1', total: 100 });
+    await send({ deferred: deferred(true) });
+    expect(ordersChain.update).toHaveBeenCalledOnce();
+  });
+
   it('pas encore servie : part en cuisine, sur sa table, avec son heure', async () => {
     await send({ deferred: deferred(false) });
     const input = mockCreateOrderWithItems.mock.calls[0][0];
@@ -1314,7 +1323,7 @@ describe('POST /api/orders/pos - vente renvoyee depuis les operations non envoye
 
   it('prix monte : 200 avec le reste a encaisser, plus de renvoi sans fin', async () => {
     mockRpc.mockResolvedValue({
-      data: { inserted: true, payment_id: 'p1', payment_status: 'partial', due: 500, net: 5000 },
+      data: { inserted: true, payment_id: 'p1', payment_status: 'partial', due: 5500, net: 5000 },
       error: null,
     });
     const { status, body } = await send({ collected_minor: 5000 });

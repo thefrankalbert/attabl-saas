@@ -57,6 +57,23 @@ export interface OutboxEntry {
   scopeKey?: string;
   /** Ce que l'operateur doit relire si l'envoi est refuse. Jamais envoye au serveur. */
   detail?: OutboxDetail;
+  /** Vente envoyee, mais a relire : elle ne se renvoie pas. */
+  notice?: SaleNotice;
+}
+
+/** Ce que le serveur a dit d'une vente ENVOYEE et que le caissier doit savoir. Unites mineures. */
+export interface SaleNotice {
+  orderNumber?: string;
+  /** Reste a encaisser : les prix ont monte. */
+  due?: number;
+  /** Recu en trop : les prix ont baisse. */
+  excess?: number;
+  /** Inscrit au-dela de l'argent recu. */
+  overbooked?: number;
+  /** Paiement non inscrit. */
+  unpaid?: boolean;
+  /** Deja payee avec un autre moyen. */
+  recordedMethod?: string;
 }
 
 /** Articles et montant tels qu'affiches au moment du geste. */
@@ -111,7 +128,9 @@ export interface OutboxStore {
 
 /** Outcome of replaying one entry against the server. */
 export type ReplayOutcome =
-  | { kind: 'success' } // 2xx - server accepted (or deduped); drop the entry.
+  // 2xx - server accepted (or deduped); drop the entry. With a notice, the
+  // cashier still has to read it: the entry moves to the list of operations to check.
+  | { kind: 'success'; notice?: SaleNotice }
   | { kind: 'permanent'; reason: string } // 4xx business reject; drop + surface.
   // offline / 5xx / 429; keep for later. countsAsAttempt=false (default for a
   // pure network-unreachable failure) means "don't burn the attempt budget" -
@@ -440,7 +459,11 @@ export function createOutbox(store: OutboxStore) {
         // abort the rest of the batch (the entry just gets retried next drain).
         try {
           if (outcome.kind === 'success') {
-            await store.delete(entry.id);
+            if (outcome.notice && store.reject) {
+              await store.reject({ ...entry, claimedAt: undefined, notice: outcome.notice });
+            } else {
+              await store.delete(entry.id);
+            }
             succeeded += 1;
             continue;
           }

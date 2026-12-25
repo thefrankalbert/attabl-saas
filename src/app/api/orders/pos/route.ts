@@ -57,6 +57,7 @@ function orderResponse(
     // Vente envoyee plus tard, prix change : reste a encaisser, ou trop-percu.
     ...(payment?.due ? { due: payment.due } : {}),
     ...(payment?.excess ? { excess: payment.excess } : {}),
+    ...(payment?.overbooked ? { overbooked: payment.overbooked } : {}),
     // Refus definitif de la reference (deja servie, manquante, invalide) : un
     // CODE, que la caisse traduit pour dire pourquoi la vente est partie en
     // cuisine sans etre payee. Jamais le message francais du serveur.
@@ -281,6 +282,9 @@ export async function POST(request: Request) {
     if (client_request_id) {
       const existing = await orderService.findOrderByClientRequestId(tenant_id, client_request_id);
       if (existing) {
+        if (deferred?.served) {
+          await markDeferredSaleServed(adminSupabase, existing.orderId, tenant_id);
+        }
         const payment = await payOrder(existing.orderId, existing.total);
         return orderResponse(
           {
@@ -586,6 +590,7 @@ export async function POST(request: Request) {
     // already created this order and destocked. Undo the coupon claim we made
     // above (the deduped result is a success, so the catch never unclaimed),
     // heal the payment/status idempotently, and skip destock/notif.
+    if (deferred?.served) await markDeferredSaleServed(adminSupabase, result.orderId, tenant_id);
     if (result.deduplicated) {
       if (couponResult?.couponId) {
         try {
@@ -607,8 +612,6 @@ export async function POST(request: Request) {
         dedupPayment,
       );
     }
-
-    if (deferred?.served) await markDeferredSaleServed(adminSupabase, result.orderId, tenant_id);
 
     // 10. Record the payment, if any (idempotent). The order itself stays
     // 'pending': it goes to the kitchen whether paid or not. `paid` tells the
@@ -684,6 +687,8 @@ export async function POST(request: Request) {
     // after(): meme garantie que le chemin convive (route.helpers.ts), la
     // promesse ne meurt plus avec la fonction gelee apres la reponse.
     after(async () => {
+      // Deja servie : rien a preparer, personne a prevenir.
+      if (deferred?.served) return;
       try {
         const { error: notifError } = await adminSupabase.from('notifications').insert({
           tenant_id,

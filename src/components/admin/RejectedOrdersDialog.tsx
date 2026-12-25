@@ -25,7 +25,8 @@ import type { OutboxEntry } from '@/lib/offline/outbox';
 import { canResend } from '@/lib/offline/resend-sale';
 import { formatCurrencyMinor } from '@/lib/utils/money';
 import { ResendSaleButton } from '@/components/admin/ResendSaleButton';
-import { ALL_PAYMENT_METHOD_IDS, type PaymentMethodId } from '@/lib/payments/methods';
+import { usePaymentMethodLabel } from '@/hooks/usePaymentMethodLabel';
+import { useSaleNoticeText } from '@/hooks/useSaleNoticeText';
 
 /** Corps mis en file par la caisse (vente) ou l'ecran de paiement. */
 interface QueuedBody {
@@ -42,9 +43,6 @@ interface QueuedBody {
   reference?: string;
 }
 
-const isKnown = (method: string): method is PaymentMethodId =>
-  (ALL_PAYMENT_METHOD_IDS as string[]).includes(method);
-
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -60,7 +58,8 @@ interface Props {
 export function RejectedOrdersDialog({ open, onOpenChange, entries, onDone }: Props) {
   const t = useTranslations('common.rejectedOrders');
   const tc = useTranslations('common');
-  const tm = useTranslations('admin.settings.paymentMethod');
+  const methodLabel = usePaymentMethodLabel();
+  const noticeText = useSaleNoticeText();
   const locale = useLocale();
   const time = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' });
 
@@ -72,11 +71,11 @@ export function RejectedOrdersDialog({ open, onOpenChange, entries, onDone }: Pr
   });
   const updates = entries.length - sales.length;
 
-  // Annonce avant d'effacer. Absent si une vente d'une ancienne version n'a pas de somme.
-  const amounts = sales.map(({ entry }) => entry.detail?.amountMinor);
-  const total = amounts.every((amount) => amount !== undefined)
-    ? amounts.reduce<number>((sum, amount) => sum + (amount ?? 0), 0)
-    : 0;
+  // Annonce avant d'effacer. Une vente deja envoyee ne se perd pas : hors du total.
+  // Un paiement seul ou une ancienne vente n'a pas de somme lisible : "au moins".
+  const unsent = sales.filter(({ entry }) => !entry.notice);
+  const total = unsent.reduce((sum, { entry }) => sum + (entry.detail?.amountMinor ?? 0), 0);
+  const partialTotal = unsent.some(({ entry }) => entry.detail?.amountMinor === undefined);
 
   const describe = ({ entry, body }: { entry: OutboxEntry; body: QueuedBody }) => {
     const place = body.table_number
@@ -98,10 +97,12 @@ export function RejectedOrdersDialog({ open, onOpenChange, entries, onDone }: Pr
         entry.detail?.tip && t('tip', { amount: entry.detail.tip }),
       ].filter(Boolean),
       // Deja encaissee ou pas : sinon le client pourrait payer deux fois.
-      paid: method
-        ? [isKnown(method) ? tm(`${method}.label`) : method, reference].filter(Boolean).join(' - ')
-        : t('unpaid'),
-      reason: entry.lastError === 'expired' ? t('expired') : t('refused'),
+      paid: method ? [methodLabel(method), reference].filter(Boolean).join(' - ') : t('unpaid'),
+      reason: entry.notice
+        ? [t('resendDone'), entry.notice.orderNumber].filter(Boolean).join(' ')
+        : entry.lastError === 'expired'
+          ? t('expired')
+          : t('refused'),
     };
   };
 
@@ -130,7 +131,20 @@ export function RejectedOrdersDialog({ open, onOpenChange, entries, onDone }: Pr
                 <p className="text-app-text-secondary">
                   {time.format(entry.createdAt)} - {reason}
                 </p>
-                {canResend(entry) && <ResendSaleButton entry={entry} title={title} />}
+                {entry.notice && (
+                  <p className="break-words font-medium text-status-error">
+                    {noticeText(entry.notice, entry)}
+                  </p>
+                )}
+                {canResend(entry) ? (
+                  <ResendSaleButton entry={entry} title={title} />
+                ) : (
+                  !entry.notice && (
+                    <p className="text-app-text-secondary">
+                      {t(body.items ? 'manualSale' : 'manualPayment')}
+                    </p>
+                  )
+                )}
               </li>
             );
           })}
@@ -153,8 +167,12 @@ export function RejectedOrdersDialog({ open, onOpenChange, entries, onDone }: Pr
                   {t('confirmDescription', { count: entries.length })}
                   {total > 0 && (
                     <span className="mt-2 block font-medium">
-                      {t('confirmTotal', {
-                        amount: formatCurrencyMinor(total, sales[0]?.entry.detail?.currency),
+                      {t(partialTotal ? 'confirmTotalAtLeast' : 'confirmTotal', {
+                        amount: formatCurrencyMinor(
+                          total,
+                          unsent.find(({ entry }) => entry.detail?.currency)?.entry.detail
+                            ?.currency,
+                        ),
                       })}
                     </span>
                   )}
