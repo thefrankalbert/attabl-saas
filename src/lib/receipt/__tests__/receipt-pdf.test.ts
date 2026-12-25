@@ -8,8 +8,6 @@ const labels: ReceiptLabels = {
   table: 'Table',
   phone: 'Tél.',
   subtotal: 'Sous-total',
-  adjustments: 'Taxes et remises',
-  tip: 'Pourboire',
   total: 'Total',
   thanks: 'Merci de votre visite !',
 };
@@ -29,8 +27,8 @@ const base: ReceiptData = {
     { name: 'Bissap maison', quantity: 1, unitPrice: 1500 },
   ],
   subtotal: 9500,
-  total: 9500,
-  tip: 500,
+  extras: [{ label: 'Pourboire', amount: 500 }],
+  total: 10000,
 };
 
 /** Texte du PDF non compresse: les chaines dessinees y apparaissent telles quelles. */
@@ -63,23 +61,20 @@ describe('ticket de caisse du client', () => {
     }
   });
 
-  it("n'affiche une ligne d'ajustement que si le total differe du sous-total", () => {
-    expect(text(base)).not.toContain('Taxes et remises');
+  it('ecrit chaque ligne entre le sous-total et le total, la remise en negatif', () => {
     // jsPDF ecrit chaque texte comme "(texte) Tj": on verifie la ligne exacte.
-    const withTax = text({ ...base, total: 10450 });
-    expect(withTax).toContain('(Taxes et remises) Tj');
-    expect(withTax).toContain('(950 FCFA) Tj');
-    expect(withTax).toContain('(10 950 FCFA) Tj');
-  });
-
-  it('affiche une remise en negatif et un total qui en tient compte', () => {
-    const withDiscount = text({ ...base, total: 9000 });
-    expect(withDiscount).toContain('(-500 FCFA) Tj');
-    expect(withDiscount).toContain('(9 500 FCFA) Tj'); // 9 000 + 500 de pourboire
-  });
-
-  it("n'affiche pas de ligne pourboire quand il n'y en a pas", () => {
-    expect(text({ ...base, tip: 0 })).not.toContain('Pourboire');
+    const out = text({
+      ...base,
+      extras: [
+        { label: 'TVA', amount: 1620 },
+        { label: 'Remise', amount: -500 },
+      ],
+      total: 10620,
+    });
+    for (const s of ['TVA', '1 620 FCFA', 'Remise', '-500 FCFA', '10 620 FCFA']) {
+      expect(out).toContain(`(${s}) Tj`);
+    }
+    expect(out).not.toContain('Pourboire');
   });
 
   it('allonge le ticket pour un nom long au lieu de le couper', () => {

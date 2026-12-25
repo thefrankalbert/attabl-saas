@@ -26,9 +26,10 @@ export interface ReceiptData {
   table?: string | null;
   lines: ReceiptLine[];
   subtotal: number;
-  /** Total de la commande hors pourboire (taxes, frais, remises compris). */
+  /** Service, taxe, remise (negative), pourboire : sous-total + lignes = total. */
+  extras: { label: string; amount: number }[];
+  /** Total paye, pourboire compris. */
   total: number;
-  tip: number;
 }
 
 export interface ReceiptLabels {
@@ -37,8 +38,6 @@ export interface ReceiptLabels {
   table: string;
   phone: string;
   subtotal: string;
-  adjustments: string;
-  tip: string;
   total: string;
   thanks: string;
 }
@@ -124,14 +123,11 @@ function draw(
   dashes();
 
   row(labels.subtotal, money(data.subtotal));
-  // Taxes, frais de service ou remise: l'ecart rend les lignes additionnables.
-  const adjustment = data.total - data.subtotal;
-  if (Math.abs(adjustment) >= 0.005) row(labels.adjustments, money(adjustment));
-  if (data.tip > 0) row(labels.tip, money(data.tip));
+  for (const { label, amount } of data.extras) row(label, money(amount));
   y += 1;
   doc.setLineWidth(0.4);
   doc.line(LEFT, y - 2.5, RIGHT, y - 2.5);
-  row(labels.total.toUpperCase(), money(data.total + data.tip), 11, true);
+  row(labels.total.toUpperCase(), money(data.total), 11, true);
   doc.line(LEFT, y - 1.5, RIGHT, y - 1.5);
   y += 4;
 

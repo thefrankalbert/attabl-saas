@@ -13,7 +13,6 @@ import {
   Cancel01Icon,
   CheckmarkCircle02Icon,
   ChefHatIcon,
-  CloudUploadIcon,
   Notification01Icon,
   Notification03Icon,
   Restaurant01Icon,
@@ -51,6 +50,7 @@ import {
 } from '@/components/tenant/client-orders/confirmed-status';
 import { createRejoinListener } from '@/components/tenant/client-orders/rejoin';
 import { OrderLoadError } from '@/components/tenant/client-orders/OrderLoadError';
+import { QueuedOrderScreen } from '@/components/tenant/client-orders/QueuedOrderScreen';
 import { useOnResume } from '@/hooks/useOnResume';
 
 // --- Types -----------------------------------------------
@@ -313,54 +313,7 @@ function OrderConfirmedContent() {
   // no server order id yet, so the fetch/tracking effects above no-op (they
   // early-return on !orderId) and we render an optimistic confirmation.
   if (queued && !orderId) {
-    return (
-      <div className="flex h-full flex-col bg-white">
-        <div className="relative flex flex-1 flex-col items-center justify-center px-7 text-center">
-          <div className="relative flex h-[92px] w-[92px] items-center justify-center rounded-full bg-[var(--color-ink)]">
-            <HugeiconsIcon
-              icon={CloudUploadIcon}
-              size={44}
-              strokeWidth={1.5}
-              className="h-11 w-11 text-white"
-            />
-          </div>
-          <h1 className="mt-[26px] text-[24px] font-semibold tracking-[-0.7px] text-[var(--color-ink)]">
-            {checking ? t('orderCheckingTitle') : t('orderQueuedTitle')}
-          </h1>
-          <p className="mt-2 max-w-[280px] text-[14px] leading-[1.5] text-[var(--color-ink-2)]">
-            {checking ? t('orderCheckingSub') : t('orderQueuedSub')}
-          </p>
-        </div>
-        <div
-          className="flex flex-col gap-2.5 px-3.5 pt-3"
-          style={{ paddingBottom: 'calc(80px + env(safe-area-inset-bottom, 0px))' }}
-        >
-          <Button
-            asChild
-            className="h-[54px] w-full justify-center gap-2 rounded-full bg-[var(--color-ink)] px-5 text-[15px] font-semibold text-white hover:bg-black"
-          >
-            <Link href={menuPath} data-nav-dir="back">
-              <HugeiconsIcon
-                icon={ArrowLeft02Icon}
-                size={16}
-                strokeWidth={1.5}
-                className="h-4 w-4"
-              />
-              {t('backToMenu')}
-            </Link>
-          </Button>
-          <Button
-            asChild
-            variant="ghost"
-            className="h-12 w-full text-[13.5px] font-semibold text-[var(--color-ink-2)]"
-          >
-            <Link href={href()} data-nav-dir="back">
-              {t('backHome')}
-            </Link>
-          </Button>
-        </div>
-      </div>
-    );
+    return <QueuedOrderScreen refId={searchParams.get('ref')} checking={checking} />;
   }
 
   // --- Loading -------------------------------------------
