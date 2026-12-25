@@ -76,6 +76,8 @@ export interface OnboardingDraft {
   address?: string;
   city?: string;
   country?: string;
+  /** Voir OnboardingData.countryConfirmed. */
+  countryConfirmed?: boolean;
   phone?: string;
   tableCount?: number;
   language?: string;

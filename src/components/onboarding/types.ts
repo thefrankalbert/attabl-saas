@@ -10,6 +10,8 @@ export interface OnboardingData {
   address: string;
   city: string;
   country: string;
+  /** Vrai des que le pays a ete choisi, et non prerempli (brouillons d'avant le 2026-12-24). */
+  countryConfirmed?: boolean;
   phone: string;
   tableCount: number;
   language: string;
