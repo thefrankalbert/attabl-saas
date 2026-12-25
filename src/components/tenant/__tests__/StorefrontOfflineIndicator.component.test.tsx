@@ -22,7 +22,14 @@ vi.mock('@/hooks/useOrderOutbox', () => ({
 import { StorefrontOfflineIndicator } from '../client/StorefrontOfflineIndicator';
 
 const entry = (id: string): OutboxEntry =>
-  ({ id, endpoint: '/api/orders', body: {}, enqueuedAt: 0, attempts: 0 }) as unknown as OutboxEntry;
+  ({
+    id,
+    endpoint: '/api/orders',
+    body: {},
+    enqueuedAt: 0,
+    attempts: 0,
+    lastError: 'Plat retire de la carte',
+  }) as unknown as OutboxEntry;
 
 describe('StorefrontOfflineIndicator', () => {
   const dismissRejected = vi.fn();
@@ -34,19 +41,19 @@ describe('StorefrontOfflineIndicator', () => {
   });
 
   it('renders nothing when online with nothing pending', () => {
-    const { container } = render(<StorefrontOfflineIndicator />);
+    const { container } = render(<StorefrontOfflineIndicator slug="resto" />);
     expect(container).toBeEmptyDOMElement();
   });
 
   it('shows the offline notice when offline', () => {
     mockNetwork.mockReturnValue({ isOnline: false, wasOffline: true });
-    render(<StorefrontOfflineIndicator />);
+    render(<StorefrontOfflineIndicator slug="resto" />);
     expect(screen.getByText('offlineNotice')).toBeInTheDocument();
   });
 
   it('shows the connection-restored notice after reconnect', () => {
     mockNetwork.mockReturnValue({ isOnline: true, wasOffline: true });
-    render(<StorefrontOfflineIndicator />);
+    render(<StorefrontOfflineIndicator slug="resto" />);
     expect(screen.getByText('connectionRestored')).toBeInTheDocument();
   });
 
@@ -57,7 +64,7 @@ describe('StorefrontOfflineIndicator', () => {
       dismissRejected,
       flush: vi.fn(),
     });
-    render(<StorefrontOfflineIndicator />);
+    render(<StorefrontOfflineIndicator slug="resto" />);
     expect(screen.getByText('orderQueued')).toBeInTheDocument();
   });
 
@@ -68,7 +75,7 @@ describe('StorefrontOfflineIndicator', () => {
       dismissRejected,
       flush: vi.fn(),
     });
-    render(<StorefrontOfflineIndicator />);
+    render(<StorefrontOfflineIndicator slug="resto" />);
     const btn = screen.getByRole('button', { name: 'close' });
     expect(screen.getByText('orderQueuedFailed')).toBeInTheDocument();
     fireEvent.click(btn);

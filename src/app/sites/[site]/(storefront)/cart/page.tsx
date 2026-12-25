@@ -18,10 +18,12 @@ import {
 } from '@hugeicons/core-free-icons';
 import Link from 'next/link';
 import { useState, useCallback, useRef, useMemo, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { logger } from '@/lib/logger';
+import { parseDepth, withDepth } from '@/lib/nav-depth';
 import { useStorefrontHref } from '@/lib/storefront-href';
 import { submitOrder } from '@/lib/offline/submit-order';
+import { rememberOrderId } from '@/lib/offline/guest-outcome';
 import { roundForCurrency } from '@/lib/utils/money';
 import { useTranslations, useLocale } from 'next-intl';
 import { Button } from '@/components/ui/button';
@@ -44,8 +46,21 @@ import { OrderSummary } from '@/components/tenant/cart/OrderSummary';
 import { TakeawayLine } from '@/components/tenant/cart/TakeawayLine';
 import { AppNavBar } from '@/components/tenant/app-shell/AppNavBar';
 import { useAppShell } from '@/components/tenant/app-shell/app-shell-context';
+import { QueuedOrderScreen } from '@/components/tenant/client-orders/QueuedOrderScreen';
 
 const NOTES_MAX_LENGTH = 200;
+
+/**
+ * Commande en file decrite par l'adresse. L'attente garde l'entree d'historique
+ * du panier : au retour arriere, Next remonte CETTE page a l'adresse de l'attente.
+ */
+function queuedOrderFromAddress(): { ref: string | null; checking: boolean } | null {
+  if (typeof window === 'undefined') return null;
+  const { pathname, search } = window.location;
+  const params = new URLSearchParams(search);
+  if (!pathname.endsWith('/order-confirmed') || params.get('queued') !== '1') return null;
+  return { ref: params.get('ref'), checking: params.get('check') === '1' };
+}
 
 function mapCartItemsForOrderApi(items: CartItem[]) {
   return items.map((item) => ({
@@ -133,6 +148,14 @@ export default function CartPage() {
   const [promoApplying, setPromoApplying] = useState(false);
   const [promoJustApplied, setPromoJustApplied] = useState(false);
   const [promoOpen, setPromoOpen] = useState(false);
+
+  // Commande en file : l'attente s'affiche ICI, sans rien charger (reseau coupe,
+  // une navigation echouerait). L'onglet Panier rouvre ensuite le panier.
+  const [queuedOrder, setQueuedOrder] = useState(queuedOrderFromAddress);
+  const pathname = usePathname();
+  useEffect(() => {
+    if (pathname?.endsWith('/cart')) setQueuedOrder(null);
+  }, [pathname]);
 
   const submitLock = useRef(false);
   // Idempotency key for the order POST. Minted lazily, reused across retries of
@@ -384,24 +407,14 @@ export default function CartPage() {
         // Order created server-side. A corrupt/unavailable localStorage must NOT
         // block clearCart + redirect (else the user could re-submit a dup).
         const data = (result.data ?? {}) as { orderId?: string };
-        try {
-          const orderIdsStorageKey = `attabl_${tenantSlug}_order_ids`;
-          const raw = localStorage.getItem(orderIdsStorageKey);
-          const parsed = raw ? JSON.parse(raw) : [];
-          const storedIds: string[] = Array.isArray(parsed) ? parsed : [];
-          if (data.orderId && !storedIds.includes(data.orderId)) {
-            storedIds.push(data.orderId);
-            localStorage.setItem(orderIdsStorageKey, JSON.stringify(storedIds));
-          }
-        } catch (storageErr) {
-          logger.warn('Could not persist order id to localStorage', { error: storageErr });
-        }
+        rememberOrderId(tenantSlug, data.orderId);
       }
 
       // Retire the idempotency key on BOTH sent and queued: a queued order now
       // owns this key in the outbox, so the next cart must mint a fresh one -
       // otherwise a different order would dedupe against the queued one and be
       // silently dropped.
+      const queuedRef = clientRequestIdRef.current;
       clientRequestIdRef.current = null;
       clearCart();
       setTipPreset(0);
@@ -418,7 +431,13 @@ export default function CartPage() {
       } else {
         // Queued offline: confirm optimistically; the outbox will sync it.
         // After a timeout the server may already hold the order: say "checking".
-        router.push(href(`/order-confirmed?queued=1${result.unconfirmed ? '&check=1' : ''}`));
+        setQueuedOrder({ ref: queuedRef, checking: !!result.unconfirmed });
+        // Meme adresse qu'avant, sans requete : un rechargement retombe dessus.
+        window.history.replaceState(
+          withDepth(null, parseDepth(window.history.state) ?? 0),
+          '',
+          href(`/order-confirmed?queued=1&ref=${queuedRef}${result.unconfirmed ? '&check=1' : ''}`),
+        );
       }
     } catch (err) {
       logger.error('Order submission error:', err);
@@ -428,6 +447,10 @@ export default function CartPage() {
       setIsSubmitting(false);
     }
   };
+
+  if (queuedOrder) {
+    return <QueuedOrderScreen refId={queuedOrder.ref} checking={queuedOrder.checking} />;
+  }
 
   // Empty cart state. Commandes en pause: l'ecran de pause prime, sinon un
   // panier vide inviterait a "ajouter quelques plats" qu'on ne peut pas commander.
