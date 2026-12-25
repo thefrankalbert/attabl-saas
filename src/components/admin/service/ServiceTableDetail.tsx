@@ -1,14 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ComponentProps } from 'react';
 import { HugeiconsIcon } from '@hugeicons/react';
 import {
-  ArrowDataTransferHorizontalIcon,
   Cancel01Icon,
   Clock01Icon,
   DoorOpenIcon,
   Location01Icon,
-  ServingFoodIcon,
   UserGroupIcon,
   UserIcon,
 } from '@hugeicons/core-free-icons';
@@ -25,18 +23,17 @@ import { AdminEmptyState } from '@/components/admin/shared/AdminEmptyState';
 import { useToast } from '@/components/ui/use-toast';
 import { cn } from '@/lib/utils';
 import { useCanManageFloor, usePermissions } from '@/hooks/usePermissions';
-import { formatAmountMinor } from '@/lib/utils/money';
 import { memberDisplayName } from '@/lib/member-display-name';
 import { formatInitials, formatTimeHHMM } from './service-status';
-import { ReassignTableDialog, type ReassignFreeTable } from './ReassignTableDialog';
+import type { ReassignFreeTable } from './ReassignTableDialog';
+import { ServiceTableBill } from './ServiceTableBill';
 import { actionReleaseTable } from '@/app/actions/table-release';
 import type { ServiceServerVM, ServiceTableStatus, ServiceTableVM } from './service.types';
-import type { Order } from '@/types/admin.types';
 
 interface Props {
   vm: ServiceTableVM | null;
   servers: ServiceServerVM[];
-  currentOrder: Order | null;
+  billState: ComponentProps<typeof ServiceTableBill>['state'];
   /** Devise du tenant. Les montants des lignes sont en unites MINEURES. */
   currency: string;
   /** Tables with no open session - the valid destinations for a reassign. */
@@ -59,20 +56,8 @@ interface Props {
     selectServer: string;
     releaseBtn: string;
     currentOrderSection: string;
-    orderEmpty: string;
-    orderOpened: string;
-    orderTotal: string;
-    moveTableBtn: string;
     freeTableBtn: string;
     freeTableSuccess: string;
-    reassignTitle: string;
-    reassignDescription: string;
-    reassignPlaceholder: string;
-    reassignNoFreeTables: string;
-    reassignConfirm: string;
-    reassignCancel: string;
-    reassignMoving: string;
-    reassignSuccess: string;
     reassignError: string;
     postesName: (postes: readonly string[] | undefined) => string;
   };
@@ -86,7 +71,7 @@ const STATUSES: Array<{ key: ServiceTableStatus; dotClass: string }> = [
 export function ServiceTableDetail({
   vm,
   servers,
-  currentOrder,
+  billState,
   currency,
   freeTables,
   onClose,
@@ -96,7 +81,6 @@ export function ServiceTableDetail({
   labels,
 }: Props) {
   const { toast } = useToast();
-  const [reassignOpen, setReassignOpen] = useState(false);
   const [freeing, setFreeing] = useState(false);
   const canAssign = useCanManageFloor();
   // Freeing a table is a floor gesture (waiter, cashier): same check as the
@@ -106,7 +90,8 @@ export function ServiceTableDetail({
   useEffect(() => {
     if (!vm) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      // Echap deja pris par une fenetre ou une liste ouverte au-dessus.
+      if (e.key === 'Escape' && !e.defaultPrevented) onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -125,10 +110,6 @@ export function ServiceTableDetail({
     reserved: labels.statusOccupied,
     cleaning: labels.statusOccupied,
   };
-
-  const orderTotal = currentOrder
-    ? (currentOrder.items ?? []).reduce((sum, it) => sum + (it.price ?? 0) * (it.quantity ?? 0), 0)
-    : 0;
 
   return (
     <>
@@ -252,7 +233,8 @@ export function ServiceTableDetail({
                     <SelectTrigger aria-label={labels.selectServer} className="h-9 text-xs">
                       <SelectValue placeholder={labels.selectServer} />
                     </SelectTrigger>
-                    <SelectContent>
+                    {/* Au-dessus du panneau (z-[51]). */}
+                    <SelectContent className="z-[52]">
                       {servers
                         .filter((s) => s.status !== 'break')
                         .map((s) => (
@@ -268,77 +250,13 @@ export function ServiceTableDetail({
           </Section>
 
           <Section title={labels.currentOrderSection}>
-            {currentOrder ? (
-              <>
-                <div className="mb-1.5 flex items-center justify-between text-[11px] text-app-text-muted">
-                  <span>
-                    {labels.orderOpened} {formatTimeHHMM(currentOrder.created_at)}
-                  </span>
-                  {currentOrder.order_number && (
-                    <span className="font-mono text-[10px] text-app-text-muted">
-                      {currentOrder.order_number}
-                    </span>
-                  )}
-                </div>
-                <div className="rounded border border-app-border bg-app-elevated">
-                  {(currentOrder.items ?? []).map((item, idx) => (
-                    <div
-                      key={item.id ?? idx}
-                      className="flex items-center justify-between gap-2 px-3 py-2 text-[11px] not-first:border-t not-first:border-app-border/60"
-                    >
-                      <div className="min-w-0 flex-1 truncate text-app-text">
-                        <span className="font-mono text-app-text-muted">x{item.quantity}</span>{' '}
-                        {item.name}
-                      </div>
-                      <span className="font-mono text-app-text">
-                        {formatAmountMinor(item.price * item.quantity, currency)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-1.5 flex items-center justify-between rounded bg-app-elevated px-3 py-2 text-xs">
-                  <span className="text-app-text-muted">{labels.orderTotal}</span>
-                  <span className="font-mono font-semibold text-app-text">
-                    {formatAmountMinor(orderTotal, currency)}
-                  </span>
-                </div>
-                {currentOrder.service_type === 'dine_in' && (
-                  <Button
-                    variant="outline"
-                    className="mt-2 w-full gap-2"
-                    onClick={() => setReassignOpen(true)}
-                  >
-                    <HugeiconsIcon
-                      icon={ArrowDataTransferHorizontalIcon}
-                      size={14}
-                      strokeWidth={1.5}
-                    />
-                    {labels.moveTableBtn}
-                  </Button>
-                )}
-                <ReassignTableDialog
-                  open={reassignOpen}
-                  onOpenChange={setReassignOpen}
-                  orderId={currentOrder.id}
-                  freeTables={freeTables}
-                  onReassigned={onReassigned}
-                  toast={toast}
-                  labels={{
-                    title: labels.reassignTitle,
-                    description: labels.reassignDescription,
-                    placeholder: labels.reassignPlaceholder,
-                    noFreeTables: labels.reassignNoFreeTables,
-                    confirm: labels.reassignConfirm,
-                    cancel: labels.reassignCancel,
-                    moving: labels.reassignMoving,
-                    success: labels.reassignSuccess,
-                    error: labels.reassignError,
-                  }}
-                />
-              </>
-            ) : (
-              <AdminEmptyState icon={ServingFoodIcon} title={labels.orderEmpty} compact />
-            )}
+            <ServiceTableBill
+              key={table.id}
+              state={billState}
+              currency={currency}
+              freeTables={freeTables}
+              onReassigned={onReassigned}
+            />
             {/* Guests left: free the table (refused while money is still due). */}
             {status === 'occupied' && canFreeTable && (
               <Button
