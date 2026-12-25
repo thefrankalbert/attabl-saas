@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { updateTenantSettingsSchema } from '../tenant.schema';
 
+import { COUNTRY_TZ, normalizeCountry } from '@/lib/timezones';
+import { SETTINGS_COUNTRIES } from '../platform-client.schema';
+
 describe('updateTenantSettingsSchema', () => {
   it('enregistre encore un type historique (boutique, pharmacie, salon, commerce)', () => {
     for (const establishmentType of ['retail', 'boutique', 'pharmacy', 'salon']) {
@@ -286,5 +289,34 @@ describe('updateTenantSettingsSchema - teamSize (lot 4 B)', () => {
     expect(
       updateTenantSettingsSchema.safeParse({ ...validInput, establishmentType: 'retail' }).success,
     ).toBe(true);
+  });
+});
+
+describe('updateTenantSettingsSchema - country', () => {
+  const country = (value: string) =>
+    updateTenantSettingsSchema.safeParse({ name: 'Resto', country: value });
+
+  it.each(['République du Niger', 'Burkina Fasso', 'Congo', 'Atlantide'])(
+    'refuses "%s": the times and payment methods would be wrong',
+    (value) => {
+      expect(country(value).error?.issues[0].message).toContain('choisissez-le dans la liste');
+    },
+  );
+
+  it.each([
+    ['Niger', 'Niger'],
+    ["cote d'ivoire", "Côte d'Ivoire"],
+    ['CM', 'Cameroun'],
+    ['France', 'France'],
+  ])('writes "%s" as listed', (value, listed) => {
+    expect(country(value).data?.country).toBe(listed);
+  });
+
+  it('an empty country leaves the stored one untouched', () => {
+    expect(country('').data?.country).toBeUndefined();
+  });
+
+  it('lists every country whose timezone is known, once', () => {
+    expect(SETTINGS_COUNTRIES.map(normalizeCountry).sort()).toEqual(Object.keys(COUNTRY_TZ).sort());
   });
 });

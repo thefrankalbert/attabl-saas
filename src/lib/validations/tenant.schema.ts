@@ -4,6 +4,7 @@ import { phoneSchema } from './common.schema';
 import { teamSizeSchema } from './establishment.schema';
 import { expandShortHex } from '@/lib/utils/hex-color';
 import { renderableImageUrlSchema } from './image-url.schema';
+import { findSettingsCountry } from '@/lib/validations/platform-client.schema';
 
 /**
  * Zod schemas for tenant validation.
@@ -64,7 +65,16 @@ export const updateTenantSettingsSchema = z.object({
     .optional(),
   address: z.string().max(200, "L'adresse ne doit pas dépasser 200 caractères").optional(),
   city: z.string().max(100, 'La ville ne doit pas dépasser 100 caractères').optional(),
-  country: z.string().max(100, 'Le pays ne doit pas dépasser 100 caractères').optional(),
+  // Le pays fixe le fuseau et les moyens de paiement : un nom inconnu les
+  // faussait en silence. Vide = inchange, jamais efface.
+  country: z
+    .string()
+    .max(100, 'Le pays ne doit pas dépasser 100 caractères')
+    .refine((v) => v.trim() === '' || findSettingsCountry(v) !== undefined, {
+      message: "Ce pays n'est pas reconnu : choisissez-le dans la liste",
+    })
+    .transform(findSettingsCountry)
+    .optional(),
   phone: phoneSchema.optional(),
   // Audit securite du 2026-12-13 (L4-B4): seulement une image de notre
   // stockage, comme a l'onboarding. Une adresse tierce ferait partir l'IP des
