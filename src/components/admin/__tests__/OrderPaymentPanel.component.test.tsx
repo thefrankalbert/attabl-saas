@@ -92,6 +92,25 @@ function renderPanel(methods: readonly string[] | null = null, currency: 'XAF' |
 describe('OrderPaymentPanel', () => {
   afterEach(cleanup);
 
+  it('un moyen deja utilise reste remboursable meme s il n est plus propose', async () => {
+    const { actionRefundOrder } = await import('@/app/actions/orders');
+    const refund = vi.mocked(actionRefundOrder);
+    refund.mockClear();
+    refund.mockResolvedValue({ success: true } as Awaited<ReturnType<typeof actionRefundOrder>>);
+    // Le dernier encaissement est en Wave ; le restaurant ne propose plus que les especes.
+    renderPanel(['cash']);
+    fireEvent.change(await screen.findByLabelText('Montant à rembourser'), {
+      target: { value: '1000' },
+    });
+    // Un seul selecteur : celui du remboursement. Temoin negatif : Orange Money,
+    // jamais utilise ici, n'y est pas.
+    expect(screen.getByRole('radio', { name: 'Wave' })).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: 'Orange Money' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Rembourser/ }));
+    await waitFor(() => expect(refund).toHaveBeenCalledTimes(1));
+    expect(refund.mock.calls[0][3]).toBe('wave');
+  });
+
   it('restaurant en especes seules: pas de selecteur, cash enregistre', async () => {
     const { actionRecordTender } = await import('@/app/actions/orders');
     const record = vi.mocked(actionRecordTender);

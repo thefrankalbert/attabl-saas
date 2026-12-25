@@ -7,17 +7,23 @@ import { SettingRow, SettingsGroup } from '@/components/admin/shared/SettingRow'
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { actionUpdatePaymentMethods } from '@/app/actions/payment-methods';
-import { ACTIVE_PAYMENT_METHOD_IDS, type PaymentMethodId } from '@/lib/payments/methods';
+import {
+  ACTIVE_PAYMENT_METHOD_IDS,
+  paymentMethodsForCountry,
+  type PaymentMethodId,
+} from '@/lib/payments/methods';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Loading03Icon, Wallet01Icon } from '@hugeicons/core-free-icons';
 
 interface PaymentMethodsSettingsProps {
   initialMethods: string[];
+  /** `tenants.country`: only the methods used in this country are listed. */
+  country?: string | null;
 }
 
 const ACTIVE_IDS = ACTIVE_PAYMENT_METHOD_IDS as string[];
 
-export function PaymentMethodsSettings({ initialMethods }: PaymentMethodsSettingsProps) {
+export function PaymentMethodsSettings({ initialMethods, country }: PaymentMethodsSettingsProps) {
   const t = useTranslations('admin.settings');
   // Drop any stored-but-now-inactive method (e.g. a legacy "card"). Otherwise it
   // stays in the Set, is never shown as a toggle, and gets re-sent on save - which
@@ -29,16 +35,20 @@ export function PaymentMethodsSettings({ initialMethods }: PaymentMethodsSetting
   });
   const [isPending, startTransition] = useTransition();
 
+  // Methods of other countries stay stored as they are (not listed, not
+  // offered at the till): changing the country brings them back.
+  const listed = paymentMethodsForCountry(country);
+  const listedEnabled = listed.filter((m) => enabled.has(m)).length;
+
   const toggle = (method: PaymentMethodId) => {
     // At least one way to pay must stay on: say so instead of ignoring the click.
-    if (enabled.has(method) && enabled.size <= 1) {
+    if (enabled.has(method) && listedEnabled <= 1) {
       toast.error(t('paymentMethodsAtLeastOne'));
       return;
     }
     setEnabled((prev) => {
       const next = new Set(prev);
       if (next.has(method)) {
-        if (next.size <= 1) return prev;
         next.delete(method);
       } else {
         next.add(method);
@@ -48,6 +58,11 @@ export function PaymentMethodsSettings({ initialMethods }: PaymentMethodsSetting
   };
 
   const handleSave = () => {
+    // Only hidden methods left on (country changed since): the till would have none.
+    if (listedEnabled === 0) {
+      toast.error(t('paymentMethodsAtLeastOne'));
+      return;
+    }
     startTransition(async () => {
       const result = await actionUpdatePaymentMethods(Array.from(enabled));
       if (result.success) {
@@ -79,7 +94,7 @@ export function PaymentMethodsSettings({ initialMethods }: PaymentMethodsSetting
         </Button>
       }
     >
-      {ACTIVE_PAYMENT_METHOD_IDS.map((method) => (
+      {listed.map((method) => (
         <SettingRow
           key={method}
           label={t(`paymentMethod.${method}.label`)}

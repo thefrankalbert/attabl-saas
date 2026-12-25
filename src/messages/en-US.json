@@ -3775,7 +3775,7 @@
     },
     "settings": {
       "paymentMethodsTitle": "Payment methods",
-      "paymentMethodsDesc": "Enable the payment methods available to your customers.",
+      "paymentMethodsDesc": "Enable the payment methods available to your customers. The list follows the country set in the Contact tab.",
       "paymentMethodsSaved": "Payment methods saved",
       "paymentMethodsAtLeastOne": "Keep at least one payment method on.",
       "paymentMethodsError": "Error saving payment methods",

@@ -48,6 +48,7 @@ function renderWith(poste: Poste, overrides: PermissionMap = {}) {
   render(
     <PermissionsProvider postes={[poste]} levels={levels}>
       <SettingsForm
+        paymentCountry={null}
         tenant={{ id: 't1', slug: 'demo' } as SettingsTenant}
         initialPaymentMethods={[]}
         initialTab="identity"
