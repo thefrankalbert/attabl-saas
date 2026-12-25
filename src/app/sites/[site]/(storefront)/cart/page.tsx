@@ -18,7 +18,7 @@ import {
 } from '@hugeicons/core-free-icons';
 import Link from 'next/link';
 import { useState, useCallback, useRef, useMemo, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { logger } from '@/lib/logger';
 import { useStorefrontHref } from '@/lib/storefront-href';
 import { submitOrder } from '@/lib/offline/submit-order';
@@ -45,6 +45,7 @@ import { OrderSummary } from '@/components/tenant/cart/OrderSummary';
 import { TakeawayLine } from '@/components/tenant/cart/TakeawayLine';
 import { AppNavBar } from '@/components/tenant/app-shell/AppNavBar';
 import { useAppShell } from '@/components/tenant/app-shell/app-shell-context';
+import { QueuedOrderScreen } from '@/components/tenant/client-orders/QueuedOrderScreen';
 
 const NOTES_MAX_LENGTH = 200;
 
@@ -134,6 +135,17 @@ export default function CartPage() {
   const [promoApplying, setPromoApplying] = useState(false);
   const [promoJustApplied, setPromoJustApplied] = useState(false);
   const [promoOpen, setPromoOpen] = useState(false);
+
+  // Commande en file : l'attente s'affiche ICI, sans rien charger (reseau coupe,
+  // une navigation echouerait). L'onglet Panier rouvre ensuite le panier.
+  const [queuedOrder, setQueuedOrder] = useState<{
+    ref: string | null;
+    checking: boolean;
+  } | null>(null);
+  const pathname = usePathname();
+  useEffect(() => {
+    if (pathname?.endsWith('/cart')) setQueuedOrder(null);
+  }, [pathname]);
 
   const submitLock = useRef(false);
   // Idempotency key for the order POST. Minted lazily, reused across retries of
@@ -403,7 +415,11 @@ export default function CartPage() {
       } else {
         // Queued offline: confirm optimistically; the outbox will sync it.
         // After a timeout the server may already hold the order: say "checking".
-        router.push(
+        setQueuedOrder({ ref: queuedRef, checking: !!result.unconfirmed });
+        // Meme adresse qu'avant, sans requete : un rechargement retombe dessus.
+        window.history.replaceState(
+          null,
+          '',
           href(`/order-confirmed?queued=1&ref=${queuedRef}${result.unconfirmed ? '&check=1' : ''}`),
         );
       }
@@ -415,6 +431,10 @@ export default function CartPage() {
       setIsSubmitting(false);
     }
   };
+
+  if (queuedOrder) {
+    return <QueuedOrderScreen refId={queuedOrder.ref} checking={queuedOrder.checking} />;
+  }
 
   // Empty cart state. Commandes en pause: l'ecran de pause prime, sinon un
   // panier vide inviterait a "ajouter quelques plats" qu'on ne peut pas commander.

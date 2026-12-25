@@ -119,6 +119,44 @@ describe('commande en file: la page dit ce qu il en est advenu', () => {
     expect(orderIds()).toEqual([]);
   });
 
+  it('refusee avec details: l article est nomme', async () => {
+    server(400, {
+      error: 'Certains articles ne sont plus valides',
+      details: ['Poulet braise n est plus disponible'],
+    });
+    await queue();
+    screenAndBanner();
+    expect(
+      await screen.findByText(
+        'Certains articles ne sont plus valides : Poulet braise n est plus disponible',
+        {},
+        { timeout: 3000 },
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it('caisse: le motif reste celui du serveur, sans les details', async () => {
+    server(400, { error: 'Certains articles ne sont plus disponibles', details: ['Poulet'] });
+    await queue({ id: 'vente', endpoint: '/api/orders/pos' });
+    await serviceWorkerDrain();
+    const [sale] = await store.listRejected!();
+    expect(sale.lastError).toBe('Certains articles ne sont plus disponibles');
+  });
+
+  it('arrivee mais reseau retombe: l ecran d attente reste', async () => {
+    accepted();
+    await queue();
+    await serviceWorkerDrain();
+    const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    screenAndBanner();
+    await waitFor(() => expect(orderIds()).toEqual(['o9']));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 1100)));
+    expect(replace).not.toHaveBeenCalled();
+    expect(screen.getByText('orderQueuedTitle')).toBeInTheDocument();
+    onLine.mockReturnValue(true);
+    await arrived();
+  });
+
   it('abandonnee sur une erreur serveur: aucun code brut a l ecran', async () => {
     await store.put({
       id: 'r1',

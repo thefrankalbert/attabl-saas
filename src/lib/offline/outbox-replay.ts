@@ -184,5 +184,11 @@ export async function replayOrderEntry(
     return { kind: 'retry', reason: `http_${response.status}`, countsAsAttempt: !later };
   }
   const errBody = await readJson(response);
-  return { kind: 'permanent', reason: errBody.error ?? `http_${response.status}` };
+  const reason = errBody.error ?? `http_${response.status}`;
+  // Convive : nommer ce qui ne passe plus (l'article retire), pas seulement le dire.
+  const named =
+    entry.endpoint === GUEST_ORDER_ENDPOINT && errBody.error && Array.isArray(errBody.details)
+      ? errBody.details.join(', ')
+      : '';
+  return { kind: 'permanent', reason: named ? `${reason} : ${named}` : reason };
 }

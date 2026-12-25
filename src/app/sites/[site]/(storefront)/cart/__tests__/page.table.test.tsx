@@ -11,6 +11,7 @@ import CartPage from '../page';
 
 const submitOrder = vi.fn();
 const push = vi.hoisted(() => vi.fn());
+const replace = vi.hoisted(() => vi.fn());
 const tenantCtx = vi.hoisted(() => ({ orderingPaused: false }));
 const cartState = vi.hoisted(() => ({ empty: false }));
 
@@ -18,7 +19,8 @@ vi.mock('@/lib/offline/submit-order', () => ({
   submitOrder: (...args: unknown[]) => submitOrder(...args),
 }));
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push, back: vi.fn() }),
+  useRouter: () => ({ push, replace, back: vi.fn() }),
+  usePathname: () => '/sites/resto/cart',
 }));
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string, values?: Record<string, string>) =>
@@ -148,13 +150,30 @@ describe('cart - table attached to the order', () => {
     expect(body.tableNumber).toBeUndefined();
   });
 
-  it('commande mise en file: la confirmation recoit l identifiant de la demande', async () => {
-    submitOrder.mockResolvedValue({ status: 'queued' });
+  // Reseau coupe: aucune page ne peut se charger, le panier montre l'attente
+  // lui-meme puis bascule quand la preuve d'arrivee est ecrite.
+  it('commande mise en file: attente affichee sans naviguer, puis bascule a l arrivee', async () => {
+    submitOrder.mockImplementation(async () => {
+      cartState.empty = true; // clearCart
+      return { status: 'queued' };
+    });
+    const replaceState = vi.spyOn(window.history, 'replaceState');
     render(<CartPage />);
     fireEvent.click(screen.getByText('confirmOrder'));
-    await waitFor(() => expect(push).toHaveBeenCalled());
+    await screen.findByText('orderQueuedTitle');
+    expect(screen.queryByText('emptyCart')).toBeNull();
+    expect(push).not.toHaveBeenCalled();
     const [{ clientRequestId }] = submitOrder.mock.calls[0] as [{ clientRequestId: string }];
-    expect(push.mock.calls[0][0]).toContain(`/order-confirmed?queued=1&ref=${clientRequestId}`);
+    expect(replaceState.mock.calls.at(-1)?.[2]).toContain(
+      `/order-confirmed?queued=1&ref=${clientRequestId}`,
+    );
+
+    localStorage.setItem(
+      'attabl_queued_outcomes',
+      JSON.stringify([{ ref: clientRequestId, orderId: 'o9' }]),
+    );
+    await waitFor(() => expect(replace).toHaveBeenCalled(), { timeout: 3000 });
+    expect(replace.mock.calls[0][0]).toContain('/order-confirmed?orderId=o9');
   });
 
   // Fin d'essai (decision produit du 2026-11-09): la carte reste visible, la
