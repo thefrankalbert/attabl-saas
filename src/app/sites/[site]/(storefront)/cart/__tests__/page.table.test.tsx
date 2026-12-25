@@ -189,10 +189,15 @@ describe('cart - table attached to the order', () => {
 
     it('429 a l apercu puis refus a la creation: le message s affiche', async () => {
       apercu(429, { error: 'trop' });
-      submitOrder.mockResolvedValue({ status: 'rejected', error: 'refus creation' });
+      submitOrder.mockResolvedValue({
+        status: 'rejected',
+        error: 'refus creation',
+        details: ['Poulet n est plus disponible'],
+      });
       render(<CartPage />);
       fireEvent.click(screen.getByText('confirmOrder'));
       expect(await screen.findByText('refus creation')).toBeInTheDocument();
+      expect(screen.getByText(/Poulet n est plus disponible/)).toBeInTheDocument();
     });
 
     it.each([
