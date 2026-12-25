@@ -1,3 +1,4 @@
+import { parseLineModifiers } from '@/lib/utils/order-line-display';
 import { createClient } from '@/lib/supabase/server';
 import { getTenant } from '@/lib/cache';
 import OrdersClient from '@/components/admin/OrdersClient';
@@ -54,7 +55,7 @@ export default async function OrdersPage({
   const supabase = await createClient();
 
   const orderSelect =
-    '*, order_items(id, quantity, price_at_order, item_name, menu_item_id, customer_notes, item_status, course), server:admin_users!orders_server_id_fkey(id, full_name)';
+    '*, order_items(id, quantity, price_at_order, item_name, menu_item_id, customer_notes, item_status, course, modifiers), server:admin_users!orders_server_id_fkey(id, full_name)';
 
   // Lot 2 des roles : un poste de caisse sans `reports.money` lit la journee de
   // service et les notes non soldees. La liste porte ce filtre elle-meme (borne
@@ -104,6 +105,7 @@ export default async function OrdersPage({
         customer_notes: oi.customer_notes as string | undefined,
         item_status: oi.item_status as ItemStatus | undefined,
         course: oi.course as Course | undefined,
+        modifiers: parseLineModifiers(oi.modifiers),
       })),
     }),
   );
