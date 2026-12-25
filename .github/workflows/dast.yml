@@ -77,10 +77,13 @@ jobs:
         run: echo '<h1>PHP Version 7.4.0</h1><h2>PHP Extension</h2>' > public/phpinfo.php
 
       - name: Copie locale du site (version construite)
+        id: copie
         run: |
           JOURNEY_KEEP_UP=1 JOURNEY_PROD=1 nohup bash scripts/run-journeys-local.sh > "$RUNNER_TEMP/banc.log" 2>&1 &
+          banc=$!
           for _ in $(seq 1 180); do
             grep -q 'BANC PRET' "$RUNNER_TEMP/banc.log" && break
+            kill -0 "$banc" 2>/dev/null || break
             sleep 5
           done
           grep -q 'BANC PRET' "$RUNNER_TEMP/banc.log" || { tail -n 40 "$RUNNER_TEMP/banc.log" /tmp/journeys-dev.log | bash scripts/expurger-journal.sh; exit 1; }
@@ -100,18 +103,18 @@ jobs:
           allow_issue_writing: false
           artifact_name: zap-baseline
       - name: ZAP a vraiment visite le site
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.copie.outcome == 'success' }}
         run: bash scripts/verifier-zap.sh zap-codes.json
 
       # L'action officielle installe l'outil; on le lance ensuite nous-memes pour
       # garder ses compteurs dans un fichier.
       - uses: projectdiscovery/nuclei-action@cc153d0541e1adf8a42bbe31c0a4fb2376147538 # v3.1.1
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.copie.outcome == 'success' }}
         with:
           version: v3.11.1
           args: -version
       - name: Nuclei
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.copie.outcome == 'success' }}
         run: |
           nuclei_bin="$(command -v nuclei || find "$RUNNER_TOOL_CACHE/nuclei" -name nuclei -type f | head -1)"
           "$nuclei_bin" -u "$TARGET" \
@@ -122,7 +125,7 @@ jobs:
           tail -30 nuclei.log | cut -c1-400
 
       - name: Le scan a vraiment travaille, et aucun constat non accepte
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.copie.outcome == 'success' }}
         run: |
           curl -fsS -o /dev/null --max-time 30 "$TARGET"
           bash scripts/verifier-scan-dast.sh nuclei.jsonl nuclei.log localhost:3100
