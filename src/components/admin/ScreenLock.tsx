@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SecurityCheck } from '@/components/auth/SecurityCheck';
 import { cleControleSupabase } from '@/lib/turnstile-client';
+import { prepareLogoutInBrowser } from '@/lib/offline/browser-logout-cleanup';
 
 const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '';
 
@@ -18,6 +19,8 @@ interface ScreenLockProps {
   mode: 'overlay' | 'password';
   isLocked: boolean;
   onUnlock: () => void;
+  /** Deconnexion reussie depuis l'ecran : le verrou ne doit plus viser la connexion suivante. */
+  onSignedOut?: () => void;
   tenantName: string;
   isWarning?: boolean;
   remainingSeconds?: number;
@@ -45,6 +48,7 @@ export function ScreenLock({
   mode,
   isLocked,
   onUnlock,
+  onSignedOut,
   tenantName,
   isWarning = false,
   remainingSeconds = 0,
@@ -59,6 +63,7 @@ export function ScreenLock({
   const [loading, setLoading] = useState(false);
   const [userEmail, setUserEmail] = useState('');
   const [sessionExpired, setSessionExpired] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   // Jeton Turnstile transmis au serveur Auth par la route de deverrouillage.
   // Il ne sert qu'une fois: remis a zero apres chaque reponse.
   const [captchaToken, setCaptchaToken] = useState('');
@@ -134,6 +139,39 @@ export function ScreenLock({
       setCaptchaToken('');
       widgetRef.current?.reset();
     }
+  };
+
+  // Sortie pour qui ne peut pas taper de mot de passe (connexion Google, oubli) :
+  // deconnexion de cet appareil, puis page de connexion. Le verrou garde reste
+  // lie a l'ancienne session : la nouvelle connexion n'est pas bloquee.
+  // Comme le menu du compte : pas de deconnexion tant que des commandes hors
+  // ligne attendent d'etre envoyees (elles seraient perdues).
+  const handleSignOut = async () => {
+    setSigningOut(true);
+    setError('');
+    try {
+      const { blocked } = await prepareLogoutInBrowser({ force: false });
+      if (blocked) {
+        setError(t('signOutBlocked'));
+        setSigningOut(false);
+        return;
+      }
+    } catch {
+      // Nettoyage local impossible : la deconnexion prime (meme choix que le menu).
+    }
+    try {
+      const response = await fetch('/api/auth/signout', { method: 'POST', redirect: 'manual' });
+      if (response.type === 'opaqueredirect' || response.ok) {
+        onSignedOut?.();
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- rechargement complet voulu a la deconnexion, comme ShellAccountMenu (2026-12-23)
+        window.location.assign('/login');
+        return;
+      }
+      setError(t('signOutFailed'));
+    } catch {
+      setError(t('connectionError'));
+    }
+    setSigningOut(false);
   };
 
   const formatTime = (seconds: number) => {
@@ -259,6 +297,15 @@ export function ScreenLock({
                     className="h-12 w-full rounded-xl font-semibold"
                   >
                     {loading ? t('verifying') : t('unlock')}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={handleSignOut}
+                    disabled={signingOut}
+                    className="h-10 w-full rounded-xl text-app-text-secondary hover:text-app-text"
+                  >
+                    {t('signOut')}
                   </Button>
                   {TURNSTILE_SITE_KEY && (
                     <SecurityCheck

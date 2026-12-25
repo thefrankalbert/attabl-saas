@@ -13,6 +13,8 @@
  * validation de la Server Action et le defaut d'un nouveau tenant en derivent.
  */
 
+import { normalizeCountry } from '@/lib/timezones';
+
 export interface PaymentMethodMeta {
   /** Propose aux tenants et aux clients aujourd'hui. */
   active: boolean;
@@ -20,13 +22,21 @@ export interface PaymentMethodMeta {
   countries?: readonly string[];
 }
 
+/*
+ * Pays verifies le 2026-12-24. UEMOA (BF, BJ, CI, ML, NE, SN, TG) : liste BCEAO
+ * des services de monnaie electronique au 28/02/2026
+ * (bceao.int/fr/content/etablissements-de-monnaie-electronique). CM : Orange et
+ * MTN (Financial Afrik, 08/10/2026), Wave (Osiris, 2026). TD : Moov (Tchadinfos,
+ * 18/02/2026). GA : Moov (Financial Afrik, 27/11/2023). CG : MTN (Osiris).
+ * Orange est absent du Niger : reseau vendu en 2019, devenu Zamani.
+ */
 const PAYMENT_METHODS = {
   cash: { active: true },
   card: { active: true },
-  wave: { active: true, countries: ['SN', 'CI'] },
+  wave: { active: true, countries: ['SN', 'CI', 'ML', 'BF', 'NE', 'CM'] },
   orange_money: { active: true, countries: ['SN', 'CI', 'ML', 'BF', 'CM'] },
   moov_money: { active: true, countries: ['BF', 'CI', 'TG', 'BJ', 'ML', 'NE', 'TD', 'GA'] },
-  mtn_momo: { active: true, countries: ['CI', 'CM', 'BF', 'CG'] },
+  mtn_momo: { active: true, countries: ['CI', 'CM', 'BJ', 'CG'] },
   free_money: { active: true, countries: ['SN'] },
 } as const satisfies Record<string, PaymentMethodMeta>;
 
@@ -39,6 +49,39 @@ export const ALL_PAYMENT_METHOD_IDS = Object.keys(PAYMENT_METHODS) as PaymentMet
 export const ACTIVE_PAYMENT_METHOD_IDS = ALL_PAYMENT_METHOD_IDS.filter(
   (id) => PAYMENT_METHODS[id].active,
 );
+
+const VERIFIED_COUNTRIES: ReadonlySet<string> = new Set(
+  Object.values<PaymentMethodMeta>(PAYMENT_METHODS).flatMap((meta) => meta.countries ?? []),
+);
+
+/**
+ * Moyens proposes dans le pays du restaurant (`tenants.country`, un nom saisi
+ * librement). Un pays absent, illisible ou non verifie ne retire RIEN : la
+ * caisse ne doit jamais se retrouver sans le moyen dont elle a besoin. Filtre
+ * d'affichage seulement : un paiement deja note reste valable et lisible.
+ */
+export function paymentMethodsForCountry(country: string | null | undefined): PaymentMethodId[] {
+  const code = normalizeCountry(country ?? '');
+  // "Congo" seul designe l'un ou l'autre Congo : trop ambigu pour retirer un moyen.
+  const ambiguous = country?.trim().toUpperCase() === 'CONGO';
+  if (ambiguous || !VERIFIED_COUNTRIES.has(code)) return ACTIVE_PAYMENT_METHOD_IDS;
+  return ACTIVE_PAYMENT_METHOD_IDS.filter((id) => {
+    const { countries }: PaymentMethodMeta = PAYMENT_METHODS[id];
+    return !countries || countries.includes(code);
+  });
+}
+
+/**
+ * Pays a croire pour les moyens de paiement. Tant que l'inscription n'est pas
+ * finie, `tenants.country` porte la valeur par defaut de la base ('Cameroun'),
+ * pas une reponse du restaurant (meme regle que onboarding.state.ts).
+ */
+export function paymentCountryOf(tenant: {
+  country?: string | null;
+  onboarding_completed?: boolean | null;
+}): string | null {
+  return tenant.onboarding_completed ? (tenant.country ?? null) : null;
+}
 
 /** Moyens attribues par defaut a un nouveau tenant. */
 export const DEFAULT_PAYMENT_METHODS: PaymentMethodId[] = [...ACTIVE_PAYMENT_METHOD_IDS];

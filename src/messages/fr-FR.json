@@ -3775,7 +3775,7 @@
     },
     "settings": {
       "paymentMethodsTitle": "Moyens de paiement",
-      "paymentMethodsDesc": "Activez les moyens de paiement disponibles pour vos clients.",
+      "paymentMethodsDesc": "Activez les moyens de paiement disponibles pour vos clients. La liste suit le pays indiqué dans l'onglet Contact.",
       "paymentMethodsSaved": "Moyens de paiement enregistrés",
       "paymentMethodsAtLeastOne": "Gardez au moins un moyen de paiement actif.",
       "paymentMethodsError": "Erreur lors de l'enregistrement des moyens de paiement",
@@ -6279,7 +6279,10 @@
     "verifying": "Vérification...",
     "unlock": "Déverrouiller",
     "showPassword": "Afficher le mot de passe",
-    "hidePassword": "Masquer le mot de passe"
+    "hidePassword": "Masquer le mot de passe",
+    "signOut": "Se déconnecter",
+    "signOutFailed": "Déconnexion impossible. Réessayez.",
+    "signOutBlocked": "Des commandes attendent encore d'être envoyées. Rétablissez la connexion internet, puis réessayez."
   },
   "tenant": {
     "changeMenu": "Changer de carte",
