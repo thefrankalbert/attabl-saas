@@ -25,7 +25,7 @@ export default function Error({
 }) {
   const t = useTranslations('common');
 
-  const offline = useOfflineError();
+  const offline = useOfflineError(error);
 
   useEffect(() => {
     if (offline) return;

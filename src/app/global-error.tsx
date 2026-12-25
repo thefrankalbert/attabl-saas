@@ -35,7 +35,7 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  const offline = useOfflineError();
+  const offline = useOfflineError(error);
 
   useEffect(() => {
     if (offline) return;

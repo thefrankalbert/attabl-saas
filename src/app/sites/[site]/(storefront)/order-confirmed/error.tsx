@@ -33,7 +33,7 @@ export default function OrderConfirmedError({
   const tCommon = useTranslations('common');
   const href = useStorefrontHref(site ?? '');
 
-  const offline = useOfflineError();
+  const offline = useOfflineError(error);
 
   useEffect(() => {
     if (offline) return;
@@ -46,7 +46,11 @@ export default function OrderConfirmedError({
       variant="storefront"
       icon={Alert02Icon}
       title={offline ? tCommon('errorPages.offlineTitle') : t('errorPages.orderErrorTitle')}
-      description={t('errorPages.orderErrorBody')}
+      description={
+        offline
+          ? `${t('errorPages.orderErrorBody')} ${tCommon('errorPages.offlineBody')}`
+          : t('errorPages.orderErrorBody')
+      }
       actions={
         <>
           <Button asChild className={STOREFRONT_CTA_PRIMARY}>

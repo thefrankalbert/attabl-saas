@@ -24,7 +24,7 @@ export default function AdminError({
   const site = params?.site as string | undefined;
   const t = useTranslations('common');
 
-  const offline = useOfflineError();
+  const offline = useOfflineError(error);
 
   useEffect(() => {
     if (offline) return;

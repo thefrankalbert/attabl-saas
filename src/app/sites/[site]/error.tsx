@@ -29,7 +29,7 @@ export default function TenantError({
   const t = useTranslations('tenant');
   const tCommon = useTranslations('common');
 
-  const offline = useOfflineError();
+  const offline = useOfflineError(error);
 
   useEffect(() => {
     if (offline) return;

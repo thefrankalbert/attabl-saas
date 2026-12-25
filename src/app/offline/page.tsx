@@ -7,8 +7,8 @@ import { ErrorLayout, PUBLIC_CTA_PRIMARY } from '@/components/shared/ErrorLayout
 
 // Offline fallback document. Precached by the service worker (serwist.config.js
 // additionalPrecacheEntries) so a navigation attempted with no network still
-// renders a real page. Kept fully static and i18n-free so it never depends on a
-// server request to render - it must work with zero connectivity.
+// renders a real page. Kept i18n-free, and usable from its HTML alone: it must
+// work with zero connectivity.
 // Vue par TOUS (sw.ts: toute navigation sans reseau, vitrine du restaurant
 // comprise): le texte principal parle au client, une ligne a part a l'equipe.
 export const metadata: Metadata = {

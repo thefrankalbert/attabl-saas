@@ -63,4 +63,21 @@ describe.each(boundaries)('ecran d erreur %s', (_name, Boundary, onlineTitle, of
     backOnline();
     expect(reload).toHaveBeenCalledTimes(1);
   });
+
+  it('hors ligne, une fenetre ouverte a cote : la saisie n est pas perdue', () => {
+    onLine(false);
+    show();
+    const dialog = document.body.appendChild(document.createElement('div'));
+    dialog.setAttribute('role', 'dialog');
+    backOnline();
+    expect(reload).not.toHaveBeenCalled();
+    dialog.remove();
+  });
+
+  it('navigator sans onLine (serveur Node) : traite comme en ligne', () => {
+    onLine(undefined as unknown as boolean);
+    show();
+    expect(screen.getByText(onlineTitle)).toBeInTheDocument();
+    expect(capture).toHaveBeenCalledTimes(1);
+  });
 });
