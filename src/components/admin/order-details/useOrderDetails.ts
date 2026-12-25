@@ -36,6 +36,7 @@ export function useOrderDetails({
   const [loading, setLoading] = useState(false);
   const [showPayment, setShowPayment] = useState(false);
   const t = useTranslations('orders');
+  const ta = useTranslations('admin');
   const seg = useSegmentTerms();
   const locale = useLocale();
   const timeZone = useTimeZone();
@@ -65,7 +66,7 @@ export function useOrderDetails({
       if (status === 'delivered' && closeWhenServed) onClose();
     } catch {
       // "Erreur" seul, juste apres un encaissement, laissait croire au paiement rate.
-      toast({ title: t('statusUpdateError'), variant: 'destructive' });
+      toast({ title: ta('statusUpdateError'), variant: 'destructive' });
     } finally {
       setLoading(false);
     }
