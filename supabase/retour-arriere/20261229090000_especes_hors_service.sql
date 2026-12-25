@@ -1,7 +1,7 @@
 -- Retour arriere de 20261229090000_especes_hors_service.sql.
 --
 -- Peut se jouer avant ou apres le retour du code : le code lit 0 quand les deux
--- champs manquent. Remet les deux fonctions a l'identique de 20261204190000 ;
+-- champs manquent. Remet les trois fonctions a l'identique de 20261204190000 ;
 -- aucune ligne changee. Les defauts D3 et D4 reviennent.
 BEGIN;
 SET LOCAL lock_timeout = '5s';
@@ -57,6 +57,19 @@ $$;
 -- Le DROP a efface les droits : les memes qu'avant.
 REVOKE ALL ON FUNCTION "public"."sessions_caisse"("p_tenant" "uuid", "p_limite" integer) FROM PUBLIC, "anon";
 GRANT ALL ON FUNCTION "public"."sessions_caisse"("p_tenant" "uuid", "p_limite" integer) TO "authenticated", "service_role";
+
+CREATE OR REPLACE FUNCTION "private"."especes_nettes"("p_tenant" "uuid", "p_depuis" timestamp with time zone, "p_jusqu" timestamp with time zone) RETURNS bigint
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  SELECT coalesce(sum(CASE WHEN p.status = 'refunded' THEN -p.amount
+                           WHEN p.status = 'completed' THEN p.amount ELSE 0 END), 0)::bigint
+    FROM public.payments p
+   WHERE p.tenant_id = p_tenant
+     AND p.method = 'cash'
+     AND p.created_at >= p_depuis
+     AND (p_jusqu IS NULL OR p.created_at < p_jusqu);
+$$;
 
 DROP FUNCTION "private"."especes_hors_service"("p_tenant" "uuid", "p_ouverte" timestamp with time zone);
 

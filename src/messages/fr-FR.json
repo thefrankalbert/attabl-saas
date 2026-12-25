@@ -7909,6 +7909,7 @@
     "variance": "Écart",
     "notCountedYet": "pas encore",
     "cashAfterCount": "{amount} en espèces sont arrivés après le comptage (ventes envoyées en retard). Ils ne sont pas dans l'attendu.",
+    "cashRefundedAfterCount": "{amount} en espèces ont été rendus après le comptage. Ils ne sont pas déduits de l'attendu.",
     "offShiftCashIn": "{amount} en espèces ont été encaissés trop tard pour la caisse comptée le {date}. Ils ne sont dans l'attendu d'aucune caisse.",
     "offShiftCashOut": "{amount} en espèces ont été rendus trop tard pour la caisse comptée le {date}. Ils ne sont déduits de l'attendu d'aucune caisse.",
     "recountLabel": "Demander un nouveau comptage",

@@ -67,7 +67,9 @@ S1="$(ouvrir)"
 mkfifo "$TMP/verrou"
 psql "$URL" -X -q -v ON_ERROR_STOP=1 <"$TMP/verrou" >/dev/null 2>&1 &
 exec 9>"$TMP/verrou"
-echo "begin; set application_name = 'caisse_verrou'; select 1 from public.orders where id = 'fc400000-0000-4000-8000-000000000001' for update;" >&9
+# Si le test s'arrete en route, la base lache ce verrou seule : sans ce delai, le
+# nettoyage attendrait sans fin.
+echo "set idle_in_transaction_session_timeout = '15s'; begin; set application_name = 'caisse_verrou'; select 1 from public.orders where id = 'fc400000-0000-4000-8000-000000000001' for update;" >&9
 attendre "select exists (select 1 from pg_stat_activity where application_name = 'caisse_verrou' and state = 'idle in transaction')"
 encaisser 1 >"$TMP/vente.log" 2>&1 &
 VENTE=$!

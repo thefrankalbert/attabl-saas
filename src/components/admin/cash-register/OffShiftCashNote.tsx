@@ -5,7 +5,7 @@ import { formatCurrencyMinor } from '@/lib/utils/money';
 import type { OffShiftCash } from '@/services/cash-session.service';
 import type { CurrencyCode } from '@/types/admin.types';
 
-/** Especes passees entre deux caisses, hors de tout attendu (gerant seulement). */
+/** Especes validees trop tard pour la caisse precedente, hors de tout attendu (gerant). */
 export default function OffShiftCashNote({
   offShiftCash,
   offShiftSince,

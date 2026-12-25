@@ -26,8 +26,8 @@ export interface CashierView {
 }
 
 /**
- * Especes encaissees (ou rendues, si negatif) entre la caisse precedente et
- * celle-ci : dans l'attendu d'aucune des deux. Reserve au gerant.
+ * Especes encaissees (ou rendues, si negatif) trop tard pour la caisse
+ * precedente : dans l'attendu d'aucune caisse. Reserve au gerant.
  */
 export interface OffShiftCash {
   offShiftCash: number;

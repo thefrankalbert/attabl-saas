@@ -114,6 +114,7 @@ jobs:
           grep -qE '^stock-concurrence: [0-9]+/[0-9]+ passed$' stock-concurrence.log
 
       - name: Vente et cloture de caisse au meme moment (hors pgTAP)
+        timeout-minutes: 3
         run: |
           set -euo pipefail
           CAISSE_CONCURRENCE_TEST_DB_URL="postgresql://postgres:postgres@127.0.0.1:5433/attabl_pgtap" \

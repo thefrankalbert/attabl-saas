@@ -5,7 +5,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(22);
+select plan(24);
 
 \ir ../lot2_jeu_commun.sql
 
@@ -59,9 +59,9 @@ select pg_temp.payer('a', 800, 'cash', 'completed', 40, 0);
 select is(pg_temp.hors(1), null::bigint, 'premiere caisse : rien a montrer malgre des especes anterieures');
 
 -- Conservation : attendus figes + hors service = registre, de S1 a S3.
-select is((select sum(s.expected_amount - s.opening_float) from public.cash_sessions s where s.status = 'closed')::bigint
+select is((select sum(s.expected_amount - s.opening_float) from public.cash_sessions s where s.tenant_id = 'c2000000-0000-4000-8000-00000000000a' and s.status = 'closed')::bigint
           + pg_temp.hors(2) + pg_temp.hors(3),
-          (select private.especes_nettes(s.tenant_id, s.opened_at, (select opened_at from public.cash_sessions where status = 'open'))
+          (select private.especes_nettes(s.tenant_id, s.opened_at, (select opened_at from public.cash_sessions where tenant_id = 'c2000000-0000-4000-8000-00000000000a' and status = 'open'))
              from public.cash_sessions s where s.id = 'c2000000-0000-4000-8000-000000000701'),
           'aucune espece perdue ni comptee deux fois');
 select is(private.especes_nettes('c2000000-0000-4000-8000-00000000000a', now() - interval '30 days', now() - interval '28 days'),
@@ -90,6 +90,16 @@ select throws_ok($$ select * from public.sessions_caisse('c2000000-0000-4000-800
 select ok(public.ma_caisse('c2000000-0000-4000-8000-00000000000a')::text not like '%hors_service%', 'caissier : ma_caisse n en dit rien');
 set local role anon;
 select throws_ok($$ select * from public.sessions_caisse('c2000000-0000-4000-8000-00000000000a') $$, '42501', null, 'anonyme : refus apres le DROP');
+
+-- Ouverture de S3 croisee avec la cloture de S2 : une vente dans l'intervalle est
+-- deja dans l'attendu de S2. Sans greatest(), on lirait -1 250 ("rendus").
+reset role;
+select pg_temp.payer('a', 1000, 'cash', 'completed', 29, 7);
+update public.cash_sessions set expected_amount = 6000 where id = 'c2000000-0000-4000-8000-000000000702';
+select is(pg_temp.hors(3), -250::bigint, 'temoin : la vente comptee dans S2 ne change rien');
+update public.cash_sessions set opened_at = now() - interval '29 days' + interval '7 hours'
+ where id = 'c2000000-0000-4000-8000-000000000703';
+select is(pg_temp.hors(3), 0::bigint, 'ouverture croisee : aucun faux remboursement');
 
 select * from finish();
 rollback;

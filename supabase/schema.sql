@@ -613,7 +613,7 @@ CREATE FUNCTION "private"."especes_hors_service"("p_tenant" "uuid", "p_ouverte" 
     LANGUAGE "sql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
-  SELECT private.especes_nettes(p_tenant, v.opened_at, p_ouverte)
+  SELECT private.especes_nettes(p_tenant, v.opened_at, greatest(p_ouverte, v.counted_at))
            - (v.expected_amount - v.opening_float),
          v.counted_at
     FROM public.cash_sessions v
@@ -639,7 +639,7 @@ CREATE FUNCTION "private"."especes_nettes"("p_tenant" "uuid", "p_depuis" timesta
    WHERE p.tenant_id = p_tenant
      AND p.method = 'cash'
      AND p.created_at >= p_depuis
-     AND (p_jusqu IS NULL OR p.created_at < p_jusqu);
+     AND p.created_at < coalesce(p_jusqu, 'infinity'::timestamptz);
 $$;
 
 
