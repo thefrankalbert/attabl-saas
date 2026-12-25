@@ -6599,6 +6599,7 @@
     "cartNotesPlaceholder": "E.g. no onions, well done, allergies...",
     "promoApplied": "Code applied successfully",
     "promoInvalid": "Invalid promo code",
+    "promoTooMany": "Too many tries. Try again in one minute.",
     "totalHint": "Taxes and service included",
     "ariaClearCart": "Clear cart",
     "ariaDecrease": "Decrease quantity",
