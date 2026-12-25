@@ -1070,6 +1070,16 @@ describe('OrderService', () => {
       ).rejects.toMatchObject({ code: 'CONFLICT' });
     });
 
+    it('cle deja servie avec un autre montant ou moyen: refus definitif (VALIDATION)', async () => {
+      const m = makeSupabase({
+        data: null,
+        error: { code: '22023', hint: 'cle_autre_geste', message: 'cle' },
+      });
+      await expect(
+        createOrderService(m.client).markPaid('o1', 't1', { method: 'cash' }),
+      ).rejects.toMatchObject({ code: 'VALIDATION' });
+    });
+
     it('transmet la cle du geste et l auteur (un rejeu retombe sur le versement d origine)', async () => {
       const m = makeSupabase();
       await createOrderService(m.client).markPaid('o1', 't1', {

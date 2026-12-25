@@ -37,6 +37,8 @@ export interface PaymentTender {
    * it. Change given back = cashTendered - amount (computed, never stored).
    */
   cashTendered: number | null;
+  /** Idempotency key of the gesture that booked this row; null for old rows. */
+  clientRequestId: string | null;
   createdBy: string | null;
   createdAt: string;
 }

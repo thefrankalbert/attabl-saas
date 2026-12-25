@@ -57,6 +57,8 @@ function orderResponse(
     // CODE, que la caisse traduit pour dire pourquoi la vente est partie en
     // cuisine sans etre payee. Jamais le message francais du serveur.
     ...(paymentErrorCode ? { paymentErrorCode } : {}),
+    // Vente deja payee avec un autre moyen : la caisse le dit au caissier.
+    ...(payment?.recordedMethod ? { recordedMethod: payment.recordedMethod } : {}),
   });
 }
 
