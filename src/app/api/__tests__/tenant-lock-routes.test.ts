@@ -304,6 +304,7 @@ describe('classement de toutes les routes API', () => {
     // Ne lit que les essais actifs non suspendus; n'ecrit que le creneau de relance.
     'cron/trial-idle-emails',
     // Verificateur de nuit du stock: lecture seule de tous les restaurants, n'ecrit rien.
+    'cron/stock-digest',
     'cron/stock-verification',
     // Suppression de compte depuis l'app iOS: un restaurant gele ou impaye doit
     // toujours pouvoir partir (meme regle que l'action web, sans garde de coupure).

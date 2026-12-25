@@ -2991,7 +2991,8 @@
           "reconcile-payments": "Payment reconciliation (nightly)",
           "trial-idle-emails": "Idle trial follow-up (every morning)",
           "mobile-money": "Orange Money subscriptions: reminders and freeze (hourly)",
-          "stock-verification": "Stock check: gaps, undeducted sales, cancellations (nightly)"
+          "stock-verification": "Stock check: gaps, undeducted sales, cancellations (nightly)",
+          "stock-digest": "Low stock: one summary e-mail per restaurant (every morning)"
         },
         "running": "Running normally",
         "silent": "Not running anymore: check it",

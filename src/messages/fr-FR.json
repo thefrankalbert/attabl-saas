@@ -2991,7 +2991,8 @@
           "reconcile-payments": "Rapprochement des paiements (chaque nuit)",
           "trial-idle-emails": "Relance des essais inactifs (chaque matin)",
           "mobile-money": "Abonnements Orange Money : rappels et gel (chaque heure)",
-          "stock-verification": "Contrôle du stock : écarts, ventes non déduites, annulations (chaque nuit)"
+          "stock-verification": "Contrôle du stock : écarts, ventes non déduites, annulations (chaque nuit)",
+          "stock-digest": "Stock bas : un e-mail résumé par restaurant (chaque matin)"
         },
         "running": "Tourne normalement",
         "silent": "Ne passe plus : à vérifier",

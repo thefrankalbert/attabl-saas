@@ -1,444 +1,299 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { checkAndNotifyLowStock } from '../notification.service';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { checkAndNotifyLowStock, sendDailyStockDigests } from '../notification.service';
 
-// Mock createAdminClient
 const mockFrom = vi.fn();
-const mockSupabase = {
-  from: mockFrom,
-};
-
-// `push.service` (desormais dans ce graphe d imports) declare `server-only`.
 vi.mock('server-only', () => ({}));
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ from: mockFrom }) }));
 
-vi.mock('@/lib/supabase/admin', () => ({
-  createAdminClient: () => mockSupabase,
-}));
-
-// Mock email service
 const mockSendStockAlertEmail = vi.fn();
 vi.mock('@/services/email.service', () => ({
   sendStockAlertEmail: (...args: unknown[]) => mockSendStockAlertEmail(...args),
 }));
+const mockPush = vi.fn();
+vi.mock('@/services/push.service', () => ({
+  createPushService: () => ({ envoyerAuxAppareilsDuTenant: mockPush }),
+}));
 
-function setupChain(data: unknown, error: unknown = null) {
-  return {
-    select: vi.fn().mockReturnThis(),
-    eq: vi.fn().mockReturnThis(),
-    or: vi.fn().mockReturnThis(),
-    in: vi.fn().mockReturnThis(),
-    not: vi.fn().mockReturnThis(),
-    gte: vi.fn().mockReturnThis(),
-    single: vi.fn().mockResolvedValue({ data, error }),
-    insert: vi.fn().mockResolvedValue({ data: null, error: null }),
-    then: undefined, // Resolve as final value
-  };
+type Row = Record<string, unknown>;
+type Db = Record<string, Row[]>;
+
+/** Petite base en memoire : les filtres s'appliquent vraiment, l'etat dure. */
+function useDb(db: Db, failing: string[] = []) {
+  let nextId = 0;
+  mockFrom.mockImplementation((table: string) => {
+    const filters: ((r: Row) => boolean)[] = [];
+    let max = Infinity;
+    let deleting = false;
+    const same = (a: unknown, b: unknown) =>
+      Array.isArray(a) ? `{${a.join(',')}}` === b : (a ?? null) === b;
+    const where = (f: (r: Row) => boolean) => (filters.push(f), query);
+    const run = () => {
+      if (failing.includes(table)) return { data: null, error: { message: 'boom' } };
+      const hit = (db[table] ??= []).filter((r) => filters.every((f) => f(r)));
+      if (deleting) db[table] = db[table].filter((r) => !hit.includes(r));
+      return { data: hit.slice(0, max), error: null };
+    };
+    const one = async () => {
+      const { data, error } = run();
+      return { data: data?.[0] ?? null, error };
+    };
+    const query = {
+      select: () => query,
+      delete: () => ((deleting = true), query),
+      insert: async (rows: Row | Row[]) => {
+        if (failing.includes(table)) return { error: { message: 'boom' } };
+        const added = [rows].flat().map((r) => ({
+          id: `n${nextId++}`,
+          sent_at: new Date().toISOString(),
+          ...r,
+        }));
+        (db[table] ??= []).push(...added);
+        return { error: null };
+      },
+      eq: (c: string, v: unknown) => where((r) => same(r[c], v)),
+      neq: (c: string, v: unknown) => where((r) => !same(r[c], v)),
+      is: (c: string, v: unknown) => where((r) => same(r[c], v)),
+      not: (c: string, _op: string, v: unknown) => where((r) => !same(r[c], v)),
+      in: (c: string, v: unknown[]) => where((r) => v.includes(r[c])),
+      gte: (c: string, v: string) => where((r) => String(r[c]) >= v),
+      order: (c: string) => {
+        db[table]?.sort((a, b) => String(b[c]).localeCompare(String(a[c])));
+        return query;
+      },
+      limit: (n: number) => ((max = n), query),
+      single: one,
+      maybeSingle: one,
+      then: (ok: (v: unknown) => unknown) => ok(run()),
+    };
+    return query;
+  });
 }
 
-// The ingredients query is terminal at .eq('is_active', true) - no .or() / column
-// comparison (that was the C1 bug: PostgREST cannot compare current_stock to the
-// min_stock_alert column). The builder is awaited directly, so it must be thenable.
-function ingredientsChain(data: unknown, error: unknown = null) {
-  const chain = {
-    select: vi.fn().mockReturnThis(),
-    eq: vi.fn().mockReturnThis(),
-    or: vi.fn().mockReturnThis(),
-    then: (resolve: (value: { data: unknown; error: unknown }) => void) => resolve({ data, error }),
-  };
-  return chain;
-}
-
-// B58: une seule lecture des destinataires, terminale sur `.not('email', ...)`.
-// Les filtres poses sont gardes pour verifier actif et non supprime.
-function adminUsersChain(emails: string[], error: unknown = null) {
-  const filters: unknown[][] = [];
-  const chain = {
-    filters,
-    select: vi.fn().mockReturnThis(),
-    eq: vi.fn((...a: unknown[]) => {
-      filters.push(['eq', ...a]);
-      return chain;
-    }),
-    is: vi.fn((...a: unknown[]) => {
-      filters.push(['is', ...a]);
-      return chain;
-    }),
-    not: vi.fn(async () => ({ data: emails.map((email) => ({ email })), error })),
-  };
-  return chain;
-}
-
-describe('checkAndNotifyLowStock', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it('returns early when no low stock ingredients', async () => {
-    const chain = ingredientsChain([]);
-    mockFrom.mockReturnValue(chain);
-
-    await checkAndNotifyLowStock('tenant-1');
-    expect(mockSendStockAlertEmail).not.toHaveBeenCalled();
-    // Regression guard for C1: must NOT use a column-vs-column .or() filter
-    expect(chain.or).not.toHaveBeenCalled();
-  });
-
-  it('ne regarde que le produit touche quand il est donne', async () => {
-    const chain = ingredientsChain([]);
-    mockFrom.mockReturnValue(chain);
-    await checkAndNotifyLowStock('tenant-1', 'ing-1');
-    expect(chain.eq).toHaveBeenCalledWith('tenant_id', 'tenant-1');
-    expect(chain.eq).toHaveBeenCalledWith('id', 'ing-1');
-  });
-
-  it('returns early on ingredient fetch error', async () => {
-    const chain = ingredientsChain(null, { message: 'DB error' });
-    mockFrom.mockReturnValue(chain);
-
-    await checkAndNotifyLowStock('tenant-1');
-    expect(mockSendStockAlertEmail).not.toHaveBeenCalled();
-  });
-
-  it('filters already-notified ingredients (1hr rate limit)', async () => {
-    const lowStockItems = [
-      { id: 'ing-1', name: 'Salt', unit: 'kg', current_stock: 0, min_stock_alert: 5 },
-      { id: 'ing-2', name: 'Pepper', unit: 'kg', current_stock: 2, min_stock_alert: 10 },
-    ];
-
-    let callIndex = 0;
-    mockFrom.mockImplementation((table: string) => {
-      if (table === 'ingredients') {
-        return ingredientsChain(lowStockItems);
-      }
-      if (table === 'stock_alert_notifications') {
-        if (callIndex === 0) {
-          callIndex++;
-          // Rate limit: ing-1 was already notified
-          const chain = setupChain(null);
-          chain.gte.mockResolvedValue({ data: [{ ingredient_id: 'ing-1' }], error: null });
-          return chain;
-        }
-        // Insert call
-        return { insert: vi.fn().mockResolvedValue({ data: null, error: null }) };
-      }
-      if (table === 'admin_users') return adminUsersChain(['admin@test.com']);
-      if (table === 'tenants') {
-        return {
-          select: vi.fn().mockReturnThis(),
-          eq: vi.fn().mockReturnThis(),
-          single: vi.fn().mockResolvedValue({
-            data: { name: 'Test Restaurant', slug: 'test-restaurant' },
-            error: null,
-          }),
-        };
-      }
-      return setupChain(null);
-    });
-
-    mockSendStockAlertEmail.mockResolvedValue(true);
-
-    await checkAndNotifyLowStock('tenant-1');
-
-    // Only Pepper should be in the email (Salt was rate-limited)
-    expect(mockSendStockAlertEmail).toHaveBeenCalledWith(
-      ['admin@test.com'],
-      expect.objectContaining({
-        items: expect.arrayContaining([expect.objectContaining({ name: 'Pepper' })]),
-      }),
-    );
-  });
-
-  it('cas 18 : vente avec stock insuffisant, le stock passe sous zero et l alerte part', async () => {
-    // destock_order deduit meme sous zero (C-048, prouve en base par
-    // destock-edge-cases.test.ts) ; c est ce controle qui previent le restaurant.
-    mockFrom.mockImplementation((table: string) => {
-      if (table === 'ingredients') {
-        return ingredientsChain([
-          { id: 'ing-neg', name: 'Farine', unit: 'g', current_stock: -0.9, min_stock_alert: 0 },
-          { id: 'ing-ok', name: 'Sel', unit: 'g', current_stock: 5, min_stock_alert: 2 },
-        ]);
-      }
-      if (table === 'stock_alert_notifications') {
-        const chain = setupChain(null);
-        chain.gte.mockResolvedValue({ data: [], error: null });
-        return chain;
-      }
-      if (table === 'admin_users') return adminUsersChain(['admin@test.com']);
-      if (table === 'tenants') {
-        return {
-          select: vi.fn().mockReturnThis(),
-          eq: vi.fn().mockReturnThis(),
-          single: vi.fn().mockResolvedValue({
-            data: { name: 'Test Restaurant', slug: 'test-restaurant' },
-            error: null,
-          }),
-        };
-      }
-      return setupChain(null);
-    });
-    mockSendStockAlertEmail.mockResolvedValue(true);
-
-    await checkAndNotifyLowStock('tenant-1');
-
-    expect(mockSendStockAlertEmail).toHaveBeenCalledTimes(1);
-    const items = (mockSendStockAlertEmail.mock.calls[0][1] as { items: { name: string }[] }).items;
-    expect(items.map((i) => i.name)).toEqual(['Farine']);
-  });
-
-  it('B58: n ecrit qu aux membres actifs et non supprimes, chaque adresse une fois', async () => {
-    const admins = adminUsersChain(['a@test.com', 'a@test.com', 'b@test.com']);
-    mockFrom.mockImplementation((table: string) => {
-      if (table === 'ingredients') {
-        return ingredientsChain([
-          { id: 'ing-1', name: 'Riz', unit: 'kg', current_stock: 0, min_stock_alert: 5 },
-        ]);
-      }
-      if (table === 'stock_alert_notifications') {
-        const chain = setupChain(null);
-        chain.gte.mockResolvedValue({ data: [], error: null });
-        return chain;
-      }
-      if (table === 'admin_users') return admins;
-      if (table === 'tenants') {
-        return {
-          select: vi.fn().mockReturnThis(),
-          eq: vi.fn().mockReturnThis(),
-          single: vi.fn().mockResolvedValue({ data: { name: 'R', slug: 'r' }, error: null }),
-        };
-      }
-      return setupChain(null);
-    });
-    mockSendStockAlertEmail.mockResolvedValue(true);
-
-    await checkAndNotifyLowStock('tenant-1');
-
-    expect(admins.filters).toEqual(
-      expect.arrayContaining([
-        ['eq', 'tenant_id', 'tenant-1'],
-        ['eq', 'is_active', true],
-        ['is', 'deleted_at', null],
-      ]),
-    );
-    expect(mockSendStockAlertEmail).toHaveBeenCalledWith(
-      ['a@test.com', 'b@test.com'],
-      expect.anything(),
-    );
-  });
-
-  it('returns early when no admin users exist', async () => {
-    const lowStockItems = [
-      { id: 'ing-1', name: 'Salt', unit: 'kg', current_stock: 0, min_stock_alert: 5 },
-    ];
-
-    mockFrom.mockImplementation((table: string) => {
-      if (table === 'ingredients') {
-        return ingredientsChain(lowStockItems);
-      }
-      if (table === 'stock_alert_notifications') {
-        const chain = setupChain(null);
-        chain.gte.mockResolvedValue({ data: [], error: null });
-        return chain;
-      }
-      if (table === 'admin_users') return adminUsersChain([]);
-      return setupChain(null);
-    });
-
-    await checkAndNotifyLowStock('tenant-1');
-    expect(mockSendStockAlertEmail).not.toHaveBeenCalled();
-  });
-
-  it('handles email send failure gracefully', async () => {
-    const lowStockItems = [
-      { id: 'ing-1', name: 'Salt', unit: 'kg', current_stock: 0, min_stock_alert: 5 },
-    ];
-
-    mockFrom.mockImplementation((table: string) => {
-      if (table === 'ingredients') {
-        return ingredientsChain(lowStockItems);
-      }
-      if (table === 'stock_alert_notifications') {
-        const chain = setupChain(null);
-        chain.gte.mockResolvedValue({ data: [], error: null });
-        return chain;
-      }
-      if (table === 'admin_users') return adminUsersChain(['admin@test.com']);
-      if (table === 'tenants') {
-        return {
-          select: vi.fn().mockReturnThis(),
-          eq: vi.fn().mockReturnThis(),
-          single: vi.fn().mockResolvedValue({
-            data: { name: 'Test', slug: 'test' },
-            error: null,
-          }),
-        };
-      }
-      return setupChain(null);
-    });
-
-    mockSendStockAlertEmail.mockResolvedValue(false);
-
-    // Should not throw, just return
-    await expect(checkAndNotifyLowStock('tenant-1')).resolves.toBeUndefined();
-  });
-
-  it('sends email with correct recipients and items', async () => {
-    const lowStockItems = [
-      { id: 'ing-1', name: 'Salt', unit: 'kg', current_stock: 0, min_stock_alert: 5 },
-    ];
-
-    const insertMock = vi.fn().mockResolvedValue({ data: null, error: null });
-
-    mockFrom.mockImplementation((table: string) => {
-      if (table === 'ingredients') {
-        return ingredientsChain(lowStockItems);
-      }
-      if (table === 'stock_alert_notifications') {
-        // First call: rate limit check; Second call: insert
-        const chain = setupChain(null);
-        chain.gte.mockResolvedValue({ data: [], error: null });
-        chain.insert = insertMock;
-        return chain;
-      }
-      if (table === 'admin_users') return adminUsersChain(['admin1@test.com', 'admin2@test.com']);
-      if (table === 'tenants') {
-        return {
-          select: vi.fn().mockReturnThis(),
-          eq: vi.fn().mockReturnThis(),
-          single: vi.fn().mockResolvedValue({
-            data: { name: 'Test Restaurant', slug: 'test-restaurant' },
-            error: null,
-          }),
-        };
-      }
-      return setupChain(null);
-    });
-
-    mockSendStockAlertEmail.mockResolvedValue(true);
-
-    await checkAndNotifyLowStock('tenant-1');
-
-    expect(mockSendStockAlertEmail).toHaveBeenCalledWith(
-      ['admin1@test.com', 'admin2@test.com'],
-      expect.objectContaining({
-        tenantName: 'Test Restaurant',
-        items: [
-          expect.objectContaining({
-            name: 'Salt',
-            is_out: true,
-          }),
-        ],
-      }),
-    );
-  });
-
-  it('records notifications after successful email send', async () => {
-    const lowStockItems = [
-      { id: 'ing-1', name: 'Salt', unit: 'kg', current_stock: 0, min_stock_alert: 5 },
-    ];
-
-    const insertMock = vi.fn().mockResolvedValue({ data: null, error: null });
-
-    mockFrom.mockImplementation((table: string) => {
-      if (table === 'ingredients') {
-        return ingredientsChain(lowStockItems);
-      }
-      if (table === 'stock_alert_notifications') {
-        const chain = setupChain(null);
-        chain.gte.mockResolvedValue({ data: [], error: null });
-        chain.insert = insertMock;
-        return chain;
-      }
-      if (table === 'admin_users') return adminUsersChain(['admin@test.com']);
-      if (table === 'tenants') {
-        return {
-          select: vi.fn().mockReturnThis(),
-          eq: vi.fn().mockReturnThis(),
-          single: vi.fn().mockResolvedValue({
-            data: { name: 'Test', slug: 'test' },
-            error: null,
-          }),
-        };
-      }
-      return setupChain(null);
-    });
-
-    mockSendStockAlertEmail.mockResolvedValue(true);
-
-    await checkAndNotifyLowStock('tenant-1');
-
-    expect(insertMock).toHaveBeenCalledWith([
-      expect.objectContaining({
-        tenant_id: 'tenant-1',
-        ingredient_id: 'ing-1',
-        alert_type: 'out_of_stock',
-        sent_to: ['admin@test.com'],
-      }),
-    ]);
-  });
+const member = (email: string, postes: string[], extra: Row = {}): Row => ({
+  tenant_id: 't1',
+  email,
+  postes,
+  permission_overrides: null,
+  is_active: true,
+  deleted_at: null,
+  ...extra,
+});
+const ingredient = (id: string, stock: number, min: number, tenant = 't1'): Row => ({
+  id,
+  tenant_id: tenant,
+  name: id,
+  unit: 'kg',
+  current_stock: stock,
+  min_stock_alert: min,
+  is_active: true,
+});
+const base = (): Db => ({
+  tenants: [{ id: 't1', name: 'Chez Awa', slug: 'awa', is_active: true }],
+  admin_users: [member('patron@awa.test', ['owner'])],
+  ingredients: [ingredient('riz', 2, 5)],
 });
 
-// B57 (revue ligne par ligne, lot B2b-2): si l'e-mail ne partait pas (envoi en
-// echec, ou aucun membre avec e-mail), la fonction s'arretait AVANT la
-// notification dans l'application et le push, et sans poser la limite d'une
-// heure: meme echec, meme silence, a chaque commande.
-describe('checkAndNotifyLowStock - alerte sans e-mail (B57)', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
+const HOUR = 3_600_000;
+const at = (iso: string) => vi.setSystemTime(new Date(iso));
+const digest = () => sendDailyStockDigests(new Date());
 
-  function harness(emails: Array<{ email: string }>) {
-    const notifInsert = vi.fn().mockResolvedValue({ data: null, error: null });
-    const rateInsert = vi.fn().mockResolvedValue({ data: null, error: null });
-    mockFrom.mockImplementation((table: string) => {
-      if (table === 'ingredients') {
-        return ingredientsChain([
-          { id: 'ing-1', name: 'Riz', unit: 'kg', current_stock: 0, min_stock_alert: 5 },
-        ]);
-      }
-      if (table === 'stock_alert_notifications') {
-        const chain = setupChain(null);
-        chain.gte.mockResolvedValue({ data: [], error: null });
-        chain.insert = rateInsert;
-        return chain;
-      }
-      if (table === 'notifications') {
-        return { insert: notifInsert };
-      }
-      if (table === 'admin_users') return adminUsersChain(emails.map((e) => e.email));
-      if (table === 'tenants') {
-        return {
-          select: vi.fn().mockReturnThis(),
-          eq: vi.fn().mockReturnThis(),
-          single: vi
-            .fn()
-            .mockResolvedValue({ data: { name: 'Resto', slug: 'resto' }, error: null }),
-        };
-      }
-      return setupChain(null);
-    });
-    return { notifInsert, rateInsert };
-  }
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.useFakeTimers({ toFake: ['Date'] });
+  at('2026-12-28T18:00:00Z');
+  mockSendStockAlertEmail.mockResolvedValue(true);
+});
+afterEach(() => vi.useRealTimers());
 
-  it('e-mail en echec: la notification dans l application part, la limite d une heure est posee', async () => {
-    const { notifInsert, rateInsert } = harness([{ email: 'patron@resto.test' }]);
-    mockSendStockAlertEmail.mockResolvedValue(false);
-
-    await checkAndNotifyLowStock('tenant-1');
-
-    expect(notifInsert).toHaveBeenCalledWith([
-      expect.objectContaining({ tenant_id: 'tenant-1', type: 'stock_alert' }),
-    ]);
-    expect(rateInsert).toHaveBeenCalledWith([
-      expect.objectContaining({ ingredient_id: 'ing-1', sent_to: [] }),
-    ]);
-  });
-
-  it('aucun membre avec e-mail: la notification dans l application part quand meme', async () => {
-    const { notifInsert } = harness([]);
-
-    await checkAndNotifyLowStock('tenant-1');
-
+describe('checkAndNotifyLowStock', () => {
+  it('previent au passage du seuil, sans e-mail, puis se tait douze heures', async () => {
+    const db = base();
+    useDb(db);
+    for (let h = 0; h <= 12; h++) {
+      await checkAndNotifyLowStock('t1');
+      vi.setSystemTime(Date.now() + HOUR);
+    }
+    expect(db.notifications).toHaveLength(1);
+    expect(db.notifications[0]).toMatchObject({ tenant_id: 't1', type: 'stock_alert' });
+    expect(mockPush).toHaveBeenCalledTimes(1);
     expect(mockSendStockAlertEmail).not.toHaveBeenCalled();
-    expect(notifInsert).toHaveBeenCalledTimes(1);
+  });
+
+  it('la rupture previent de nouveau, une fois', async () => {
+    const db = base();
+    useDb(db);
+    await checkAndNotifyLowStock('t1');
+    db.ingredients[0].current_stock = -0.9;
+    await checkAndNotifyLowStock('t1');
+    await checkAndNotifyLowStock('t1');
+    expect(db.notifications).toHaveLength(2);
+  });
+
+  it('un petit ajout qui reste sous le seuil ne previent pas', async () => {
+    const db = base();
+    db.ingredients[0].current_stock = 0;
+    useDb(db);
+    await checkAndNotifyLowStock('t1');
+    db.ingredients[0].current_stock = 1;
+    await checkAndNotifyLowStock('t1');
+    expect(db.notifications).toHaveLength(1);
+  });
+
+  it('remonte puis repasse sous le seuil : nouvelle alerte', async () => {
+    const db = base();
+    useDb(db);
+    await checkAndNotifyLowStock('t1');
+    db.ingredients[0].current_stock = 20;
+    await checkAndNotifyLowStock('t1', 'riz');
+    expect(db.stock_alert_notifications).toHaveLength(0);
+    db.ingredients[0].current_stock = 3;
+    await checkAndNotifyLowStock('t1');
+    expect(db.notifications).toHaveLength(2);
+  });
+
+  it('ne regarde que le produit touche, et que ce restaurant', async () => {
+    const db = base();
+    db.ingredients.push(ingredient('sel', 0, 1), ingredient('ble', 0, 1, 't2'));
+    useDb(db);
+    await checkAndNotifyLowStock('t1', 'sel');
+    expect(db.notifications.map((n) => n.title)).toEqual(['Alerte stock: sel']);
+    await checkAndNotifyLowStock('t1');
+    expect(db.notifications.map((n) => n.title)).toEqual([
+      'Alerte stock: sel',
+      'Alerte stock: riz',
+    ]);
+  });
+
+  it.each(['ingredients', 'stock_alert_notifications', 'tenants'])(
+    'lecture de %s en echec : rien ne part',
+    async (table) => {
+      const db = base();
+      useDb(db, [table]);
+      await checkAndNotifyLowStock('t1');
+      expect(db.notifications ?? []).toHaveLength(0);
+      expect(mockPush).not.toHaveBeenCalled();
+    },
+  );
+});
+
+describe('sendDailyStockDigests', () => {
+  const recipients = () => mockSendStockAlertEmail.mock.calls[0]?.[0];
+
+  it('stock bas douze heures : un seul e-mail, et aucun le lendemain sans nouveaute', async () => {
+    const db = base();
+    useDb(db);
+    for (let h = 0; h < 12; h++) {
+      await checkAndNotifyLowStock('t1');
+      vi.setSystemTime(Date.now() + HOUR);
+    }
+    expect(await digest()).toEqual({ sent: 1, failed: 0 });
+    // Tache relancee le meme jour, puis les deux matins suivants.
+    expect(await digest()).toEqual({ sent: 0, failed: 0 });
+    vi.setSystemTime(Date.now() + 24 * HOUR);
+    await digest();
+    vi.setSystemTime(Date.now() + 24 * HOUR);
+    await digest();
+    expect(mockSendStockAlertEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it('un autre produit passe sous le seuil : nouveau resume, avec tout ce qui est bas', async () => {
+    const db = base();
+    useDb(db);
+    await checkAndNotifyLowStock('t1');
+    await digest();
+    vi.setSystemTime(Date.now() + 23 * HOUR);
+    db.ingredients.push(ingredient('sel', 0, 1), ingredient('eau', 9, 1));
+    await checkAndNotifyLowStock('t1');
+    vi.setSystemTime(Date.now() + HOUR);
+    await digest();
+    expect(mockSendStockAlertEmail).toHaveBeenCalledTimes(2);
+    const { items } = mockSendStockAlertEmail.mock.calls[1][1] as { items: { name: string }[] };
+    expect(items.map((i) => i.name)).toEqual(['riz', 'sel']);
+  });
+
+  it('ecrit a qui gere le stock ; ni au serveur, ni au caissier, ni aux partis', async () => {
+    const db = base();
+    db.admin_users.push(
+      member('gerant@awa.test', ['manager']),
+      member('serveur@awa.test', ['server']),
+      member('caissier@awa.test', ['cashier']),
+      member('chef@awa.test', ['chef']),
+      member('cuisinier@awa.test', ['cook']),
+      member('aide@awa.test', ['server'], { permission_overrides: { 'inventory.edit': true } }),
+      member('retire@awa.test', ['manager'], { permission_overrides: { 'inventory.edit': false } }),
+      member('banni@awa.test', ['manager'], { is_active: false }),
+      member('parti@awa.test', ['manager'], { deleted_at: '2026-12-01' }),
+      member('ailleurs@b.test', ['owner'], { tenant_id: 't2' }),
+      member('patron@awa.test', ['manager']),
+    );
+    useDb(db);
+    await checkAndNotifyLowStock('t1');
+    await digest();
+    expect(recipients()).toEqual([
+      'patron@awa.test',
+      'gerant@awa.test',
+      'chef@awa.test',
+      'aide@awa.test',
+    ]);
+  });
+
+  it('le reglage du restaurant pour un poste compte', async () => {
+    const db = base();
+    db.admin_users.push(
+      member('commis@awa.test', ['cook']),
+      member('gerant@awa.test', ['manager']),
+    );
+    db.poste_permissions = [
+      { tenant_id: 't1', poste: 'cook', permissions: { 'inventory.edit': true } },
+      { tenant_id: 't1', poste: 'manager', permissions: { 'inventory.edit': false } },
+    ];
+    useDb(db);
+    await checkAndNotifyLowStock('t1');
+    await digest();
+    expect(recipients()).toEqual(['patron@awa.test', 'commis@awa.test']);
+  });
+
+  it('reglages illisibles : seul le proprietaire recoit', async () => {
+    const db = base();
+    db.admin_users.push(member('gerant@awa.test', ['manager']));
+    useDb(db, ['poste_permissions']);
+    await checkAndNotifyLowStock('t1');
+    await digest();
+    expect(recipients()).toEqual(['patron@awa.test']);
+  });
+
+  it('produit remonte avant le matin, ou restaurant ferme : aucun e-mail', async () => {
+    const db = base();
+    useDb(db);
+    await checkAndNotifyLowStock('t1');
+    db.ingredients[0].current_stock = 20;
+    await digest();
+    db.ingredients[0].current_stock = 1;
+    db.tenants[0].is_active = false;
+    await digest();
+    expect(mockSendStockAlertEmail).not.toHaveBeenCalled();
+  });
+
+  it('e-mail en echec : le resume part le lendemain', async () => {
+    const db = base();
+    useDb(db);
+    await checkAndNotifyLowStock('t1');
+    mockSendStockAlertEmail.mockResolvedValueOnce(false);
+    expect(await digest()).toEqual({ sent: 0, failed: 0 });
+    vi.setSystemTime(Date.now() + 24 * HOUR);
+    expect(await digest()).toEqual({ sent: 1, failed: 0 });
+  });
+
+  it('un restaurant en echec n arrete pas les autres', async () => {
+    const db = base();
+    db.tenants.push({ id: 't2', name: 'B', slug: 'b', is_active: true });
+    db.admin_users.push(member('b@b.test', ['owner'], { tenant_id: 't2' }));
+    db.ingredients.push(ingredient('ble', 0, 1, 't2'));
+    useDb(db);
+    await checkAndNotifyLowStock('t1');
+    await checkAndNotifyLowStock('t2');
+    mockSendStockAlertEmail.mockRejectedValueOnce(new Error('boom'));
+    expect(await digest()).toEqual({ sent: 1, failed: 1 });
   });
 });
 
