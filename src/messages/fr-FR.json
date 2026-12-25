@@ -6604,6 +6604,7 @@
     "cartNotesPlaceholder": "Ex : sans oignon, bien cuit, allergies...",
     "promoApplied": "Code appliqué avec succès",
     "promoInvalid": "Code promo invalide",
+    "promoTooMany": "Trop d'essais. Réessayez dans une minute.",
     "totalHint": "Taxes et service inclus",
     "ariaClearCart": "Vider le panier",
     "ariaDecrease": "Diminuer la quantité",
