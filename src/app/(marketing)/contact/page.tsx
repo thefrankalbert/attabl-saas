@@ -2,12 +2,8 @@ import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Mail01Icon, WhatsappIcon } from '@hugeicons/core-free-icons';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion';
+import { Accordion, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { FaqAnswer } from '@/components/marketing/page/FaqAnswer';
 import {
   BURKINA_PHONE_DIGITS,
   BURKINA_PHONE_DISPLAY,
@@ -128,9 +124,9 @@ export default function ContactPage() {
                 <AccordionTrigger className="min-h-11 py-5 text-left text-[18px] font-medium text-encre hover:no-underline dark:text-white">
                   {t(`faq.${k}.q`)}
                 </AccordionTrigger>
-                <AccordionContent className={cn('pb-5 text-[16px] leading-[1.6]', MUTED)}>
+                <FaqAnswer className={cn('pb-5 text-[16px] leading-[1.6]', MUTED)}>
                   {t(`faq.${k}.a`)}
-                </AccordionContent>
+                </FaqAnswer>
               </AccordionItem>
             ))}
           </Accordion>

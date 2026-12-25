@@ -23,7 +23,7 @@ vi.mock('next-intl/server', () => ({
 }));
 
 import sitemap from '@/app/sitemap';
-import { isIndexableSite } from '@/lib/seo';
+import { isIndexableSite, postalAddressLd } from '@/lib/seo';
 import { storefrontMenuMetadata } from '@/lib/storefront-page-metadata';
 
 describe('etablissements indexables', () => {
@@ -54,5 +54,26 @@ describe('etablissements indexables', () => {
     const metadata = await storefrontMenuMetadata('restaurant-fictif', '');
 
     expect(metadata.robots).toEqual({ index: false, follow: false });
+  });
+});
+
+describe('descriptions et adresse', () => {
+  it('decrit la carte autrement que l accueil', async () => {
+    const home = await storefrontMenuMetadata('radisson-blu-n-djamena', '');
+    const menu = await storefrontMenuMetadata('radisson-blu-n-djamena', '/menu');
+
+    expect(menu.description).not.toBe(home.description);
+  });
+
+  it.each([
+    ['Tchad', 'TD'],
+    ['Burkina Faso', 'BF'],
+    ["C\u00f4te d'Ivoire", 'CI'],
+    ['td', 'TD'],
+    ['Congo', undefined],
+    ['Atlantide', undefined],
+    ['', undefined],
+  ])('declare le pays "%s" en code ISO ou pas du tout', (country, code) => {
+    expect(postalAddressLd({ country }).addressCountry).toBe(code);
   });
 });
