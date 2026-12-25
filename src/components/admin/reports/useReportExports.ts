@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useTimeZone, useTranslations } from 'next-intl';
-import { format } from 'date-fns';
+import { fileDay } from '@/lib/file-day';
 import { useToast } from '@/components/ui/use-toast';
 import { logger } from '@/lib/logger';
 import { fromMinorUnits } from '@/lib/utils/money';
@@ -198,7 +198,7 @@ export function useReportExports({
 
       drawPdfFooter(doc, RIGHT, tPdf('footer'));
 
-      doc.save(`rapport_${format(new Date(), 'yyyyMMdd')}.pdf`);
+      doc.save(`rapport_${fileDay(timeZone)}.pdf`);
       toast({ title: t('pdfDownloaded') });
     } catch (err: unknown) {
       logger.error('Failed to export PDF report', err);
@@ -251,7 +251,7 @@ export function useReportExports({
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `rapport_${format(new Date(), 'yyyyMMdd')}.csv`;
+      link.download = `rapport_${fileDay(timeZone)}.csv`;
       link.click();
       URL.revokeObjectURL(url);
       toast({ title: t('csvDownloaded') });

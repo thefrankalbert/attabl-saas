@@ -1,4 +1,4 @@
-import { format } from 'date-fns';
+import { fileDay } from '@/lib/file-day';
 import { buildTablePdf } from '@/lib/pdf/table-pdf';
 import { formatCurrency } from '@/lib/utils/currency';
 
@@ -104,5 +104,5 @@ export async function buildBillingPdf(
         : [r[0], r[1] || '-', r[2], money(r[3]), r[4] === 'oui' ? labels.yes : labels.no],
     ),
   });
-  return { doc, filename: `${data.basename}-${format(new Date(), 'yyyyMMdd')}.pdf` };
+  return { doc, filename: `${data.basename}-${fileDay(timeZone)}.pdf` };
 }
