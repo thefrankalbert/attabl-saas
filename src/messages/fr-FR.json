@@ -4697,7 +4697,7 @@
     },
     "logoutBlocked": "Déconnexion impossible",
     "logoutBlockedDesc": "{count, plural, one {# commande n'est pas encore envoyée.} other {# commandes ne sont pas encore envoyées.}} Rétablissez la connexion et attendez que le compteur retombe à zéro.",
-    "logoutLostDesc": "{count, plural, one {# commande n'a pas pu être envoyée et est perdue.} other {# commandes n'ont pas pu être envoyées et sont perdues.}} Notez-les avant de continuer, puis cliquez de nouveau sur Déconnexion.",
+    "logoutLostDesc": "{count, plural, one {# commande n'a pas pu être envoyée. Elle reste} other {# commandes n'ont pas pu être envoyées. Elles restent}} dans les opérations non envoyées de cet appareil. Ressaisissez-les avant de partir, puis cliquez de nouveau sur Déconnexion.",
     "logoutForceExplain": "Les commandes encore en attente ne sont pas perdues : elles restent sur cette tablette et repartiront quand vous vous reconnecterez ici. Personne d'autre ne peut les envoyer à votre place.",
     "logoutStay": "Rester connecté",
     "logoutForce": "Se déconnecter quand même",

@@ -7,15 +7,15 @@
  * sens que face a une VRAIE implementation IndexedDB - un faux store en Map
  * validerait la logique metier mais pas l'atomicite, qui est tout l'enjeu.
  */
-import { describe, it, expect, beforeEach } from 'vitest';
-import { IDBFactory } from 'fake-indexeddb';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
 import {
   createIdbOutboxStore,
   persistOutboxIdentity,
   readOutboxIdentity,
   getOrderOutbox,
 } from '../outbox-idb';
-import { CLAIM_TTL_MS, type OutboxEntry } from '../outbox';
+import { CLAIM_TTL_MS, createOutbox, MAX_AGE_MS, type OutboxEntry } from '../outbox';
 
 function entry(id: string, createdAt = 0): OutboxEntry {
   return {
@@ -123,14 +123,16 @@ describe('reservation de rejeu (OFF-09)', () => {
 describe('journal des entrees rejetees', () => {
   it('journalise, relit et vide', async () => {
     const store = createIdbOutboxStore();
-    await store.putRejected!({ ...entry('perdue'), lastError: 'expired' });
+    await store.put(entry('perdue'));
+    expect(await store.reject!({ ...entry('perdue'), lastError: 'expired' })).toBe(true);
 
     const listed = await store.listRejected!();
     expect(listed.map((e) => e.id)).toEqual(['perdue']);
     expect(listed[0]?.lastError).toBe('expired');
 
     // Ajoutee par le service worker apres l'affichage : elle survit a l'effacement.
-    await store.putRejected!(entry('plus-tard'));
+    await store.put(entry('plus-tard'));
+    await store.reject!(entry('plus-tard'));
     await store.clearRejected!(['perdue']);
     expect((await store.listRejected!()).map((e) => e.id)).toEqual(['plus-tard']);
   });
@@ -140,11 +142,43 @@ describe('journal des entrees rejetees', () => {
     // melangeaient, le drain la renverrait.
     const store = createIdbOutboxStore();
     await store.put(entry('en-file'));
-    await store.putRejected!(entry('perdue'));
+    await store.put(entry('perdue'));
+    await store.reject!(entry('perdue'));
 
     expect((await store.getAll()).map((e) => e.id)).toEqual(['en-file']);
     expect((await store.listRejected!()).map((e) => e.id)).toEqual(['perdue']);
   });
+
+  it('entree deja traitee par l autre contexte : rien au journal', async () => {
+    const store = createIdbOutboxStore();
+    expect(await store.reject!(entry('deja-partie'))).toBe(false);
+    expect(await store.listRejected!()).toEqual([]);
+  });
+
+  it.each(['put', 'delete'] as const)(
+    'application fermee pendant le passage (%s) : la vente reste en file, puis passe au drain suivant',
+    async (step) => {
+      const store = createIdbOutboxStore();
+      const ob = createOutbox(store);
+      await store.put(entry('payee'));
+      const spy = vi.spyOn(IDBObjectStore.prototype, step).mockImplementation(function (
+        this: IDBObjectStore,
+      ) {
+        this.transaction.abort();
+        throw new Error('ferme');
+      });
+      const jamais = async () => ({ kind: 'success' as const });
+      const coupe = await ob.drain(jamais, { now: MAX_AGE_MS + 1 });
+      spy.mockRestore();
+      expect(coupe.permanentlyFailed).toEqual([]);
+      expect((await store.getAll()).map((e) => e.id)).toEqual(['payee']);
+      expect(await store.listRejected!()).toEqual([]);
+
+      await ob.drain(jamais, { now: MAX_AGE_MS + CLAIM_TTL_MS + 1 });
+      expect(await store.getAll()).toEqual([]);
+      expect((await store.listRejected!()).map((e) => e.id)).toEqual(['payee']);
+    },
+  );
 });
 
 // --- OFF-07: identite lisible depuis le service worker ---------------------
