@@ -13,16 +13,22 @@ const page = async () =>
   new DOMParser().parseFromString(renderToStaticMarkup(await OfflinePage()), 'text/html');
 
 /** Execute le script de la page avec un reseau et un rechargement simules. */
-async function run(fetchImpl: () => Promise<unknown>) {
+async function run(fetchImpl: () => Promise<unknown>, now = () => 1_000_000) {
   const code = (await page()).querySelector('script')!.textContent!;
   const listeners: Record<string, () => void> = {};
   const reload = vi.fn();
   let tick = () => {};
+  const store: Record<string, string> = {};
   runInNewContext(code, {
     addEventListener: (name: string, fn: () => void) => (listeners[name] = fn),
     setInterval: (fn: () => void) => (tick = fn),
     fetch: fetchImpl,
     location: { reload },
+    Date: { now },
+    sessionStorage: {
+      getItem: (key: string) => store[key] ?? null,
+      setItem: (key: string, value: string) => (store[key] = value),
+    },
   });
   return { listeners, reload, tick: () => tick() };
 }
@@ -55,5 +61,27 @@ describe('page hors ligne', () => {
     up = true;
     tick();
     await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+  });
+
+  it('le serveur repond mais la page echoue encore : 2 minutes entre deux rechargements', async () => {
+    let now = 1_000_000;
+    const { listeners, reload, tick } = await run(
+      () => Promise.resolve({}),
+      () => now,
+    );
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+    tick();
+    await settle();
+    now += 119_000;
+    tick();
+    await settle();
+    expect(reload).toHaveBeenCalledTimes(1);
+    // Le retour annonce par le navigateur, lui, n'attend pas.
+    listeners.online();
+    expect(reload).toHaveBeenCalledTimes(2);
+    now += 1_000;
+    tick();
+    await settle();
+    expect(reload).toHaveBeenCalledTimes(3);
   });
 });

@@ -16,7 +16,7 @@ export function useOfflineError(error: Error): boolean {
 
   useEffect(() => {
     if (!offline) return;
-    logger.warn('Error screen shown while offline', { message: error.message });
+    logger.warn('Error screen shown while offline', { cause: error.message });
     // Une fenetre ouverte a cote de l'ecran d'erreur (Reglages de l'admin) peut
     // porter une saisie : "Reessayer" reste alors un geste.
     const reload = () => {
