@@ -7,6 +7,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { PrinterIcon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { Card } from '@/components/ui/card';
 import { useToast } from '@/components/ui/use-toast';
 import { logger } from '@/lib/logger';
 import { buildTablePdf, type ExportFormat } from '@/lib/pdf/table-pdf';
@@ -172,12 +173,35 @@ export function StockReportClient({
         </div>
       </div>
 
+      {/* Telephone: la feuille A4 reduite est illisible, on montre les lignes en
+          cartes. La feuille reste celle qui s'imprime. */}
+      <div className="space-y-3 md:hidden print:hidden">
+        {[...table.rows, ...(table.totals ? [table.totals] : [])].map((row, ri) => (
+          <Card key={ri} className="p-4">
+            <p className="font-medium text-app-text break-words">{row[0]}</p>
+            <dl className="mt-2 space-y-1 text-sm">
+              {table.columns.slice(1).map((c, ci) =>
+                row[ci + 1] ? (
+                  <div key={c.key} className="flex justify-between gap-3">
+                    <dt className="text-app-text-secondary">{c.label}</dt>
+                    <dd className="text-right tabular-nums text-app-text">{row[ci + 1]}</dd>
+                  </div>
+                ) : null,
+              )}
+            </dl>
+          </Card>
+        ))}
+        {table.rows.length === 0 && (
+          <p className="text-center text-sm text-app-text-muted">{subtitle}</p>
+        )}
+      </div>
+
       {/* Sheet preview */}
       <div
         tabIndex={0}
         role="region"
         aria-label={t('stockReportTitle')}
-        className="overflow-x-auto rounded-xl border border-app-border bg-app-elevated p-4 print:overflow-visible print:border-0 print:bg-transparent print:p-0"
+        className="hidden overflow-x-auto rounded-xl border border-app-border bg-app-elevated p-4 md:block print:block print:overflow-visible print:border-0 print:bg-transparent print:p-0"
       >
         <InventoryReportSheet
           tenant={tenant}

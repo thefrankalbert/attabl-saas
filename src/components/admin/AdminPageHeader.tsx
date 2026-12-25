@@ -16,8 +16,9 @@ interface AdminPageHeaderProps {
  * toolbar never overflows or overlaps.
  *
  * Contract for the host page: wrap this in a `shrink-0 space-y-4` block at the
- * top of a `flex flex-1 min-h-0 flex-col` root, then put the scrollable content
- * in a sibling `flex-1 min-h-0 overflow-y-auto ... mt-4`.
+ * top of a `flex flex-1 flex-col` root, then let the content grow in a sibling
+ * `mt-4` block. No inner scroll area: `main#main-content` is the only scroller
+ * (an inner one cut the content above the bottom of the screen).
  */
 export default function AdminPageHeader({ title, actions }: AdminPageHeaderProps) {
   return (

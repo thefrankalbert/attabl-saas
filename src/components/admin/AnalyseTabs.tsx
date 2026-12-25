@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -44,6 +45,13 @@ export default function AnalyseTabs() {
     '',
   );
 
+  // La rangee defile: l'onglet de la page ouverte doit etre visible a l'arrivee.
+  // tabs.length: les droits arrivent apres le premier rendu.
+  const activeRef = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    activeRef.current?.scrollIntoView({ inline: 'center', block: 'nearest' });
+  }, [pathname, tabs.length]);
+
   return (
     // ScrollArea shadcn (barre visible): a 1024 px barre depliee, le dernier onglet
     // etait coupe net sans indice de defilement.
@@ -63,6 +71,8 @@ export default function AnalyseTabs() {
             <Link
               key={path}
               href={href}
+              ref={active ? activeRef : undefined}
+              aria-current={active ? 'page' : undefined}
               className={cn(
                 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors',
                 active

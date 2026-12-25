@@ -2,7 +2,12 @@
 
 import { useTranslations } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { CancelCircleIcon, PencilEdit01Icon, Tick02Icon } from '@hugeicons/core-free-icons';
+import {
+  CancelCircleIcon,
+  Delete02Icon,
+  PencilEdit01Icon,
+  Tick02Icon,
+} from '@hugeicons/core-free-icons';
 import { StatusBadge } from '@/components/admin/shared/StatusBadge';
 import { Button } from '@/components/ui/button';
 import type { Supplier } from '@/types/supplier.types';
@@ -13,6 +18,9 @@ interface SupplierCardProps {
   onToggleActive: (supplier: Supplier) => void;
   /** `inventory.edit`: sans lui, la carte est en lecture seule (pas de modifier/desactiver). */
   canEdit: boolean;
+  confirmingDelete: boolean;
+  setDeleteConfirm: (supplierId: string | null) => void;
+  onDelete: (supplierId: string) => void;
 }
 
 // Mobile card view for a single supplier (ResponsiveDataTable mobileConfig.renderCard).
@@ -21,8 +29,12 @@ export default function SupplierCard({
   openEdit,
   onToggleActive,
   canEdit,
+  confirmingDelete,
+  setDeleteConfirm,
+  onDelete,
 }: SupplierCardProps) {
   const t = useTranslations('suppliers');
+  const tc = useTranslations('common');
 
   return (
     <div className="bg-app-card border border-app-border rounded-xl p-4 space-y-3">
@@ -51,7 +63,7 @@ export default function SupplierCard({
 
       {/* Row 3: Actions */}
       {canEdit && (
-        <div className="flex justify-end gap-1 pt-1">
+        <div className="flex flex-wrap justify-end gap-1 pt-1">
           <Button
             variant="ghost"
             size="sm"
@@ -69,6 +81,37 @@ export default function SupplierCard({
           >
             {supplier.is_active ? t('disable') : t('enable')}
           </Button>
+          {confirmingDelete ? (
+            <>
+              <Button
+                variant="destructive"
+                size="sm"
+                onClick={() => onDelete(supplier.id)}
+                className="text-xs min-h-[44px]"
+              >
+                {t('confirmAction')}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setDeleteConfirm(null)}
+                className="text-xs min-h-[44px]"
+              >
+                {t('cancelAction')}
+              </Button>
+            </>
+          ) : (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setDeleteConfirm(supplier.id)}
+              aria-label={tc('delete')}
+              title={tc('delete')}
+              className="min-h-[44px] min-w-[44px] text-status-error hover:text-status-error"
+            >
+              <HugeiconsIcon icon={Delete02Icon} size={14} strokeWidth={1.5} />
+            </Button>
+          )}
         </div>
       )}
     </div>

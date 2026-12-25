@@ -13,6 +13,7 @@ import {
   LinkSquare02Icon,
   PencilEdit02Icon,
   PlusSignIcon,
+  Search01Icon,
   Store01Icon,
 } from '@hugeicons/core-free-icons';
 import {
@@ -49,6 +50,7 @@ interface MenusTableProps {
   tenantSlug: string;
   menus: Menu[];
   searchQuery: string;
+  onClearSearch: () => void;
   loading: boolean;
   selectedIds: Set<string>;
   onToggleSelect: (menuId: string) => void;
@@ -257,6 +259,7 @@ export default function MenusTable({
   tenantSlug,
   menus,
   searchQuery,
+  onClearSearch,
   loading,
   selectedIds,
   onToggleSelect,
@@ -268,6 +271,7 @@ export default function MenusTable({
   onCreateFirst,
 }: MenusTableProps) {
   const t = useTranslations('menus');
+  const tc = useTranslations('common');
   const canEdit = usePermissions().can('menu.edit');
   const dndId = useId();
 
@@ -360,6 +364,19 @@ export default function MenusTable({
             onPageChange={setListPage}
           />
         </>
+      )}
+
+      {/* Recherche sans resultat */}
+      {menus.length > 0 && allFilteredMenus.length === 0 && !loading && (
+        <AdminEmptyState
+          icon={Search01Icon}
+          title={tc('noResults')}
+          action={
+            <Button variant="outline" size="sm" onClick={onClearSearch}>
+              {tc('clear')}
+            </Button>
+          }
+        />
       )}
 
       {/* Empty state */}
