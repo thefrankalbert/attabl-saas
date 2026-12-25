@@ -1065,6 +1065,29 @@ $$;
 ALTER FUNCTION "private"."mes_tables_servies"() OWNER TO "postgres";
 
 --
+-- Name: montant_ligne(integer, bigint, "jsonb", "text"); Type: FUNCTION; Schema: private; Owner: postgres
+--
+
+CREATE FUNCTION "private"."montant_ligne"("p_quantite" integer, "p_prix" bigint, "p_options" "jsonb", "p_devise" "text") RETURNS bigint
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+  -- Meme formule que create_order_with_items : quantite x (prix + options).
+  -- Prix de la ligne en unites mineures, prix des options en unites majeures.
+  -- Une option sans prix numerique vaut 0 : un rapport ne tombe jamais.
+  SELECT p_quantite * (p_prix + CASE
+    WHEN p_options IS NULL OR jsonb_typeof(p_options) <> 'array' OR p_options = '[]'::jsonb THEN 0
+    ELSE (SELECT round(coalesce(sum(CASE WHEN jsonb_typeof(m -> 'price') = 'number'
+                                         THEN (m ->> 'price')::numeric ELSE 0 END), 0)
+                       * CASE WHEN p_devise IN ('EUR', 'USD') THEN 100 ELSE 1 END)::bigint
+            FROM jsonb_array_elements(p_options) m)
+  END);
+$$;
+
+
+ALTER FUNCTION "private"."montant_ligne"("p_quantite" integer, "p_prix" bigint, "p_options" "jsonb", "p_devise" "text") OWNER TO "postgres";
+
+--
 -- Name: montants_visibles("uuid"); Type: FUNCTION; Schema: private; Owner: postgres
 --
 
@@ -4934,9 +4957,10 @@ BEGIN
   RETURN QUERY
   SELECT
     c.name::TEXT AS category,
-    SUM(oi.quantity * oi.price_at_order)::NUMERIC AS revenue
+    SUM(private.montant_ligne(oi.quantity, oi.price_at_order, oi.modifiers, COALESCE(o.display_currency, tn.currency)))::NUMERIC AS revenue
   FROM order_items oi
   JOIN orders o ON o.id = oi.order_id
+  JOIN tenants tn ON tn.id = o.tenant_id
   JOIN menu_items mi ON mi.id = oi.menu_item_id
   JOIN categories c ON c.id = mi.category_id
   WHERE o.tenant_id = p_tenant_id
@@ -5024,12 +5048,15 @@ BEGIN
   SELECT t.timezone, t.service_day_start_hour INTO v_tz, v_heure
     FROM public.tenants t WHERE t.id = p_tenant_id;
   RETURN QUERY
-  SELECT private.jour_de_service(v_tz, v_heure, p.created_at) AS day,
-    COALESCE(SUM(CASE WHEN p.status = 'refunded' THEN -p.amount ELSE p.amount END), 0)::NUMERIC AS revenue,
-    COUNT(DISTINCT p.order_id) FILTER (WHERE p.status = 'completed')::BIGINT AS order_count
-  FROM payments p
-  WHERE p.tenant_id = p_tenant_id AND p.created_at >= p_start_date AND p.created_at <= p_end_date
-  GROUP BY 1 ORDER BY 1 ASC;
+  SELECT n.jour, COALESCE(SUM(n.net), 0)::NUMERIC, COUNT(*) FILTER (WHERE n.net > 0)::BIGINT
+  FROM (
+    SELECT private.jour_de_service(v_tz, v_heure, p.created_at) AS jour,
+      SUM(CASE WHEN p.status = 'refunded' THEN -p.amount ELSE p.amount END) AS net
+    FROM payments p
+    WHERE p.tenant_id = p_tenant_id AND p.created_at >= p_start_date AND p.created_at <= p_end_date
+    GROUP BY 1, p.order_id
+  ) n
+  GROUP BY n.jour ORDER BY n.jour ASC;
 END;
 $$;
 
@@ -5061,11 +5088,13 @@ BEGIN
            oi.menu_item_id AS plat,
            oi.item_name,
            oi.quantity,
-           (oi.quantity * oi.price_at_order)::numeric AS brut,
+           m.montant::numeric AS brut,
            COALESCE(o.discount_amount, 0)::numeric AS remise,
-           SUM(oi.quantity * oi.price_at_order) OVER (PARTITION BY oi.order_id)::numeric AS total_lignes
+           SUM(m.montant) OVER (PARTITION BY oi.order_id)::numeric AS total_lignes
       FROM order_items oi
       JOIN orders o ON o.id = oi.order_id
+      JOIN tenants tn ON tn.id = o.tenant_id
+     CROSS JOIN LATERAL (SELECT private.montant_ligne(oi.quantity, oi.price_at_order, oi.modifiers, COALESCE(o.display_currency, tn.currency)) AS montant) m
      WHERE o.tenant_id = p_tenant_id
        AND o.created_at >= p_start_date
        AND o.created_at <= p_end_date
@@ -5337,11 +5366,16 @@ DECLARE
 BEGIN
   PERFORM public.assert_tenant_member(p_tenant_id);
 
-  SELECT COALESCE(SUM(CASE WHEN p.status = 'refunded' THEN -p.amount ELSE p.amount END), 0),
-         COUNT(DISTINCT p.order_id) FILTER (WHERE p.status = 'completed')
+  -- Une commande compte si son net sur la periode est positif : une note
+  -- entierement remboursee, ou reglee a 0, n'est pas un ticket (constat D10).
+  SELECT COALESCE(SUM(n.net), 0), COUNT(*) FILTER (WHERE n.net > 0)
     INTO v_revenue, v_orders
-  FROM payments p
-  WHERE p.tenant_id = p_tenant_id AND p.created_at >= p_start_date AND p.created_at <= p_end_date;
+  FROM (
+    SELECT SUM(CASE WHEN p.status = 'refunded' THEN -p.amount ELSE p.amount END) AS net
+    FROM payments p
+    WHERE p.tenant_id = p_tenant_id AND p.created_at >= p_start_date AND p.created_at <= p_end_date
+    GROUP BY p.order_id
+  ) n;
 
   -- Pourboires ENCAISSES sur la periode: commandes reglees (ou reglees puis
   -- remboursees en partie, statut 'partial') dont l'encaissement tombe dans la
@@ -5623,18 +5657,22 @@ CREATE FUNCTION "public"."get_server_performance_brut"("p_tenant_id" "uuid", "p_
 BEGIN
   PERFORM public.assert_tenant_member(p_tenant_id);
   RETURN QUERY
-  WITH encaisse AS (
+  WITH par_commande AS (
     SELECT
       o.server_id AS sid,
-      COUNT(DISTINCT o.id) FILTER (WHERE p.status = 'completed')::BIGINT AS nb,
-      SUM(CASE WHEN p.status = 'refunded' THEN -p.amount ELSE p.amount END)::NUMERIC AS ca
+      SUM(CASE WHEN p.status = 'refunded' THEN -p.amount ELSE p.amount END) AS net
     FROM payments p
     JOIN orders o ON o.id = p.order_id AND o.tenant_id = p.tenant_id
     WHERE p.tenant_id = p_tenant_id
       AND p.created_at >= p_start_date
       AND p.created_at <= p_end_date
       AND o.server_id IS NOT NULL
-    GROUP BY o.server_id
+    GROUP BY o.server_id, o.id
+  ),
+  encaisse AS (
+    SELECT c.sid, COUNT(*) FILTER (WHERE c.net > 0)::BIGINT AS nb, SUM(c.net)::NUMERIC AS ca
+    FROM par_commande c
+    GROUP BY c.sid
   ),
   pourboires AS (
     -- Meme regle que get_order_summary.total_tips.
@@ -5957,8 +5995,9 @@ BEGIN
   RETURN QUERY
   SELECT oi.menu_item_id AS item_id, MAX(oi.item_name)::TEXT AS item_name,
     SUM(oi.quantity)::BIGINT AS quantity_sold,
-    SUM(oi.quantity * oi.price_at_order)::NUMERIC AS revenue
+    SUM(private.montant_ligne(oi.quantity, oi.price_at_order, oi.modifiers, COALESCE(o.display_currency, tn.currency)))::NUMERIC AS revenue
   FROM order_items oi JOIN orders o ON o.id = oi.order_id
+    JOIN tenants tn ON tn.id = o.tenant_id
   WHERE o.tenant_id = p_tenant_id AND o.created_at >= p_start_date AND o.created_at <= p_end_date
     AND o.status != 'cancelled' AND o.payment_status IN ('paid', 'partial')
   GROUP BY oi.menu_item_id ORDER BY quantity_sold DESC LIMIT p_limit;
@@ -5995,12 +6034,18 @@ BEGIN
        AND p.created_at >= p_start_date
        AND p.created_at <= p_end_date
   ),
-  par_espace AS (
+  par_commande AS (
     SELECT r.espace,
-           SUM(CASE WHEN r.status = 'refunded' THEN -r.amount ELSE r.amount END)::bigint AS ca,
-           (COUNT(DISTINCT r.order_id) FILTER (WHERE r.status = 'completed'))::bigint AS nb
+           SUM(CASE WHEN r.status = 'refunded' THEN -r.amount ELSE r.amount END) AS net
       FROM registre r
-     GROUP BY r.espace
+     GROUP BY r.espace, r.order_id
+  ),
+  par_espace AS (
+    SELECT c.espace,
+           SUM(c.net)::bigint AS ca,
+           (COUNT(*) FILTER (WHERE c.net > 0))::bigint AS nb
+      FROM par_commande c
+     GROUP BY c.espace
   ),
   lignes AS (
     SELECT v.id AS l_id, v.name::text AS l_nom, COALESCE(a.ca, 0)::bigint AS l_ca, COALESCE(a.nb, 0)::bigint AS l_nb
@@ -6050,9 +6095,10 @@ BEGIN
            oi.menu_item_id AS plat,
            MAX(oi.item_name)::text AS nom,
            SUM(oi.quantity)::bigint AS qte,
-           SUM(oi.quantity * oi.price_at_order)::bigint AS ca
+           SUM(private.montant_ligne(oi.quantity, oi.price_at_order, oi.modifiers, COALESCE(o.display_currency, tn.currency)))::bigint AS ca
       FROM order_items oi
       JOIN orders o ON o.id = oi.order_id
+      JOIN tenants tn ON tn.id = o.tenant_id
       -- Commandes anterieures a la migration (venue_id vide): zone de leur table.
       LEFT JOIN tables t ON o.venue_id IS NULL AND t.id = o.table_id AND t.tenant_id = o.tenant_id
       LEFT JOIN zones z ON z.id = t.zone_id AND z.tenant_id = o.tenant_id
@@ -19018,6 +19064,14 @@ GRANT ALL ON FUNCTION "private"."mes_lignes_membre"() TO "service_role";
 REVOKE ALL ON FUNCTION "private"."mes_tables_servies"() FROM PUBLIC;
 GRANT ALL ON FUNCTION "private"."mes_tables_servies"() TO "authenticated";
 GRANT ALL ON FUNCTION "private"."mes_tables_servies"() TO "service_role";
+
+
+--
+-- Name: FUNCTION "montant_ligne"("p_quantite" integer, "p_prix" bigint, "p_options" "jsonb", "p_devise" "text"); Type: ACL; Schema: private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "private"."montant_ligne"("p_quantite" integer, "p_prix" bigint, "p_options" "jsonb", "p_devise" "text") FROM PUBLIC;
+GRANT ALL ON FUNCTION "private"."montant_ligne"("p_quantite" integer, "p_prix" bigint, "p_options" "jsonb", "p_devise" "text") TO "service_role";
 
 
 --
