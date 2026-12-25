@@ -88,6 +88,8 @@ describe('account deletion actions', () => {
       confirmation: 'SUPPRIMER',
       channel: 'web',
     });
+    // La revocation Apple n'existe que sur le canal iOS.
+    expect(deleteStaffAccount.mock.calls[0][0]).not.toHaveProperty('avantEffacement');
   });
 
   it('failure: returns an error code, no sign-out, no redirect', async () => {
