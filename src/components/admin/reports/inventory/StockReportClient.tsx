@@ -78,6 +78,14 @@ export function StockReportClient({
     [stock, model, currency, labels, locale],
   );
 
+  // Cartes telephone: la ligne de total n'a pas de nom, son libelle devient le titre.
+  const cards = [
+    ...table.rows,
+    ...(table.totals
+      ? [table.totals.map((v, i) => (i === 0 ? labels.total : v === labels.total ? '' : v))]
+      : []),
+  ];
+
   const subtitle = t('stockGeneratedOn', { date: generatedAt, count: stock.length });
 
   function downloadCsv() {
@@ -177,8 +185,8 @@ export function StockReportClient({
 
       {/* Telephone: la feuille A4 reduite est illisible, on montre les lignes en
           cartes. La feuille reste celle qui s'imprime. */}
-      <div className="space-y-3 md:hidden print:hidden">
-        {[...table.rows, ...(table.totals ? [table.totals] : [])].map((row, ri) => (
+      <div data-testid="report-cards" className="space-y-3 md:hidden print:hidden">
+        {cards.map((row, ri) => (
           <Card key={ri} className="p-4">
             <p className="font-medium text-app-text break-words">{row[0]}</p>
             <dl className="mt-2 space-y-1 text-sm">
