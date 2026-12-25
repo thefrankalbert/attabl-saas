@@ -15,8 +15,11 @@ def zap_pre_shutdown(zap):
             premiere_ligne = m["responseHeader"].split("\r\n", 1)[0].split(" ")
             code = premiere_ligne[1] if len(premiere_ligne) > 1 else "0"
             codes[code] += 1
-            if code == "404":
-                introuvables.append(m["requestHeader"].split(" ", 2)[1])
+            adresse = m["requestHeader"].split(" ", 2)[1:2]
+            # ZAP decoupe mal les images de Next.js ("/%2F...&w=640"): ces
+            # adresses n'existent pas sur le site et cacheraient les autres.
+            if code == "404" and adresse and "/%2F" not in adresse[0]:
+                introuvables.append(adresse[0])
         if len(messages) < 500:
             break
         debut += 500

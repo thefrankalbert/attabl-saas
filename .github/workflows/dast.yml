@@ -83,7 +83,7 @@ jobs:
             grep -q 'BANC PRET' "$RUNNER_TEMP/banc.log" && break
             sleep 5
           done
-          grep -q 'BANC PRET' "$RUNNER_TEMP/banc.log" || { tail -20 "$RUNNER_TEMP/banc.log"; tail -40 /tmp/journeys-dev.log; exit 1; }
+          grep -q 'BANC PRET' "$RUNNER_TEMP/banc.log" || { tail -n 40 "$RUNNER_TEMP/banc.log" /tmp/journeys-dev.log | bash scripts/expurger-journal.sh; exit 1; }
           curl -fsS -o /dev/null --max-time 30 "$TARGET"
 
       # ZAP tourne sous un autre utilisateur: le fichier doit exister et s'ouvrir.
@@ -153,9 +153,9 @@ jobs:
       # La copie en http ne dit rien des en-tetes que seule la production envoie.
       - name: Site joignable, en-tetes de securite presents
         run: |
-          curl -fsS -D entetes.txt -o /dev/null --max-time 30 --retry 3 https://attabl.com
+          curl -fsS -D entetes.txt -o /dev/null --max-time 30 --retry 3 --retry-all-errors https://attabl.com
           manquants=0
-          for motif in '^strict-transport-security: *max-age=[0-9]{8}' "^content-security-policy:.*frame-ancestors '(none|self)'" '^x-frame-options: *(deny|sameorigin)'; do
+          for motif in '^strict-transport-security: *max-age=[1-9][0-9]{7}' "^content-security-policy:.*frame-ancestors '(none|self)'[[:space:]]*(;|$)" '^x-frame-options: *(deny|sameorigin)'; do
             grep -qiE "$motif" entetes.txt || { echo "en-tete absent ou faible: $motif"; manquants=1; }
           done
           exit "$manquants"
