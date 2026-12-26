@@ -39,6 +39,8 @@ describe('page hors ligne', () => {
   it('script autorise par la CSP, lien "Reessayer" natif, aucun rechargement periodique', async () => {
     const html = await page();
     expect(html.querySelector('script')?.getAttribute('nonce')).toBe('n1');
+    // Le message "page incomplete" du layout racine ne doit pas couvrir cette page.
+    expect(html.querySelector('script')?.textContent).toContain('attablPageHorsLigne = true;');
     expect(html.querySelector('meta[http-equiv="refresh"]')).toBeNull();
     const retry = [...html.querySelectorAll('a')].find((a) => a.textContent?.includes('essayer'));
     expect(retry?.getAttribute('href')).toBe('');

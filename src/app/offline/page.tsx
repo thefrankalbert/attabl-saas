@@ -25,8 +25,10 @@ export const metadata: Metadata = {
  * rechargement periodique : un lecteur d'ecran reprendrait la page a chaque fois.
  * Si le serveur repond mais que la page demandee echoue encore, on revient ici :
  * la sonde attend alors 2 minutes avant de recharger de nouveau.
+ * `attablPageHorsLigne` : pas de second message par-dessus (voir boot-guard.ts).
  */
 const RELOAD_WHEN_BACK = `
+attablPageHorsLigne = true;
 addEventListener('online', function () { location.reload(); });
 setInterval(function () {
   fetch('/api/version', { cache: 'no-store' }).then(function () {
