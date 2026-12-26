@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useSyncExternalStore } from 'react';
+// Remplace le localStorage du navigateur dans ce fichier : il ne leve jamais.
+import { browserStorage as localStorage } from '@/lib/browser-storage';
 import {
   SCANNED_TABLE_TTL_MS,
   TABLE_TOKEN_PATTERN,
@@ -47,7 +49,7 @@ export function saveScannedTable(tenantSlug: string, tableNumber: string, token?
     localStorage.setItem(tableKey(tenantSlug), JSON.stringify(stored));
     writeTableCookie(tenantSlug, tableNumber);
   } catch {
-    // localStorage unavailable (private mode) - nothing to persist
+    // Cookie refuse : la table reste retenue pour la commande.
   }
   listeners.forEach((listener) => listener());
 }
@@ -61,7 +63,7 @@ export function clearScannedTable(tenantSlug: string) {
     localStorage.removeItem(tableKey(tenantSlug));
     writeTableCookie(tenantSlug, null);
   } catch {
-    // localStorage unavailable - nothing to forget
+    // Cookie refuse : il n'y a rien a effacer.
   }
   listeners.forEach((listener) => listener());
 }
@@ -69,19 +71,14 @@ export function clearScannedTable(tenantSlug: string) {
 /**
  * The persisted table for a tenant, read synchronously (e.g. at order time).
  * Returns null when the tenant is unknown, nothing is stored, the table is
- * older than SCANNED_TABLE_TTL_MS, or localStorage is unavailable.
+ * older than SCANNED_TABLE_TTL_MS.
  */
 export function readScannedTable(
   tenantSlug: string | null,
   now: number = Date.now(),
 ): string | null {
   if (!tenantSlug) return null;
-  let raw: string | null;
-  try {
-    raw = localStorage.getItem(tableKey(tenantSlug));
-  } catch {
-    return null;
-  }
+  const raw = localStorage.getItem(tableKey(tenantSlug));
   if (!raw) return null;
   let parsed: unknown;
   try {

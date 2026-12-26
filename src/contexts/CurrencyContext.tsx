@@ -9,6 +9,8 @@ import {
   useRef,
   type ReactNode,
 } from 'react';
+// Remplace le localStorage du navigateur dans ce fichier : il ne leve jamais.
+import { browserStorage as localStorage } from '@/lib/browser-storage';
 
 // --- Types ----------------------------------------------
 
