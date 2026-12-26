@@ -37,8 +37,7 @@ vi.mock('@/services/order.service', () => ({ createOrderService: vi.fn() }));
 vi.mock('@/services/inventory.service', () => ({ createInventoryService: vi.fn() }));
 vi.mock('@/services/payment.service', () => ({ createPaymentService: vi.fn() }));
 vi.mock('@/services/order-annotation.service', () => ({ createOrderAnnotationService: vi.fn() }));
-const { auditLog } = vi.hoisted(() => ({ auditLog: vi.fn() }));
-vi.mock('@/services/audit.service', () => ({ createAuditService: () => ({ log: auditLog }) }));
+vi.mock('@/services/audit.service', () => ({ createAuditService: vi.fn() }));
 
 const { mockDelete, ledger } = vi.hoisted(() => ({
   mockDelete: vi.fn(),
@@ -196,13 +195,12 @@ describe('actionDeleteOrders: supprimer exige Annuler en entier (lot 3, F.5)', (
   });
 
   // Troisieme contre-audit: si la relecture apres une suppression incomplete
-  // echoue, rien d'incertain n'est journalise et l'action ne repond pas succes.
-  it('suppression incomplete et relecture en echec: erreur, aucun journal', async () => {
+  // echoue, l'action ne repond pas succes et invite a recharger la page.
+  it('suppression incomplete et relecture en echec: erreur, pas de succes', async () => {
     ledger.deletedCount = 0;
     ledger.rereadFails = true;
     const res = await actionDeleteOrders([ORDER_ID]);
     expect(res.success).toBeUndefined();
     expect(res.error).toMatch(/Rechargez la page/);
-    expect(auditLog).not.toHaveBeenCalled();
   });
 });

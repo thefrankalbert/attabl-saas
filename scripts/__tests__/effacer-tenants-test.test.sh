@@ -35,6 +35,11 @@ U="$EFFACER_BANC_URL"
 echo "# banc sur le port $PORT ($IMG)"
 docker run -d --name "$NOM" -p "127.0.0.1:$PORT:5432" -e POSTGRES_PASSWORD="$MDP" "$IMG" >/dev/null || { echo "effacer-tenants-test: ERROR docker run"; exit 1; }
 for _ in $(seq 90); do docker exec "$NOM" pg_isready -U postgres -h localhost >/dev/null 2>&1 && psql "$U" -X -At -c "select 1" >/dev/null 2>&1 && break; sleep 2; done
+# L'image seule n'a pas auth.jwt() (posee par le service d'authentification) : le
+# journal des commandes supprimees la lit. Meme role que dans supabase/tests/bootstrap.sql.
+psql "$U" -X -q -v ON_ERROR_STOP=1 -c "create or replace function auth.jwt() returns jsonb language sql stable as \$f\$
+  select coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb, '{}'::jsonb) \$f\$; grant execute on function auth.jwt() to public" \
+  || { echo "effacer-tenants-test: ERROR auth.jwt"; exit 1; }
 psql "$U" -X -q -f supabase/schema.sql >/dev/null 2>"$t/schema.err"
 SNAP="$(sed -n 's/^-- SCHEMA_SNAPSHOT_MIGRATION=\([0-9]*\).*/\1/p' supabase/schema.sql | head -1)"
 for f in supabase/migrations/*.sql; do
