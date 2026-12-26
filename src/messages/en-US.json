@@ -1,4 +1,10 @@
 {
+  "pageBoot": {
+    "title": "The page did not finish loading.",
+    "description": "Part of the page is missing. Try again in a moment.",
+    "retry": "Try again",
+    "close": "Close"
+  },
   "common": {
     "imageNotReadable": "This file is not a readable image. Choose a PNG, JPG or WebP.",
     "pickDate": "Pick a date",

@@ -1,4 +1,10 @@
 {
+  "pageBoot": {
+    "title": "La page n'a pas fini de se charger.",
+    "description": "Une partie de la page manque. Réessayez dans un instant.",
+    "retry": "Réessayer",
+    "close": "Fermer"
+  },
   "common": {
     "imageNotReadable": "Ce fichier n'est pas une image lisible. Choisissez un PNG, un JPG ou un WebP.",
     "pickDate": "Choisir une date",
