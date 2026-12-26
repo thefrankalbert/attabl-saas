@@ -7,8 +7,8 @@ import {
   saveScannedTable,
   clearScannedTable,
   useScannedTable,
-  SCANNED_TABLE_TTL_MS,
 } from '../useScannedTable';
+import { SCANNED_TABLE_TTL_MS } from '@/lib/qr/table-param';
 
 // The cart reads `attabl_<slug>_table` when the order is placed: this key is
 // what attaches an order to its table.
