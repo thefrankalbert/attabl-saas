@@ -1,9 +1,15 @@
 import type { Order, Tenant } from '@/types/admin.types';
 import type { PaymentSummary } from '@/services/payment.types';
 import { remainingDue } from '@/services/payment.calc';
-import { formatAmount, getCurrencySymbol } from '@/lib/utils/currency';
+import { getCurrencySymbol } from '@/lib/utils/currency';
 import { formatAmountMinor } from '@/lib/utils/money';
-import { renderDocumentShell, renderBrandHeader, escapeHtml } from './document-shell';
+import { lineUnitMinor } from '@/lib/utils/order-line-display';
+import {
+  renderDocumentShell,
+  renderBrandHeader,
+  escapeHtml,
+  paidOptionLabel,
+} from './document-shell';
 
 const SERVICE_LABELS: Record<string, string> = {
   dine_in: 'Sur place',
@@ -90,7 +96,7 @@ export function generateReceiptHTML(
   // --- Items (item.price is price_at_order, integer MINOR units) ---
   const itemsHTML = items
     .map((item) => {
-      const lineTotal = item.price * item.quantity;
+      const lineTotal = lineUnitMinor(item, currency) * item.quantity;
       let row = `<div class="r-item">
         <span class="r-item__qty doc-num">${item.quantity}x</span>
         <span class="r-item__name">${escapeHtml(item.name)}</span>
@@ -101,7 +107,7 @@ export function generateReceiptHTML(
         row += `<div class="r-item__detail">Note : ${escapeHtml(item.customer_notes)}</div>`;
       if (item.modifiers && Array.isArray(item.modifiers)) {
         for (const m of item.modifiers) {
-          row += `<div class="r-item__detail r-item__detail--mod">+ ${escapeHtml(m.name)} (${formatAmount(m.price, currency)})</div>`;
+          row += `<div class="r-item__detail r-item__detail--mod">${paidOptionLabel(m, currency)}</div>`;
         }
       }
       return row;

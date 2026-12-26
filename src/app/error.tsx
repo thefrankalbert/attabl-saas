@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { RefreshIcon } from '@hugeicons/core-free-icons';
 import { logger } from '@/lib/logger';
+import { useOfflineError } from '@/hooks/useOfflineError';
 import { Button } from '@/components/ui/button';
 import {
   ErrorLayout,
@@ -24,20 +25,23 @@ export default function Error({
 }) {
   const t = useTranslations('common');
 
+  const offline = useOfflineError(error);
+
   useEffect(() => {
+    if (offline) return;
     // Stale chunk after a deploy: reload once to fetch the fresh bundle instead
     // of leaving the user stuck on this error page.
     if (attemptChunkReload(error)) return;
     Sentry.captureException(error);
     logger.error('Application error', error);
-  }, [error]);
+  }, [error, offline]);
 
   return (
     <ErrorLayout
       variant="public"
-      eyebrow={t('errorPages.eyebrow500')}
-      title={t('errorPages.publicErrorTitle')}
-      description={t('errorPages.publicErrorBody')}
+      eyebrow={offline ? t('errorPages.offlineEyebrow') : t('errorPages.eyebrow500')}
+      title={offline ? t('errorPages.offlineTitle') : t('errorPages.publicErrorTitle')}
+      description={offline ? t('errorPages.offlineBody') : t('errorPages.publicErrorBody')}
       actions={
         <>
           <Button onClick={reset} className={PUBLIC_CTA_PRIMARY}>

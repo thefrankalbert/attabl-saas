@@ -460,6 +460,9 @@ export const CartProvider = ({ children }: CartProviderProps) => {
           }),
         });
 
+        // 429 is "too many tries", not a verdict on the code.
+        if (response.status === 429) return { success: false, errorKey: 'promoTooMany' };
+
         const data = await response.json();
 
         if (!response.ok || !data.valid) {

@@ -7,18 +7,24 @@ import { cashierWindowFilter } from '../cashier-window';
 import { useOrders } from '@/hooks/queries/useOrders';
 
 const orCalls: string[] = [];
+const selectCalls: string[] = [];
+let lignes: unknown[] = [];
 
 vi.mock('@/lib/supabase/client', () => ({
   createClient: () => ({
     from: () => {
       const c: Record<string, unknown> = {};
-      for (const m of ['select', 'eq', 'order', 'range']) c[m] = vi.fn(() => c);
+      c.select = vi.fn((colonnes: string) => {
+        selectCalls.push(colonnes);
+        return c;
+      });
+      for (const m of ['eq', 'order', 'range']) c[m] = vi.fn(() => c);
       c.or = vi.fn((filter: string) => {
         orCalls.push(filter);
         return c;
       });
       c.then = (ok: (v: { data: unknown[]; error: null }) => unknown) =>
-        ok({ data: [], error: null });
+        ok({ data: lignes, error: null });
       return c;
     },
   }),
@@ -30,6 +36,8 @@ function wrapper({ children }: { children: ReactNode }) {
 
 beforeEach(() => {
   orCalls.length = 0;
+  selectCalls.length = 0;
+  lignes = [];
 });
 
 describe('cashierWindowFilter', () => {
@@ -77,5 +85,16 @@ describe('useOrders - cashierSince', () => {
     const { result } = renderHook(() => useOrders('t1', undefined, 0, 50, 'nope'), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(orCalls).toEqual([]);
+  });
+});
+
+describe('useOrders - options payantes', () => {
+  it('la liste demande et rend les options de chaque ligne', async () => {
+    const modifiers = [{ name: 'Alloco', price: 500 }];
+    lignes = [{ id: 'o1', order_items: [{ id: 'l1', price_at_order: 2000, modifiers }] }];
+    const { result } = renderHook(() => useOrders('t1'), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(selectCalls[0]).toMatch(/order_items\([^)]*\bmodifiers\b/);
+    expect(result.current.data?.[0]?.items?.[0]?.modifiers).toEqual(modifiers);
   });
 });

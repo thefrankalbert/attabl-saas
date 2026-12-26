@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { getStorefrontMessages } from '@/i18n/storefront-messages';
 import { NextIntlClientProvider } from 'next-intl';
 import ClientMenuDetailPage from '@/components/tenant/ClientMenuDetailPage';
+import { SaveScannedTable } from '@/components/tenant/SaveScannedTable';
 import { getCachedMenuData, getTableOccupied, toPublicTenant } from '@/lib/cache';
 import { keepKnownTable, resolveTableParam, scannedTableCookieName } from '@/lib/qr/table-param';
 import { getStorefrontTenant } from '@/lib/billing/storefront-tenant';
@@ -100,6 +101,11 @@ export default async function MenuDetailPage({
 
   return (
     <NextIntlClientProvider messages={messages}>
+      <SaveScannedTable
+        tenantSlug={tenantSlug}
+        scannedTable={scannedTable}
+        knownTable={initialTable}
+      />
       <ClientMenuDetailPage
         tenant={toPublicTenant(tenant)}
         venues={venues}

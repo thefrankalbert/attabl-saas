@@ -23,6 +23,8 @@ import { ThemeProvider } from '@/components/ThemeProvider';
 import { AppToaster } from '@/components/shared/AppToaster';
 import ScrollRestoration from '@/components/shared/ScrollRestoration';
 import { AgentationOverlay } from '@/components/shared/AgentationOverlay';
+import { IncompletePageNotice } from '@/components/shared/IncompletePageNotice';
+import { BOOT_GUARD_SCRIPT } from '@/lib/utils/boot-guard';
 import { RegisterSW } from '@/components/shared/RegisterSW';
 import { Audience } from '@/components/shared/Audience';
 import { KeyboardViewportSync } from '@/components/shared/KeyboardViewportSync';
@@ -82,6 +84,17 @@ export default async function RootLayout({
 
   return (
     <html lang={locale} translate="no" suppressHydrationWarning>
+      <head>
+        {/* React ecrit les feuilles de style avant : un script classique les attendrait
+            et manquerait les premiers echecs. `module` + `async` ne les attend pas. */}
+        <script
+          type="module"
+          async
+          nonce={nonce}
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: BOOT_GUARD_SCRIPT }}
+        />
+      </head>
       <body
         className={cn(
           geistSans.variable,
@@ -103,6 +116,7 @@ export default async function RootLayout({
         )}
         suppressHydrationWarning
       >
+        <IncompletePageNotice />
         {/* Only what the root's own client components read: each area's layout
             provides its messages (see src/i18n/client-messages.ts). */}
         <NextIntlClientProvider messages={pickMessages(messages, ROOT_CLIENT_NAMESPACES)}>

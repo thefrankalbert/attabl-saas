@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { normalizeCountry } from '@/lib/timezones';
+import { countryIsoCode, normalizeCountry } from '@/lib/timezones';
 
 /**
  * Creation d'un client par la console super admin (le gerant choisit son mot
@@ -48,6 +48,39 @@ export function findClientCountry(raw: string): (typeof CLIENT_COUNTRIES)[number
   if (raw.trim().toUpperCase() === 'CONGO') return undefined;
   const code = normalizeCountry(raw);
   return CLIENT_COUNTRIES.find((c) => normalizeCountry(c.name) === code);
+}
+
+/**
+ * Pays proposes dans les Reglages : ceux de l'inscription, puis les autres dont
+ * l'application connait le fuseau (`COUNTRY_TZ`). Un nom hors de cette liste
+ * donnait des heures fausses et tous les moyens de paiement.
+ */
+export const SETTINGS_COUNTRIES: readonly string[] = [
+  ...CLIENT_COUNTRIES.map((c) => c.name),
+  'Belgique',
+  'Burundi',
+  'Canada',
+  'Centrafrique',
+  'Congo-Kinshasa',
+  'États-Unis',
+  'France',
+  'Ghana',
+  'Guinée',
+  'Guinée équatoriale',
+  'Kenya',
+  'Luxembourg',
+  'Mauritanie',
+  'Nigeria',
+  'Ouganda',
+  'Rwanda',
+  'Suisse',
+  'Tanzanie',
+];
+
+/** Le nom de la liste qui correspond a un pays enregistre, ou rien s'il n'est pas reconnu. */
+export function findSettingsCountry(raw: string | null | undefined): string | undefined {
+  const code = countryIsoCode(raw);
+  return code && SETTINGS_COUNTRIES.find((name) => normalizeCountry(name) === code);
 }
 
 const noTags = (v: string) => !/[<>]/.test(v);

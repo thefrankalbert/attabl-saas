@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { Invoice01Icon } from '@hugeicons/core-free-icons';
 import { SectionCard } from '@/components/admin/shared/SectionCard';
+import { lineUnitMinor } from '@/lib/utils/order-line-display';
 import type { Order } from '@/types/admin.types';
 import type { useOrderDetails } from './useOrderDetails';
 
@@ -12,6 +13,7 @@ interface OrderItemsListProps {
   hasBreakdown: ReturnType<typeof useOrderDetails>['hasBreakdown'];
   displayTotal: number;
   tipAmount: number;
+  currency: string;
   fmt: (amount: number) => string;
   fmtMajor: (amount: number) => string;
 }
@@ -22,6 +24,7 @@ export function OrderItemsList({
   hasBreakdown,
   displayTotal,
   tipAmount,
+  currency,
   fmt,
   fmtMajor,
 }: OrderItemsListProps) {
@@ -64,14 +67,18 @@ export function OrderItemsList({
                   <div className="mt-0.5">
                     {item.modifiers.map((m, mi) => (
                       <p key={mi} className="text-[10px] text-status-info">
-                        + {m.name} ({fmtMajor(m.price)})
+                        {m.price > 0
+                          ? t('optionIncluded', { name: m.name, amount: fmtMajor(m.price) })
+                          : `+ ${m.name}`}
                       </p>
                     ))}
                   </div>
                 )}
               </div>
             </div>
-            <p className="font-medium text-sm text-app-text">{fmt(item.price * item.quantity)}</p>
+            <p className="font-medium text-sm text-app-text">
+              {fmt(lineUnitMinor(item, currency) * item.quantity)}
+            </p>
           </div>
         ))}
       </div>

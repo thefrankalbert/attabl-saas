@@ -10,7 +10,7 @@
  * Fallback: `Africa/Abidjan` (UTC+0, matches Greenwich, no DST).
  */
 
-const COUNTRY_TZ: Record<string, string> = {
+export const COUNTRY_TZ: Readonly<Record<string, string>> = {
   // Central Africa (WAT, UTC+1)
   CM: 'Africa/Douala', // Cameroun
   TD: 'Africa/Ndjamena', // Tchad
@@ -96,6 +96,17 @@ const NAME_TO_CODE: Record<string, string> = {
   BELGIUM: 'BE',
   SUISSE: 'CH',
   SWITZERLAND: 'CH',
+  LUXEMBOURG: 'LU',
+  RWANDA: 'RW',
+  BURUNDI: 'BI',
+  KENYA: 'KE',
+  OUGANDA: 'UG',
+  UGANDA: 'UG',
+  TANZANIE: 'TZ',
+  TANZANIA: 'TZ',
+  CANADA: 'CA',
+  'ETATS UNIS': 'US',
+  'UNITED STATES': 'US',
 };
 
 /** Accents, apostrophes typographiques, tirets et espaces multiples ignores. */

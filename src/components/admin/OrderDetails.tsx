@@ -69,6 +69,7 @@ export default function OrderDetails({
             hasBreakdown={hasBreakdown}
             displayTotal={displayTotal}
             tipAmount={tipAmount}
+            currency={currency}
             fmt={fmt}
             fmtMajor={fmtMajor}
           />
@@ -84,7 +85,7 @@ export default function OrderDetails({
           canSetStatus={canSetStatus}
           currency={currency}
           onUpdate={onUpdate}
-          onStatusUpdate={handleStatusUpdate}
+          onStatusUpdate={(status) => void handleStatusUpdate(status)}
           onShowPayment={() => setShowPayment(true)}
           onPrintKitchen={handlePrintKitchen}
           onPrintReceipt={handlePrintReceipt}
@@ -98,10 +99,12 @@ export default function OrderDetails({
           order={order}
           canComp={canComp}
           onSuccess={() => {
-            // Une commande deja servie n'a pas a repasser par 'servie'.
-            if (order.status === 'delivered') onUpdate();
-            else handleStatusUpdate('delivered');
             setShowPayment(false);
+            onUpdate();
+            // Encaisser ne sert que ce qui est pret : une commande payee d'avance
+            // reste en cuisine. La fiche se ferme une fois, meme si ce statut echoue :
+            // laissee ouverte, elle afficherait encore un reste a payer.
+            if (order.status === 'ready') void handleStatusUpdate('delivered', false);
             onClose();
           }}
         />

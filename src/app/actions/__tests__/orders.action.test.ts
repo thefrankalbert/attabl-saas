@@ -163,6 +163,7 @@ describe('actionUpdateOrderStatus - cancel auto-restock wiring', () => {
     mockGetAuthUserForTenant.mockResolvedValue({
       supabase: mockAuthedSupabase,
       levels: TAKE_LEVELS,
+      postes: ['owner'],
       user: { id: 'user-9' },
     });
     mockAuthedSupabase.from.mockReturnValue(
@@ -475,6 +476,7 @@ describe("actions de cuisine - fin d'essai", () => {
     mockGetAuthUserForTenant.mockResolvedValue({
       supabase: mockAuthedSupabase,
       levels: TAKE_LEVELS,
+      postes: ['owner'],
       user: { id: 'user-9', email: 'chef@resto.test' },
       adminUserId: 'admin-9',
     });
@@ -591,6 +593,7 @@ describe('actionUpdateOrderStatus - order ready push wiring', () => {
     mockGetAuthUserForTenant.mockResolvedValue({
       supabase: mockAuthedSupabase,
       levels: TAKE_LEVELS,
+      postes: ['owner'],
       user: { id: 'user-9' },
     });
     mockAuthedSupabase.from.mockReturnValue(

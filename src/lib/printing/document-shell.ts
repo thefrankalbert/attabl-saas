@@ -1,3 +1,5 @@
+import { formatAmount } from '@/lib/utils/currency';
+
 /**
  * Shared premium document shell for all printable / exported documents
  * (receipt, A4 invoice, stock sheets, kitchen ticket).
@@ -18,6 +20,14 @@ export function escapeHtml(str: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#039;');
+}
+
+/** Option sous le plat : son prix est deja dans le montant de la ligne, on l'ecrit. */
+export function paidOptionLabel(option: { name: string; price: number }, currency: string): string {
+  const name = escapeHtml(option.name);
+  return option.price > 0
+    ? `dont ${name} : ${formatAmount(option.price, currency)} l'unité`
+    : `+ ${name}`;
 }
 
 /** Design tokens shared by every document (Linear-inspired neutral system). */

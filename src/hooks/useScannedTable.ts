@@ -1,16 +1,13 @@
 'use client';
 
 import { useEffect, useSyncExternalStore } from 'react';
-import { scannedTableCookieName } from '@/lib/qr/table-param';
+import {
+  SCANNED_TABLE_TTL_MS,
+  TABLE_TOKEN_PATTERN,
+  scannedTableCookieName,
+} from '@/lib/qr/table-param';
 
 const tableKey = (tenantSlug: string) => `attabl_${tenantSlug}_table`;
-
-/**
- * Duree de vie d'une table scannee. Sans limite, un client revenu le
- * lendemain par un simple lien envoyait sa commande a la table de la veille
- * (audit du 2026-11-14). Six heures couvrent largement un repas.
- */
-export const SCANNED_TABLE_TTL_MS = 6 * 60 * 60 * 1000;
 
 interface StoredTable {
   table: string;
@@ -21,9 +18,6 @@ interface StoredTable {
    */
   token?: string;
 }
-
-/** Same shape as the server check (table-token.ts): 22 base64url characters. */
-const TOKEN_PATTERN = /^[A-Za-z0-9_-]{22}$/;
 
 function writeTableCookie(tenantSlug: string, value: string | null) {
   const maxAge = value === null ? 0 : SCANNED_TABLE_TTL_MS / 1000;
@@ -49,7 +43,7 @@ function subscribe(listener: () => void) {
 export function saveScannedTable(tenantSlug: string, tableNumber: string, token?: string | null) {
   try {
     const stored: StoredTable = { table: tableNumber, at: Date.now() };
-    if (token && TOKEN_PATTERN.test(token)) stored.token = token;
+    if (token && TABLE_TOKEN_PATTERN.test(token)) stored.token = token;
     localStorage.setItem(tableKey(tenantSlug), JSON.stringify(stored));
     writeTableCookie(tenantSlug, tableNumber);
   } catch {
@@ -122,7 +116,7 @@ export function readScannedTableToken(
   try {
     const parsed = JSON.parse(localStorage.getItem(tableKey(tenantSlug)) ?? 'null') as unknown;
     const token = (parsed as StoredTable | null)?.token;
-    return typeof token === 'string' && TOKEN_PATTERN.test(token) ? token : null;
+    return typeof token === 'string' && TABLE_TOKEN_PATTERN.test(token) ? token : null;
   } catch {
     return null;
   }

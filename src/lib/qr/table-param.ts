@@ -36,3 +36,13 @@ export function keepKnownTable(
 export function scannedTableCookieName(tenantSlug: string): string {
   return `attabl_${tenantSlug}_table`;
 }
+
+/**
+ * Duree de vie d'une table scannee. Sans limite, un client revenu le
+ * lendemain par un simple lien envoyait sa commande a la table de la veille
+ * (audit du 2026-11-14). Six heures couvrent largement un repas.
+ */
+export const SCANNED_TABLE_TTL_MS = 6 * 60 * 60 * 1000;
+
+/** Same shape as the server check (table-token.ts): 22 base64url characters. */
+export const TABLE_TOKEN_PATTERN = /^[A-Za-z0-9_-]{22}$/;

@@ -276,10 +276,6 @@ test.describe('09 - Aucun ecran casse', () => {
           .getByText(/Montant d/)
           .first()
           .waitFor({ timeout: 60_000 });
-        await verifierCasse(page, `fiche commande a ${width}px`);
-        // La colonne de la commande ne doit plus etre ecrasee (70 px constates a 1024).
-        const colonne = await page.getByTestId('order-items-card').evaluate((el) => el.clientWidth);
-        expect.soft(colonne, `${width}px: colonne de la commande`).toBeGreaterThan(200);
         // Le selecteur Especes / Carte DOIT etre la (moyens par defaut: les deux).
         // Le bloc de paiement arrive apres le montant: on l'attend, puis on remesure
         // pendant 5 s au plus, le temps que la page se pose. L'exigence reste la meme.
@@ -287,6 +283,11 @@ test.describe('09 - Aucun ecran casse', () => {
         await expect
           .soft(carte, `${width}px: choix Carte present`)
           .toHaveCount(1, { timeout: 30_000 });
+        // Mesure de la page entiere, bloc de paiement compris.
+        await verifierCasse(page, `fiche commande a ${width}px`);
+        // La colonne de la commande ne doit plus etre ecrasee (70 px constates a 1024).
+        const colonne = await page.getByTestId('order-items-card').evaluate((el) => el.clientWidth);
+        expect.soft(colonne, `${width}px: colonne de la commande`).toBeGreaterThan(200);
         const offrir = page.getByRole('button', { name: /Offrir la commande/ }).first();
         const mesurer = expect.configure({ soft: true });
         await mesurer.poll(() => controleAtteignable(offrir), `${width}px: Offrir`).toBeNull();
@@ -310,6 +311,12 @@ test.describe('09 - Aucun ecran casse', () => {
       const page = await ctx.newPage();
       await page.goto(`${ADMIN}/orders/${orderId}`, { waitUntil: 'domcontentloaded' });
       await page.getByTestId('order-actions-panel').waitFor({ timeout: 60_000 });
+      // Le bloc de paiement arrive apres la colonne: sans lui, la page tient dans
+      // l'ecran et rien ne defile. On l'attend avant de mesurer.
+      await expect(
+        page.getByRole('radio', { name: /Carte/ }).first(),
+        '1024x768: choix Carte present',
+      ).toHaveCount(1, { timeout: 30_000 });
       await attendreChargement(page);
 
       // Dans la zone de contenu, un seul element defile: main#main-content.

@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { Order } from '@/types/admin.types';
+import messages from '@/messages/fr-FR.json';
 
 // Le recu ne doit jamais retomber en silence sur le dernier moyen: sans registre
 // charge, un message clair s'affiche, rien ne s'imprime, l'echec est journalise.
@@ -13,16 +14,19 @@ const m = vi.hoisted(() => ({
   printReceipt: vi.fn<(o: unknown, t: unknown, s: unknown) => boolean>(() => true),
   getSummary: vi.fn(),
   logError: vi.fn(),
+  updateStatus: vi.fn(),
 }));
 
 vi.mock('next-intl', () => ({
   useTimeZone: () => 'Africa/Abidjan',
-  useTranslations: () => (key: string) => key,
+  // Les vrais textes de 'admin' : une cle absente s'afficherait telle quelle a l'ecran.
+  useTranslations: (ns: string) => (key: string) =>
+    ns === 'admin' ? (messages.admin as Record<string, unknown>)[key] : key,
   useLocale: () => 'fr-FR',
 }));
 vi.mock('@/app/actions/orders', () => ({
   actionGetPaymentSummary: m.getSummary,
-  actionUpdateOrderStatus: vi.fn(),
+  actionUpdateOrderStatus: m.updateStatus,
 }));
 vi.mock('@/components/ui/use-toast', () => ({ useToast: () => ({ toast: m.toast }) }));
 vi.mock('@/lib/printing/receipt', () => ({ printReceipt: m.printReceipt }));
@@ -36,15 +40,16 @@ import { useOrderDetails } from '../useOrderDetails';
 
 const order = { id: 'o1', tenant_id: 't1', status: 'ready', items: [] } as unknown as Order;
 
+const onClose = vi.fn();
+
 function setup() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  return renderHook(
-    () => useOrderDetails({ order, onClose: vi.fn(), onUpdate: vi.fn(), currency: 'XAF' }),
-    { wrapper },
-  );
+  return renderHook(() => useOrderDetails({ order, onClose, onUpdate: vi.fn(), currency: 'XAF' }), {
+    wrapper,
+  });
 }
 
 describe('useOrderDetails: recu et registre des paiements', () => {
@@ -80,5 +85,31 @@ describe('useOrderDetails: recu et registre des paiements', () => {
       expect(m.printReceipt).toHaveBeenCalled();
     });
     expect(m.printReceipt.mock.calls[0]?.[2]).toEqual(summary);
+  });
+});
+
+describe('useOrderDetails: changement de statut', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])('servie, fermeture demandee %s : %i fermeture', async (close, times) => {
+    m.getSummary.mockReturnValue(new Promise(() => {}));
+    m.updateStatus.mockResolvedValue({ success: true });
+    const { result } = setup();
+    await act(() => result.current.handleStatusUpdate('delivered', close));
+    expect(onClose).toHaveBeenCalledTimes(times);
+  });
+
+  it('refus : nomme le statut, pour ne pas faire croire a un paiement rate', async () => {
+    m.getSummary.mockReturnValue(new Promise(() => {}));
+    m.updateStatus.mockResolvedValue({ error: 'coupure' });
+    const { result } = setup();
+    await act(() => result.current.handleStatusUpdate('delivered'));
+    expect(m.toast).toHaveBeenLastCalledWith({
+      title: 'Erreur lors de la mise à jour du statut',
+      variant: 'destructive',
+    });
   });
 });

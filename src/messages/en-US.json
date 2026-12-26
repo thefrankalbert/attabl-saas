@@ -1,4 +1,10 @@
 {
+  "pageBoot": {
+    "title": "The page did not finish loading.",
+    "description": "Part of the page is missing. Try again in a moment.",
+    "retry": "Try again",
+    "close": "Close"
+  },
   "common": {
     "imageNotReadable": "This file is not a readable image. Choose a PNG, JPG or WebP.",
     "pickDate": "Pick a date",
@@ -187,6 +193,9 @@
     "errorPages": {
       "eyebrow404": "Error 404",
       "eyebrow500": "Error 500",
+      "offlineEyebrow": "Offline",
+      "offlineTitle": "No network right now",
+      "offlineBody": "Check your Wi-Fi or mobile data. This page reloads on its own as soon as the network is back.",
       "publicNotFoundTitle": "This page doesn't exist",
       "publicNotFoundBody": "The link may be old, or there's a typo in the address. The home page is still right here.",
       "publicErrorTitle": "Something went wrong on our end",
@@ -363,6 +372,7 @@
     "vat": "VAT",
     "serviceCharge": "Service",
     "discountLabel": "Discount",
+    "optionIncluded": "incl. {name}: {amount} each",
     "totalLabel": "Total",
     "statusButtonPending": "Pending",
     "statusButtonPreparing": "Preparing",
@@ -4232,7 +4242,8 @@
     "city": "City",
     "cityPlaceholder": "e.g. Ouagadougou",
     "country": "Country",
-    "countryPlaceholder": "e.g. Burkina Faso",
+    "countryPlaceholder": "Choose your country",
+    "countryUnknown": "This country is not recognized. Choose it from the list: it sets the times and the payment methods.",
     "phonePlaceholder": "+226 70 00 00 00",
     "modify": "Edit",
     "recommendedFormat": "Recommended format: PNG or JPG",
@@ -6602,6 +6613,7 @@
     "cartNotesPlaceholder": "E.g. no onions, well done, allergies...",
     "promoApplied": "Code applied successfully",
     "promoInvalid": "Invalid promo code",
+    "promoTooMany": "Too many tries. Try again in one minute.",
     "totalHint": "Taxes and service included",
     "ariaClearCart": "Clear cart",
     "ariaDecrease": "Decrease quantity",

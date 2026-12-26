@@ -1,4 +1,10 @@
 {
+  "pageBoot": {
+    "title": "La page n'a pas fini de se charger.",
+    "description": "Une partie de la page manque. Réessayez dans un instant.",
+    "retry": "Réessayer",
+    "close": "Fermer"
+  },
   "common": {
     "imageNotReadable": "Ce fichier n'est pas une image lisible. Choisissez un PNG, un JPG ou un WebP.",
     "pickDate": "Choisir une date",
@@ -187,6 +193,9 @@
     "errorPages": {
       "eyebrow404": "Erreur 404",
       "eyebrow500": "Erreur 500",
+      "offlineEyebrow": "Hors ligne",
+      "offlineTitle": "Pas de réseau pour l'instant",
+      "offlineBody": "Vérifiez votre Wi-Fi ou vos données mobiles. La page se recharge toute seule dès que le réseau revient.",
       "publicNotFoundTitle": "Cette page n'existe pas",
       "publicNotFoundBody": "Le lien est peut-être ancien, ou l'adresse contient une faute de frappe. L'accueil, lui, est toujours là.",
       "publicErrorTitle": "Ça a coincé de notre côté",
@@ -363,6 +372,7 @@
     "vat": "TVA",
     "serviceCharge": "Service",
     "discountLabel": "Réduction",
+    "optionIncluded": "dont {name} : {amount} l'unité",
     "totalLabel": "Total",
     "statusButtonPending": "En attente",
     "statusButtonPreparing": "En préparation",
@@ -4232,7 +4242,8 @@
     "city": "Ville",
     "cityPlaceholder": "ex : Ouagadougou",
     "country": "Pays",
-    "countryPlaceholder": "ex : Burkina Faso",
+    "countryPlaceholder": "Choisissez votre pays",
+    "countryUnknown": "Ce pays n'est pas reconnu. Choisissez-le dans la liste : il règle les heures et les moyens de paiement.",
     "phonePlaceholder": "+226 70 00 00 00",
     "modify": "Modifier",
     "recommendedFormat": "Format recommandé : PNG ou JPG",
@@ -6602,6 +6613,7 @@
     "cartNotesPlaceholder": "Ex : sans oignon, bien cuit, allergies...",
     "promoApplied": "Code appliqué avec succès",
     "promoInvalid": "Code promo invalide",
+    "promoTooMany": "Trop d'essais. Réessayez dans une minute.",
     "totalHint": "Taxes et service inclus",
     "ariaClearCart": "Vider le panier",
     "ariaDecrease": "Diminuer la quantité",
