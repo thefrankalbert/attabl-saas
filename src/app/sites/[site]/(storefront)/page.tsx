@@ -13,6 +13,7 @@ import {
   menusForVenue,
   resolveTableVenueId,
 } from '@/components/tenant/client-menu-detail/default-venue';
+import { SaveScannedTable } from '@/components/tenant/SaveScannedTable';
 import { TableOccupiedNotice } from '@/components/tenant/TableOccupiedNotice';
 import { ClosedNowNotice } from '@/components/tenant/ClosedNowNotice';
 import { computeOpeningState, localClock } from '@/lib/opening-hours';
@@ -281,6 +282,11 @@ export default async function HomePage({
 
   return (
     <NextIntlClientProvider messages={messages}>
+      <SaveScannedTable
+        tenantSlug={tenantSlug}
+        scannedTable={scannedTable}
+        knownTable={initialTable}
+      />
       <div className="pb-28">
         {isIndexableSite(tenant.slug) && (
           <JsonLd
