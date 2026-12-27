@@ -51,6 +51,13 @@ describe('RegisterSW: registration failure', () => {
       new DOMException('MIME Type is not a JavaScript MIME type', 'SecurityError'),
     ],
     [
+      'CSP',
+      new DOMException(
+        "Failed to register a ServiceWorker: The provided scriptURL ('/sw.js') violates the Content Security Policy.",
+        'SecurityError',
+      ),
+    ],
+    [
       'redirect',
       new DOMException(
         'The script resource is behind a redirect, which is disallowed.',

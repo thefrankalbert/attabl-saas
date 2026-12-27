@@ -31,8 +31,9 @@ const HARMLESS_FAILURES = [
 
 function isHarmless(name: string | undefined, message: string): boolean {
   // SecurityError : refus du navigateur (navigation privee, navigateur integre),
-  // sauf quand il signale un sw.js mal servi (HTML, redirection).
-  if (name === 'SecurityError' && !/mime type|redirect/i.test(message)) return true;
+  // sauf quand il signale un sw.js mal servi (HTML, redirection) ou bloque par notre CSP.
+  if (name === 'SecurityError' && !/mime type|redirect|content security policy/i.test(message))
+    return true;
   return HARMLESS_FAILURES.some((pattern) => pattern.test(message));
 }
 
