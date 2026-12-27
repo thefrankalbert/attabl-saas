@@ -53,6 +53,8 @@ export function usePosCoupon(
           body: JSON.stringify({ code, subtotal: total }),
           signal: AbortSignal.timeout(10000),
         });
+        // 5xx = panne, pas un verdict sur le code.
+        if (res.status >= 500) throw new Error(`Coupon validation ${res.status}`);
         const data: {
           valid: boolean;
           coupon?: {

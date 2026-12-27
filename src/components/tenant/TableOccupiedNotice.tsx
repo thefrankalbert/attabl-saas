@@ -5,6 +5,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { Alert02Icon, Cancel01Icon } from '@hugeicons/core-free-icons';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
+import { browserStorage } from '@/lib/browser-storage';
 import { noopSubscribe } from '@/lib/utils/noop-subscribe';
 import { cn } from '@/lib/utils';
 
@@ -48,7 +49,7 @@ export function TableOccupiedNotice({
     noopSubscribe,
     () => {
       try {
-        const raw = localStorage.getItem(`attabl_${tenantSlug}_order_ids`);
+        const raw = browserStorage.getItem(`attabl_${tenantSlug}_order_ids`);
         const ids = raw ? (JSON.parse(raw) as unknown[]) : [];
         return Array.isArray(ids) && ids.length > 0;
       } catch {

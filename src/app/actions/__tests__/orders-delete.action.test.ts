@@ -29,15 +29,22 @@ vi.mock('next-intl/server', () => ({
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }));
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: vi.fn() }));
+vi.mock('@/services/coupon.service', () => ({
+  createCouponService: () => ({ releaseForCancelledOrder: vi.fn(async () => false) }),
+}));
 vi.mock('@/lib/auth/get-session', () => ({
   getAuthenticatedUserForTenant: vi.fn(),
   AuthError: class AuthError extends Error {},
 }));
-vi.mock('@/services/order.service', () => ({ createOrderService: vi.fn() }));
-vi.mock('@/services/inventory.service', () => ({ createInventoryService: vi.fn() }));
+vi.mock('@/services/order.service', () => ({
+  createOrderService: () => ({ cancelOrder: vi.fn(async () => true) }),
+}));
+vi.mock('@/services/inventory.service', () => ({
+  createInventoryService: () => ({ restockOrder: vi.fn(async () => 0) }),
+}));
 vi.mock('@/services/payment.service', () => ({ createPaymentService: vi.fn() }));
 vi.mock('@/services/order-annotation.service', () => ({ createOrderAnnotationService: vi.fn() }));
-vi.mock('@/services/audit.service', () => ({ createAuditService: vi.fn() }));
+vi.mock('@/services/audit.service', () => ({ createAuditService: () => ({ log: vi.fn() }) }));
 
 const { mockDelete, ledger } = vi.hoisted(() => ({
   mockDelete: vi.fn(),

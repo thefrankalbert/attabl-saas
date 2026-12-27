@@ -4,6 +4,7 @@ import { useState, useCallback, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { logger } from '@/lib/logger';
 import { useDisplayCurrency, type DisplayCurrency } from '@/contexts/CurrencyContext';
+import { browserStorage } from '@/lib/browser-storage';
 import { noopSubscribe } from '@/lib/utils/noop-subscribe';
 import type { QRScanResult } from '@/components/tenant/QRScanner';
 import { saveScannedTable } from '@/hooks/useScannedTable';
@@ -52,7 +53,7 @@ export function useClientSettings(tenantSlug: string) {
     noopSubscribe,
     () => {
       try {
-        const raw = localStorage.getItem(`attabl_${tenantSlug}_order_ids`);
+        const raw = browserStorage.getItem(`attabl_${tenantSlug}_order_ids`);
         const parsed = raw ? JSON.parse(raw) : [];
         return Array.isArray(parsed) ? String(parsed.length) : '0';
       } catch {
