@@ -56,7 +56,10 @@ export function useOrderOutbox(
       // Cote convive, le journal porte aussi les preuves d'arrivee : jamais au bandeau.
       setRejected(scope === 'guest' ? await settleGuestOrders(outbox, mine, guestSlug) : mine);
     } catch (err) {
-      logger.error('Order outbox listRejected failed', { err });
+      // SecurityError : stockage refuse par le navigateur, pas une panne.
+      if ((err as Error | undefined)?.name !== 'SecurityError') {
+        logger.error('Order outbox listRejected failed', { err });
+      }
     }
   }, [scope, guestSlug]);
 
@@ -68,7 +71,11 @@ export function useOrderOutbox(
     // Still refresh the count so a freshly-queued order shows in the banner. The
     // 'online' event re-triggers a real drain the moment the network is back.
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      setPendingBoth(await outbox.countDrainable(getOutboxIdentity() ?? undefined));
+      try {
+        setPendingBoth(await outbox.countDrainable(getOutboxIdentity() ?? undefined));
+      } catch {
+        // Stockage refuse par le navigateur : rien a compter.
+      }
       return;
     }
     if (draining.current) return; // avoid overlapping drains (interval + event)
@@ -92,7 +99,10 @@ export function useOrderOutbox(
         await readRejected();
       } while (again.current && navigator.onLine !== false);
     } catch (err) {
-      logger.error('Order outbox drain failed', { err });
+      // SecurityError : stockage refuse par le navigateur, pas une panne.
+      if ((err as Error | undefined)?.name !== 'SecurityError') {
+        logger.error('Order outbox drain failed', { err });
+      }
     } finally {
       draining.current = false;
     }
@@ -116,9 +126,13 @@ export function useOrderOutbox(
     if (!outbox) return;
 
     let cancelled = false;
-    void outbox.countDrainable(getOutboxIdentity() ?? undefined).then((n) => {
-      if (!cancelled) setPendingBoth(n);
-    });
+    void outbox
+      .countDrainable(getOutboxIdentity() ?? undefined)
+      .then((n) => {
+        if (!cancelled) setPendingBoth(n);
+      })
+      // Stockage refuse par le navigateur : rien a compter.
+      .catch(() => undefined);
     // Au montage, relire les pertes deja consignees AVANT tout drain: c'est le
     // cas "le caissier recharge la page apres une coupure" - sans cette lecture
     // il ne saurait jamais qu'il a perdu des tickets.

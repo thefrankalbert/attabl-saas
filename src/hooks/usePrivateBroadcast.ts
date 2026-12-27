@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { subscribeWithAuth } from '@/lib/supabase/realtime-auth';
-import { logger } from '@/lib/logger';
+import { useOutageWarning } from '@/hooks/useOutageWarning';
 
 interface UsePrivateBroadcastOptions {
   /** Sujet du canal, par exemple `kitchen:<tenant_id>`. */
@@ -35,10 +35,13 @@ export function usePrivateBroadcast({
   // Incremente pour reconstruire le canal (erreur, retour du reseau).
   const [retryTick, setRetryTick] = useState(0);
 
+  const { up: channelUp, down: channelDown } = useOutageWarning(`${topic}|${event}|${enabled}`);
+
   useEffect(() => {
     if (!enabled) return;
 
     let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
+    let disposed = false;
     const supabase = createClient();
 
     const unsubscribe = subscribeWithAuth(supabase, topic, () => [
@@ -48,8 +51,10 @@ export function usePrivateBroadcast({
           callbackRef.current((message.payload ?? {}) as Record<string, unknown>);
         })
         .subscribe((status) => {
+          if (disposed) return;
+          if (status === 'SUBSCRIBED') channelUp();
           if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-            logger.warn(`Private channel ${topic} down (${status}) - scheduling reconnect`);
+            channelDown(`Private channel ${topic} still down after 60 s (${status})`);
             if (!reconnectTimer) {
               // Plus lent que les abonnements de table : un refus de droit ne
               // se repare pas en reessayant vite.
@@ -63,9 +68,10 @@ export function usePrivateBroadcast({
     window.addEventListener('online', onOnline);
 
     return () => {
+      disposed = true;
       window.removeEventListener('online', onOnline);
       if (reconnectTimer) clearTimeout(reconnectTimer);
       unsubscribe();
     };
-  }, [topic, event, enabled, retryTick]);
+  }, [topic, event, enabled, retryTick, channelUp, channelDown]);
 }
