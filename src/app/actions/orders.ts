@@ -1,6 +1,7 @@
 'use server';
 
 import { isMfaSatisfied, MFA_REQUIRED_MESSAGE } from '@/lib/auth/mfa-assurance';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { after } from 'next/server';
 import { getTranslations } from 'next-intl/server';
 import { z } from 'zod';
@@ -152,6 +153,106 @@ type ActionResponse = {
   deletedCount?: number;
 };
 
+type OrderToDelete = {
+  id: string;
+  tenant_id: string;
+  status: string | null;
+  order_number: string | null;
+  session_id: string | null;
+  table_number: string | null;
+};
+
+/** Commandes traitees en meme temps avant une suppression groupee (200 au plus). */
+const UNDO_BATCH_SIZE = 10;
+
+/**
+ * Supprimer une commande la defait d'abord comme une annulation : sinon les
+ * ingredients restaient deduits pour un plat jamais prepare, sans aucune alerte
+ * (le registre et le verificateur de nuit ne voient plus la commande).
+ * L'annulation vient en premier : la base la refuse si un paiement est arrive
+ * entre-temps, et une deduction en retard ne consomme plus rien. La remise en
+ * stock est ATTENDUE, car `restock_order` ne rend rien une fois la commande
+ * effacee. Elle passe aussi pour une commande deja annulee (sa remise part
+ * apres la reponse et peut arriver trop tard) : elle ne rend jamais deux fois.
+ * Renvoie le message d'erreur si une commande n'a pas pu etre defaite : rien
+ * n'est alors supprime, et un second essai reprend ou le premier s'est arrete.
+ */
+async function undoOrdersBeforeDeletion(
+  supabase: SupabaseClient,
+  user: { id: string; email?: string },
+  orders: OrderToDelete[],
+): Promise<string | null> {
+  const admin = createAdminClient();
+  const orderService = createOrderService(supabase);
+  const inventoryService = createInventoryService(admin);
+  const couponService = createCouponService(admin);
+
+  const undo = async (order: OrderToDelete): Promise<void> => {
+    if (
+      order.status !== 'cancelled' &&
+      (await orderService.cancelOrder(order.id, order.tenant_id))
+    ) {
+      // Meme ligne que l'annulation : le journal de la suppression, ecrit par
+      // la base, ne verra plus que le statut "annulee".
+      await createAuditService(admin, {
+        tenantId: order.tenant_id,
+        userId: user.id,
+        userEmail: user.email,
+      }).log({
+        action: 'update',
+        entityType: 'order',
+        entityId: order.id,
+        oldData: { status: order.status },
+        newData: { status: 'cancelled', order_number: order.order_number },
+        metadata: { reason: 'suppression' },
+      });
+    }
+    await couponService.releaseForCancelledOrder(order.id, order.tenant_id);
+    await inventoryService.restockOrder(order.id, order.tenant_id, user.id);
+  };
+
+  let errorMessage: string | null = null;
+  for (let i = 0; i < orders.length && !errorMessage; i += UNDO_BATCH_SIZE) {
+    const batch = orders.slice(i, i + UNDO_BATCH_SIZE);
+    const results = await Promise.allSettled(batch.map(undo));
+    for (const [k, result] of results.entries()) {
+      if (result.status === 'fulfilled' || errorMessage) continue;
+      const reason: unknown = result.reason;
+      // Un collegue l'a effacee entre-temps : il n'y a plus rien a defaire.
+      if (reason instanceof ServiceError && reason.code === 'NOT_FOUND') continue;
+      logger.error('Order deletion: undoing an order failed, nothing deleted', reason);
+      errorMessage =
+        reason instanceof ServiceError && reason.code !== 'INTERNAL'
+          ? `${batch[k].order_number ?? 'Commande'} : ${reason.message}.`
+          : "Rien n'a été supprimé : le stock n'a pas pu être remis à jour. Réessayez.";
+      if (orders.length > 1) {
+        errorMessage += " Aucune commande n'a été supprimée, mais certaines ont pu être annulées.";
+      }
+    }
+  }
+  // Le stock rendu referme les alertes des produits remontes.
+  for (const tenantId of new Set(orders.map((o) => o.tenant_id))) scheduleLowStockCheck(tenantId);
+
+  return errorMessage;
+}
+
+/** Une table dont la derniere commande vient d'etre supprimee est libre. */
+function releaseTablesAfterDeletion(orders: OrderToDelete[]): void {
+  const bySession = new Map<string, OrderToDelete>();
+  for (const o of orders) if (o.session_id) bySession.set(o.session_id, o);
+  if (bySession.size === 0) return;
+  after(async () => {
+    const service = createOrderService(createAdminClient());
+    for (const [sessionId, o] of bySession) {
+      await service
+        .closeSessionIfFullySettled(sessionId, o.tenant_id, o.table_number)
+        .catch((err: unknown) =>
+          logger.error('Table release after order deletion failed', { err, sessionId }),
+        );
+    }
+  });
+}
+
 /**
  * Deletes orders by their IDs.
  * Verifies the current user is an admin for the tenant owning the orders.
@@ -184,7 +285,7 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
   // the financial record).
   const { data: orders, error: fetchError } = await supabase
     .from('orders')
-    .select('id, tenant_id, payment_status')
+    .select('id, tenant_id, payment_status, status, order_number, session_id, table_number')
     .in('id', orderIds);
 
   if (fetchError) {
@@ -260,6 +361,9 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
     };
   }
 
+  const undoError = await undoOrdersBeforeDeletion(supabase, user, orders);
+  if (undoError) return { error: undoError };
+
   // Les articles partent avec leur commande (`order_items.order_id` ON DELETE
   // CASCADE). On ne les supprime plus a part, AVANT la commande: si la base
   // refusait ensuite la commande (paiement arrive entre la verification et la
@@ -299,6 +403,8 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
     const remainingIds = new Set((remaining ?? []).map((o) => o.id as string));
     deletedOrders = orders.filter((o) => !remainingIds.has(o.id));
   }
+
+  releaseTablesAfterDeletion(deletedOrders);
 
   logger.info('Orders deleted', {
     requested: foundIds.length,
