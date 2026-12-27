@@ -4918,7 +4918,7 @@
     "ticketNumberTooltip": "Ticket {number} du jour",
     "productsTab": "Articles",
     "couponInvalid": "Code promo invalide",
-    "couponValidationError": "Erreur de validation",
+    "couponValidationError": "Service indisponible, réessayez",
     "paymentQueued": "Encaissement en attente de réseau",
     "paymentQueuedDesc": "Pas de connexion. Le paiement est enregistré et partira dès le retour du réseau."
   },

@@ -159,9 +159,10 @@ export default function CartPage() {
 
   const submitLock = useRef(false);
   // Idempotency key for the order POST. Minted lazily, reused across retries of
-  // the same cart (so a lost-response retry dedupes server-side), reset on
-  // success so the next order gets a fresh key.
-  const clientRequestIdRef = useRef<string | null>(null);
+  // the very same order body (so a lost-response retry dedupes server-side),
+  // reset on success. The server answers a known key without reading the body:
+  // a changed order (dish, quantity, table, tip, promo) must get a fresh one.
+  const clientRequestRef = useRef<{ id: string; print: string } | null>(null);
   const promoTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     return () => {
@@ -353,9 +354,24 @@ export default function CartPage() {
         }
       }
 
-      if (!clientRequestIdRef.current) {
-        clientRequestIdRef.current = crypto.randomUUID();
+      const orderBody = {
+        tableNumber,
+        // C-009: sans table scannee, la commande part a emporter (le serveur
+        // refuse un "sur place" sans vraie table).
+        service_type: tableNumber ? 'dine_in' : 'takeaway',
+        items: orderItems,
+        notes: notes || undefined,
+        display_currency: displayCurrency,
+        tip_amount: tipAmount > 0 ? tipAmount : undefined,
+        coupon_code: appliedCoupon?.code,
+        // D5: jeton signe du QR de la table, exige pour manger sur place.
+        table_token: tableToken || undefined,
+      };
+      const print = JSON.stringify(orderBody);
+      if (clientRequestRef.current?.print !== print) {
+        clientRequestRef.current = { id: crypto.randomUUID(), print };
       }
+      const clientRequestId = clientRequestRef.current.id;
 
       // Route through the durable outbox: sent when online, queued in IndexedDB
       // when the network is unreachable / the server is transiently failing. The
@@ -363,22 +379,9 @@ export default function CartPage() {
       // 20260628010000), so a queued-then-sent order never duplicates.
       const result = await submitOrder({
         endpoint: '/api/orders',
-        clientRequestId: clientRequestIdRef.current,
-        body: {
-          tableNumber,
-          // C-009: sans table scannee, la commande part a emporter (le serveur
-          // refuse un "sur place" sans vraie table).
-          service_type: tableNumber ? 'dine_in' : 'takeaway',
-          items: orderItems,
-          notes: notes || undefined,
-          display_currency: displayCurrency,
-          tip_amount: tipAmount > 0 ? tipAmount : undefined,
-          coupon_code: appliedCoupon?.code,
-          // D5: jeton signe du QR de la table, exige pour manger sur place.
-          table_token: tableToken || undefined,
-          // D8: cle des limites de debit (pas l'IP partagee de la salle).
-          device_id: getDeviceId(),
-        },
+        clientRequestId,
+        // D8: cle des limites de debit (pas l'IP partagee de la salle).
+        body: { ...orderBody, device_id: getDeviceId() },
       });
 
       if (result.status === 'rejected') {
@@ -388,8 +391,8 @@ export default function CartPage() {
         if (result.code === 'UNKNOWN_TABLE' || result.code?.startsWith('TABLE_')) {
           setOfferTakeaway(true);
         }
-        // Server refused (validation/price/coupon): keep the cart AND the same
-        // idempotency key so a corrected retry dedupes against nothing new.
+        // Server refused (validation/price/coupon): keep the cart. Nothing was
+        // created; a corrected order gets its own idempotency key.
         if (result.details && Array.isArray(result.details)) {
           setPreviewErrors(result.details);
         }
@@ -414,8 +417,8 @@ export default function CartPage() {
       // owns this key in the outbox, so the next cart must mint a fresh one -
       // otherwise a different order would dedupe against the queued one and be
       // silently dropped.
-      const queuedRef = clientRequestIdRef.current;
-      clientRequestIdRef.current = null;
+      const queuedRef = clientRequestId;
+      clientRequestRef.current = null;
       clearCart();
       setTipPreset(0);
       setCustomTipInput('');

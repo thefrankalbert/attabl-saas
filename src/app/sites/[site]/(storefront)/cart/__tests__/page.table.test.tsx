@@ -14,7 +14,7 @@ const push = vi.hoisted(() => vi.fn());
 const replace = vi.hoisted(() => vi.fn());
 const path = vi.hoisted(() => ({ value: '/sites/resto/cart' }));
 const tenantCtx = vi.hoisted(() => ({ orderingPaused: false }));
-const cartState = vi.hoisted(() => ({ empty: false }));
+const cartState = vi.hoisted(() => ({ empty: false, quantity: 1 }));
 
 vi.mock('@/lib/offline/submit-order', () => ({
   submitOrder: (...args: unknown[]) => submitOrder(...args),
@@ -33,7 +33,9 @@ vi.mock('@/lib/logger', () => ({
 }));
 vi.mock('@/contexts/CartContext', () => ({
   useCart: () => ({
-    items: cartState.empty ? [] : [{ id: 'item-1', name: 'Poulet', price: 2500, quantity: 1 }],
+    items: cartState.empty
+      ? []
+      : [{ id: 'item-1', name: 'Poulet', price: 2500, quantity: cartState.quantity }],
     updateQuantity: vi.fn(),
     removeFromCart: vi.fn(),
     addToCart: vi.fn(),
@@ -86,6 +88,7 @@ describe('cart - table attached to the order', () => {
   beforeEach(() => {
     tenantCtx.orderingPaused = false;
     cartState.empty = false;
+    cartState.quantity = 1;
     localStorage.clear();
     submitOrder.mockReset();
     submitOrder.mockResolvedValue({ status: 'sent', data: { orderId: 'order-1' } });
@@ -221,6 +224,40 @@ describe('cart - table attached to the order', () => {
 
     expect(screen.getByText('orderingPaused')).toBeInTheDocument();
     expect(screen.queryByText('emptyCartDesc')).toBeNull();
+  });
+
+  // Le serveur rend la commande deja creee sous un identifiant connu, sans
+  // relire le corps : un panier change ne doit jamais le reprendre.
+  describe('identifiant anti-doublon, dans la meme visite du panier', () => {
+    const confirm = async () => {
+      const sent = submitOrder.mock.calls.length;
+      await waitFor(() => expect(screen.getByText('confirmOrder').closest('button')).toBeEnabled());
+      fireEvent.click(screen.getByText('confirmOrder'));
+      await waitFor(() => expect(submitOrder).toHaveBeenCalledTimes(sent + 1));
+      return (submitOrder.mock.calls[sent][0] as { clientRequestId: string }).clientRequestId;
+    };
+
+    it('envoi rate puis meme panier : meme identifiant', async () => {
+      submitOrder.mockResolvedValue({ status: 'failed', error: 'network' });
+      render(<CartPage />);
+      const first = await confirm();
+      expect(await confirm()).toBe(first);
+    });
+
+    it('envoi rate puis plat ajoute : identifiant neuf', async () => {
+      submitOrder.mockResolvedValue({ status: 'failed', error: 'network' });
+      const { rerender } = render(<CartPage />);
+      const first = await confirm();
+      cartState.quantity = 2;
+      rerender(<CartPage />);
+      expect(await confirm()).not.toBe(first);
+    });
+
+    it('succes puis meme panier : identifiant neuf', async () => {
+      render(<CartPage />);
+      const first = await confirm();
+      expect(await confirm()).not.toBe(first);
+    });
   });
 
   // Wi-Fi d'une salle: tous les clients partagent la limite des apercus.
