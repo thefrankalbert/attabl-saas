@@ -25,7 +25,11 @@ export function useScrollRestoration<T extends HTMLElement = HTMLElement>(
     const handleScroll = () => {
       const currentScroll = containerRef?.current ? containerRef.current.scrollTop : window.scrollY;
 
-      sessionStorage.setItem(`${STORAGE_KEY_PREFIX}${pageKey}`, currentScroll.toString());
+      try {
+        sessionStorage.setItem(`${STORAGE_KEY_PREFIX}${pageKey}`, currentScroll.toString());
+      } catch {
+        // Stockage refuse par le navigateur : la position n'est pas gardee.
+      }
     };
 
     const target = containerRef?.current || window;
@@ -37,7 +41,12 @@ export function useScrollRestoration<T extends HTMLElement = HTMLElement>(
   // 3. Smart Restoration Logic
   useEffect(() => {
     const restoreScroll = () => {
-      const savedPos = sessionStorage.getItem(`${STORAGE_KEY_PREFIX}${pageKey}`);
+      let savedPos: string | null = null;
+      try {
+        savedPos = sessionStorage.getItem(`${STORAGE_KEY_PREFIX}${pageKey}`);
+      } catch {
+        // Stockage refuse par le navigateur : rien a restaurer.
+      }
       if (!savedPos) return;
 
       const targetPos = parseInt(savedPos, 10);
