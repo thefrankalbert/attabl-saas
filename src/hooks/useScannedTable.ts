@@ -46,7 +46,7 @@ export function saveScannedTable(tenantSlug: string, tableNumber: string, token?
   try {
     const stored: StoredTable = { table: tableNumber, at: Date.now() };
     if (token && TABLE_TOKEN_PATTERN.test(token)) stored.token = token;
-    localStorage.setItem(tableKey(tenantSlug), JSON.stringify(stored));
+    localStorage.setItem(tableKey(tenantSlug), JSON.stringify(stored), 'drop');
     writeTableCookie(tenantSlug, tableNumber);
   } catch {
     // Cookie refuse : la table reste retenue pour la commande.

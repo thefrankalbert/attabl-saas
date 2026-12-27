@@ -17,12 +17,27 @@ export const browserStorage = {
       return null;
     }
   },
-  setItem(key: string, value: string): void {
+  /**
+   * true : ecrit dans le navigateur. false : garde en memoire seulement.
+   * Ecriture refusee : le navigateur garde l'ancienne valeur, sauf avec 'drop',
+   * pour une cle ou mieux vaut tout perdre que la voir revenir (table du QR).
+   */
+  setItem(key: string, value: string, onRefused: 'keep' | 'drop' = 'keep'): boolean {
     try {
       window.localStorage.setItem(key, value);
       memory.delete(key);
+      return true;
     } catch {
       memory.set(key, value);
+      if (onRefused === 'drop') {
+        try {
+          // Un retrait marche meme quand le stockage est plein.
+          window.localStorage.removeItem(key);
+        } catch {
+          // Stockage refuse : il n'y a rien a effacer.
+        }
+      }
+      return false;
     }
   },
   removeItem(key: string): void {

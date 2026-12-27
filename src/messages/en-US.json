@@ -4918,7 +4918,7 @@
     "ticketNumberTooltip": "Ticket #{number} of the day",
     "productsTab": "Items",
     "couponInvalid": "Invalid promo code",
-    "couponValidationError": "Could not check the promo code",
+    "couponValidationError": "Service unavailable, try again",
     "paymentQueued": "Payment waiting for network",
     "paymentQueuedDesc": "No connection. The payment is saved and will sync as soon as the network is back."
   },
