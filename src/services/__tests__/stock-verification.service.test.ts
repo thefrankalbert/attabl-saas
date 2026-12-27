@@ -16,6 +16,11 @@ type Row = Record<string, unknown>;
 /** Base en memoire : les filtres s'appliquent vraiment, l'etat dure d'un passage a l'autre. */
 function fakeDb(db: Record<string, Row[]>, failing: Set<string> = new Set()) {
   const deduites: string[] = [];
+  const ors: string[] = [];
+  const selects: string[] = [];
+  // Sauf indication, chaque vente est un plat fait de riz.
+  db.order_items ??= db.orders.map((o) => line(o.id as string, o.tenant_id as string, 'plat'));
+  db.recipes ??= db.tenants.map((t) => recipe(t.id as string, 'plat', 'riz'));
   const rpc = vi.fn(async (name: string, args: Row) => {
     // Pire cas : le verificateur signale encore la vente au passage suivant.
     if (name === 'verifier_registre_stock') {
@@ -43,15 +48,19 @@ function fakeDb(db: Record<string, Row[]>, failing: Set<string> = new Set()) {
         : { data: (db[table] ?? []).filter((r) => filters.every((f) => f(r))), error: null };
     const where = (f: (r: Row) => boolean) => (filters.push(f), query);
     const query = {
-      select: () => query,
+      select: (colonnes: string) => (selects.push(colonnes), query),
       limit: () => query,
       eq: (c: string, v: unknown) => where((r) => r[c] === v),
       in: (c: string, v: unknown[]) => where((r) => v.includes(r[c])),
       gte: (c: string, v: string) => where((r) => String(r[c]) >= v),
-      // Seule forme utilisee : ouvert, ou valide depuis une date.
-      or: (expr: string) => {
+      // Seule forme utilisee : inventaire ouvert, ou valide depuis une date.
+      or: (expr: string, opts: { referencedTable: string }) => {
+        ors.push(`${opts.referencedTable} ${expr}`);
         const depuis = expr.split('committed_at.gte.')[1].replaceAll('"', '');
-        return where((r) => r.status === 'open' || String(r.committed_at ?? '') >= depuis);
+        return where((r) => {
+          const c = r[opts.referencedTable] as Row;
+          return c.status === 'open' || String(c.committed_at ?? '') >= depuis;
+        });
       },
       single: async () => {
         const { data, error } = run();
@@ -61,7 +70,7 @@ function fakeDb(db: Record<string, Row[]>, failing: Set<string> = new Set()) {
     };
     return query;
   };
-  return { client: { rpc, from } as unknown as SupabaseClient, deduites };
+  return { client: { rpc, from } as unknown as SupabaseClient, deduites, ors, selects };
 }
 
 const tenant = (id: string, plan = 'pro'): Row => ({
@@ -75,8 +84,30 @@ const order = (id: string, tenantId: string): Row => ({
   tenant_id: tenantId,
   created_at: '2026-12-26T12:00:00+00:00',
 });
-const movement = (tenantId: string, type: string, at = '2026-12-26T13:00:00+00:00'): Row => ({
+const line = (orderId: string, tenantId: string, plat: string): Row => ({
+  order_id: orderId,
   tenant_id: tenantId,
+  menu_item_id: plat,
+});
+const recipe = (tenantId: string, plat: string, produit: string): Row => ({
+  tenant_id: tenantId,
+  menu_item_id: plat,
+  ingredient_id: produit,
+});
+const count = (tenantId: string, status: string, at?: string, produit = 'riz'): Row => ({
+  id: 'i1',
+  tenant_id: tenantId,
+  ingredient_id: produit,
+  stock_counts: { status, committed_at: at },
+});
+const movement = (
+  tenantId: string,
+  type: string,
+  at = '2026-12-26T13:00:00+00:00',
+  produit = 'riz',
+): Row => ({
+  tenant_id: tenantId,
+  ingredient_id: produit,
   movement_type: type,
   created_at: at,
 });
@@ -107,7 +138,7 @@ describe('verificateur de nuit : rattrapage des ventes non deduites', () => {
     expect(notify.checkAndNotifyLowStock.mock.calls).toEqual([['A']]);
   });
 
-  it.each(['manual_remove', 'physical_count', 'adjustment', 'opening'])(
+  it.each(['manual_remove', 'physical_count', 'adjustment', 'opening', 'loss'])(
     'mouvement %s depuis la commande : rien d ecrit, alerte gardee',
     async (type) => {
       const { client, deduites } = fakeDb({
@@ -127,23 +158,42 @@ describe('verificateur de nuit : rattrapage des ventes non deduites', () => {
     const { client, deduites } = fakeDb({
       tenants: [tenant('A')],
       orders: [order('c1', 'A')],
-      stock_counts: [{ id: 'i1', tenant_id: 'A', status: 'open' }],
+      stock_count_lines: [count('A', 'open')],
     });
     expect(await run(client)).toMatchObject({ rattrapees: 0, vente_non_deduite: 1 });
     expect(deduites).toEqual([]);
   });
 
-  it('inventaire valide depuis la commande, meme sans ecart : rien d ecrit', async () => {
+  it('previent un restaurant avant de deduire les ventes du suivant', async () => {
     const { client, deduites } = fakeDb({
       tenants: [tenant('A'), tenant('B')],
+      orders: [order('a1', 'A'), order('b1', 'B'), order('a2', 'A')],
+    });
+    const faitesALAvis: string[][] = [];
+    notify.notifyDestockRecovered.mockImplementation(async () => {
+      faitesALAvis.push([...deduites]);
+    });
+    await run(client);
+    expect(faitesALAvis).toEqual([
+      ['a1', 'a2'],
+      ['a1', 'a2', 'b1'],
+    ]);
+  });
+
+  it('inventaire valide depuis la commande, meme sans ecart : rien d ecrit', async () => {
+    const { client, deduites, ors, selects } = fakeDb({
+      tenants: [tenant('A'), tenant('B')],
       orders: [order('a1', 'A'), order('b1', 'B')],
-      stock_counts: [
-        { tenant_id: 'A', status: 'committed', committed_at: '2026-12-26T13:00:00+00:00' },
-        { tenant_id: 'B', status: 'committed', committed_at: '2026-12-26T11:00:00+00:00' },
+      stock_count_lines: [
+        count('A', 'committed', '2026-12-26T13:00:00+00:00'),
+        count('B', 'committed', '2026-12-26T11:00:00+00:00'),
       ],
     });
     expect(await run(client)).toMatchObject({ rattrapees: 1, vente_non_deduite: 1 });
     expect(deduites).toEqual(['b1']);
+    // La chaine envoyee telle quelle a PostgREST.
+    expect(ors[0]).toBe('stock_counts status.eq.open,committed_at.gte."2026-12-26T12:00:00+00:00"');
+    expect(selects).toContain('id, stock_counts!inner(status, committed_at)');
   });
 
   it('isolation : un autre restaurant, un geste anterieur ou une reception ne bloquent pas', async () => {
@@ -165,6 +215,39 @@ describe('verificateur de nuit : rattrapage des ventes non deduites', () => {
     expect(notify.notifyDestockRecovered.mock.calls).toEqual([['A', 1]]);
   });
 
+  // Vente c1 : poulet (plat p1) et, pour certains cas, tomate (plat p2).
+  const vente = (plats: string[], extra: Record<string, Row[]>) =>
+    fakeDb({
+      tenants: [tenant('A')],
+      orders: [order('c1', 'A')],
+      order_items: plats.map((p) => line('c1', 'A', p)),
+      recipes: [recipe('A', 'p1', 'poulet'), recipe('A', 'p2', 'tomate')],
+      ...extra,
+    });
+  const perte = (produit: string) => ({
+    stock_movements: [movement('A', 'loss', undefined, produit)],
+  });
+
+  it.each([
+    ['perte sur un autre produit', ['p1'], perte('tomate'), 1],
+    ['perte sur un produit de la vente', ['p1'], perte('poulet'), 0],
+    ['deux produits dont un corrige', ['p1', 'p2'], perte('tomate'), 0],
+    [
+      'inventaire d un autre produit',
+      ['p1'],
+      { stock_count_lines: [count('A', 'open', undefined, 'tomate')] },
+      1,
+    ],
+    ['vente sans produit connu', ['inconnu'], {}, 0],
+  ])('%s', async (_cas, plats, extra, attendu) => {
+    const { client, deduites } = vente(plats, extra);
+    expect(await run(client)).toMatchObject({
+      rattrapees: attendu,
+      vente_non_deduite: 1 - attendu,
+    });
+    expect(deduites).toHaveLength(attendu);
+  });
+
   it('restaurant sans la formule stock : ignore', async () => {
     const { client, deduites } = fakeDb({
       tenants: [tenant('S', 'starter')],
@@ -183,7 +266,7 @@ describe('verificateur de nuit : rattrapage des ventes non deduites', () => {
     expect(deduites).toEqual(['c2']);
   });
 
-  it.each(['stock_movements', 'stock_counts'])(
+  it.each(['order_items', 'recipes', 'stock_movements', 'stock_count_lines'])(
     'lecture de %s en echec : pas de rattrapage, alerte gardee',
     async (table) => {
       const { client, deduites } = fakeDb(

@@ -65,42 +65,44 @@ export function createStockVerificationService(supabase: SupabaseClient) {
   };
 }
 
-/** Un de ces mouvements dit que le stock a ete corrige ou compte a la main. */
-const GESTES_MANUELS = ['manual_remove', 'physical_count', 'adjustment', 'opening'];
+/** Un de ces mouvements dit que le produit a ete corrige ou compte a la main. */
+const GESTES_MANUELS = ['manual_remove', 'physical_count', 'adjustment', 'opening', 'loss'];
 
 /**
  * Deduit les ventes jamais deduites (destock_order est idempotente). Rien n'est
- * ecrit si le restaurant a touche a son stock a la main depuis la commande, s'il
- * a valide un inventaire depuis, ou s'il compte en ce moment : la sortie serait
- * retiree deux fois. Une lecture ou
- * une deduction en echec garde l'alerte et n'arrete pas les autres commandes.
- * Rend les lignes rattrapees et previent chaque restaurant concerne.
+ * ecrit si un produit de la vente a ete corrige a la main depuis la commande, ou
+ * figure dans un inventaire ouvert ou valide depuis : il serait retire deux fois.
+ * Une lecture ou une deduction en echec garde l'alerte et n'arrete pas les autres
+ * commandes. Rend les lignes rattrapees. Chaque restaurant est traite puis
+ * prevenu avant le suivant : une tache coupee ne laisse pas des sorties sans
+ * annonce.
  */
 async function rattraper(supabase: SupabaseClient, rows: AnomalyRow[]): Promise<Set<AnomalyRow>> {
   const inventory = createInventoryService(supabase);
   const faites = new Set<AnomalyRow>();
-  const parRestaurant = new Map<string, number>();
+  const nonDeduites = rows.filter((r) => r.anomalie === 'vente_non_deduite');
 
-  for (const row of rows.filter((r) => r.anomalie === 'vente_non_deduite')) {
-    try {
-      if (await stockToucheALaMain(supabase, row)) continue;
-      if ((await inventory.destockOrder(row.objet, row.tenant_id)) === 0) continue;
-      faites.add(row);
-      parRestaurant.set(row.tenant_id, (parRestaurant.get(row.tenant_id) ?? 0) + 1);
-      logger.warn('Stock: vente rattrapee par le verificateur de nuit', {
-        tenantId: row.tenant_id,
-        orderId: row.objet,
-      });
-    } catch (error) {
-      logger.warn('Stock: rattrapage impossible, alerte gardee', {
-        tenantId: row.tenant_id,
-        orderId: row.objet,
-        error,
-      });
+  for (const tenantId of new Set(nonDeduites.map((r) => r.tenant_id))) {
+    let nombre = 0;
+    for (const row of nonDeduites.filter((r) => r.tenant_id === tenantId)) {
+      try {
+        if (await produitsDejaCorriges(supabase, row)) continue;
+        if ((await inventory.destockOrder(row.objet, tenantId)) === 0) continue;
+        faites.add(row);
+        nombre++;
+        logger.warn('Stock: vente rattrapee par le verificateur de nuit', {
+          tenantId,
+          orderId: row.objet,
+        });
+      } catch (error) {
+        logger.warn('Stock: rattrapage impossible, alerte gardee', {
+          tenantId,
+          orderId: row.objet,
+          error,
+        });
+      }
     }
-  }
-
-  for (const [tenantId, nombre] of parRestaurant) {
+    if (nombre === 0) continue;
     try {
       await notifyDestockRecovered(tenantId, nombre);
       await checkAndNotifyLowStock(tenantId);
@@ -111,7 +113,13 @@ async function rattraper(supabase: SupabaseClient, rows: AnomalyRow[]): Promise<
   return faites;
 }
 
-async function stockToucheALaMain(supabase: SupabaseClient, row: AnomalyRow): Promise<boolean> {
+/**
+ * Vrai (on ne rattrape pas) si un produit des plats vendus a ete corrige ou
+ * compte depuis la commande, ou si la vente n'a aucun produit connu. Toutes les
+ * fiches du plat, tailles et supplements compris : un peu plus large que
+ * private.besoins_lignes, donc du cote prudent.
+ */
+async function produitsDejaCorriges(supabase: SupabaseClient, row: AnomalyRow): Promise<boolean> {
   const order = await supabase
     .from('orders')
     .select('created_at')
@@ -120,20 +128,41 @@ async function stockToucheALaMain(supabase: SupabaseClient, row: AnomalyRow): Pr
     .single();
   if (order.error) throw new Error(`lecture de la commande: ${order.error.message}`);
 
+  const lignes = await supabase
+    .from('order_items')
+    .select('menu_item_id')
+    .eq('order_id', row.objet)
+    .eq('tenant_id', row.tenant_id);
+  if (lignes.error) throw new Error(`lecture des plats: ${lignes.error.message}`);
+
+  const fiches = await supabase
+    .from('recipes')
+    .select('ingredient_id')
+    .eq('tenant_id', row.tenant_id)
+    .in('menu_item_id', [...new Set(lignes.data.map((l) => l.menu_item_id as string))]);
+  if (fiches.error) throw new Error(`lecture des fiches: ${fiches.error.message}`);
+
+  const produits = [...new Set(fiches.data.map((f) => f.ingredient_id as string))];
+  if (produits.length === 0) return true;
+
   const [gestes, inventaires] = await Promise.all([
     supabase
       .from('stock_movements')
       .select('id')
       .eq('tenant_id', row.tenant_id)
+      .in('ingredient_id', produits)
       .in('movement_type', GESTES_MANUELS)
       .gte('created_at', order.data.created_at)
       .limit(1),
     supabase
-      .from('stock_counts')
-      .select('id')
+      .from('stock_count_lines')
+      .select('id, stock_counts!inner(status, committed_at)')
       .eq('tenant_id', row.tenant_id)
+      .in('ingredient_id', produits)
       // Ouvert, ou valide depuis la commande (sans ecart, aucun mouvement ecrit).
-      .or(`status.eq.open,committed_at.gte."${order.data.created_at}"`)
+      .or(`status.eq.open,committed_at.gte."${order.data.created_at}"`, {
+        referencedTable: 'stock_counts',
+      })
       .limit(1),
   ]);
   const erreur = gestes.error ?? inventaires.error;
@@ -149,7 +178,8 @@ async function stockToucheALaMain(supabase: SupabaseClient, row: AnomalyRow): Pr
  * annulations restent signales pour tous. Lecture des formules en erreur :
  * on leve, la tache passe en erreur dans le moniteur, plutot que d'ecarter
  * des alertes sans bruit. ponytail: droit lu aujourd'hui, pas a la date de la
- * vente (un changement de formule dans les 48 h peut fausser une nuit).
+ * vente (apres un passage a une formule avec stock, les ventes des 48 h
+ * precedentes sont deduites).
  */
 async function sansRestaurantsHorsStock(
   supabase: SupabaseClient,
