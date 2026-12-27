@@ -9,14 +9,13 @@
  * ferme.
  */
 
+import { browserStorage } from '@/lib/browser-storage';
 import { logger } from '@/lib/logger';
 import type { Outbox, OutboxEntry } from './outbox';
 
 const OUTCOMES_KEY = 'attabl_queued_outcomes';
 /** Les plus anciens sortent : la liste ne grossit pas sans fin. */
 const MAX_OUTCOMES = 50;
-/** Secours de cet onglet quand le stockage est plein ou bloque. */
-const unsaved = new Map<string, GuestOutcome>();
 
 export interface GuestOutcome {
   /** client_request_id de la commande (id de l'entree en file). */
@@ -39,7 +38,7 @@ export function isServerRefusal(reason: string | undefined): boolean {
 
 function readOutcomes(): GuestOutcome[] {
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(OUTCOMES_KEY) || '[]');
+    const parsed: unknown = JSON.parse(browserStorage.getItem(OUTCOMES_KEY) || '[]');
     return Array.isArray(parsed) ? (parsed as GuestOutcome[]) : [];
   } catch {
     return [];
@@ -47,33 +46,32 @@ function readOutcomes(): GuestOutcome[] {
 }
 
 export function readGuestOutcome(ref: string): GuestOutcome | undefined {
-  return unsaved.get(ref) ?? readOutcomes().find((outcome) => outcome.ref === ref);
+  return readOutcomes().find((outcome) => outcome.ref === ref);
 }
 
 /** Rend false si le sort n'a pas pu etre ecrit (il reste lisible dans cet onglet). */
 function recordGuestOutcome(outcome: GuestOutcome): boolean {
-  try {
-    const others = readOutcomes().filter((o) => o.ref !== outcome.ref);
-    localStorage.setItem(OUTCOMES_KEY, JSON.stringify([...others, outcome].slice(-MAX_OUTCOMES)));
-    unsaved.delete(outcome.ref);
-    return true;
-  } catch (err) {
-    unsaved.set(outcome.ref, outcome);
-    logger.warn('Could not persist queued order outcome', { error: err });
-    return false;
-  }
+  const others = readOutcomes().filter((o) => o.ref !== outcome.ref);
+  const saved = browserStorage.setItem(
+    OUTCOMES_KEY,
+    JSON.stringify([...others, outcome].slice(-MAX_OUTCOMES)),
+  );
+  if (!saved) logger.warn('Could not persist queued order outcome');
+  return saved;
 }
 
 /** Ajoute la commande a "Mes commandes" du restaurant. Ne leve jamais ; false si non ecrit. */
 export function rememberOrderId(tenantSlug: string | null, orderId: string | undefined): boolean {
   try {
     const key = `attabl_${tenantSlug}_order_ids`;
-    const parsed: unknown = JSON.parse(localStorage.getItem(key) || '[]');
+    const parsed: unknown = JSON.parse(browserStorage.getItem(key) || '[]');
     const storedIds: string[] = Array.isArray(parsed) ? parsed : [];
-    if (orderId && !storedIds.includes(orderId)) {
-      localStorage.setItem(key, JSON.stringify([...storedIds, orderId]));
-    }
-    return true;
+    if (!orderId) return true;
+    // Reecrit meme un id deja liste : il peut n'etre qu'en memoire.
+    const ids = storedIds.includes(orderId) ? storedIds : [...storedIds, orderId];
+    const saved = browserStorage.setItem(key, JSON.stringify(ids));
+    if (!saved) logger.warn('Could not persist order id to localStorage');
+    return saved;
   } catch (err) {
     logger.warn('Could not persist order id to localStorage', { error: err });
     return false;

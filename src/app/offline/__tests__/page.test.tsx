@@ -13,7 +13,11 @@ const page = async () =>
   new DOMParser().parseFromString(renderToStaticMarkup(await OfflinePage()), 'text/html');
 
 /** Execute le script de la page avec un reseau et un rechargement simules. */
-async function run(fetchImpl: () => Promise<unknown>, now = () => 1_000_000) {
+async function run(
+  fetchImpl: () => Promise<unknown>,
+  now = () => 1_000_000,
+  storageRefused = false,
+) {
   const code = (await page()).querySelector('script')!.textContent!;
   const listeners: Record<string, () => void> = {};
   const reload = vi.fn();
@@ -26,8 +30,14 @@ async function run(fetchImpl: () => Promise<unknown>, now = () => 1_000_000) {
     location: { reload },
     Date: { now },
     sessionStorage: {
-      getItem: (key: string) => store[key] ?? null,
-      setItem: (key: string, value: string) => (store[key] = value),
+      getItem: (key: string) => {
+        if (storageRefused) throw new Error('SecurityError');
+        return store[key] ?? null;
+      },
+      setItem: (key: string, value: string) => {
+        if (storageRefused) throw new Error('SecurityError');
+        store[key] = value;
+      },
     },
   });
   return { listeners, reload, tick: () => tick() };
@@ -85,5 +95,19 @@ describe('page hors ligne', () => {
     tick();
     await settle();
     expect(reload).toHaveBeenCalledTimes(3);
+  });
+
+  it('stockage refuse : la page se recharge quand meme, le delai tient en memoire', async () => {
+    const { reload, tick } = await run(
+      () => Promise.resolve({}),
+      () => 1_000_000,
+      true,
+    );
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+    tick();
+    await settle();
+    tick();
+    await settle();
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 });

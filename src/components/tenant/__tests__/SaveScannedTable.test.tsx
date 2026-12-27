@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { readScannedTable, readScannedTableToken, saveScannedTable } from '@/hooks/useScannedTable';
 import { SCANNED_TABLE_TTL_MS } from '@/lib/qr/table-param';
@@ -30,7 +30,25 @@ async function arrive(search: string, scannedTable?: string, knownTable?: string
   current.mockRestore();
 }
 
+/** Stockage plein : lire et retirer marchent, ecrire leve. Rend le vrai stockage.
+ * (Espionner Storage.prototype ne prend plus apres une premiere ecriture.) */
+function fillStorage() {
+  const real = window.localStorage;
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => real.getItem(key),
+    removeItem: (key: string) => real.removeItem(key),
+    setItem: () => {
+      throw new DOMException('full', 'QuotaExceededError');
+    },
+  });
+  return real;
+}
+
 describe('SaveScannedTable', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
   beforeEach(() => {
     localStorage.clear();
     document.cookie = `${KEY}=; Path=/; Max-Age=0`;
@@ -116,6 +134,24 @@ describe('SaveScannedTable', () => {
       throw new Error('blocked');
     });
     await expect(arrive(`?table=T1&k=${TOKEN_A}`, 'T1', 'T1')).resolves.toBeUndefined();
+  });
+
+  it("stockage plein : l'ancienne table et son cookie ne reviennent pas", async () => {
+    saveScannedTable('resto', 'T9', TOKEN_B);
+    const real = fillStorage();
+    await arrive(`?table=T1&k=${TOKEN_A}`, 'T1', 'T1');
+    expect(real.getItem(KEY)).toBeNull();
+    expect(document.cookie).not.toContain('T9');
+  });
+
+  it("stockage plein et cookie refuse : l'ancienne table part quand meme du stockage", async () => {
+    saveScannedTable('resto', 'T9', TOKEN_B);
+    const real = fillStorage();
+    vi.spyOn(document, 'cookie', 'set').mockImplementation(() => {
+      throw new DOMException('refused', 'SecurityError');
+    });
+    await arrive(`?table=T1&k=${TOKEN_A}`, 'T1', 'T1');
+    expect(real.getItem(KEY)).toBeNull();
   });
 
   it("aucun texte du QR ne sort de l'attribut ni n'entre dans le script", async () => {

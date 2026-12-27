@@ -32,7 +32,13 @@ export const SAVE_SCANNED_TABLE = `(function () {
     if (token === null && same && now - old.at <= ${SCANNED_TABLE_TTL_MS}) token = old.token;
     var stored = { table: table, at: now };
     if (token && ${TABLE_TOKEN_PATTERN}.test(token)) stored.token = token;
-    localStorage.setItem(key, JSON.stringify(stored));
+    try { localStorage.setItem(key, JSON.stringify(stored)); } catch (e) {
+      // Ecriture refusee : l'ancienne table ne doit pas revenir au rechargement.
+      // Chacun son try : l'echec de l'un ne doit pas empecher l'autre.
+      try { cookie('', 0); } catch (e2) {}
+      try { localStorage.removeItem(key); } catch (e2) {}
+      return;
+    }
     cookie(table, ${SCANNED_TABLE_TTL_MS / 1000});
   } catch (e) {}
 })();`;

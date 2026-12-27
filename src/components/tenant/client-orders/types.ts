@@ -1,3 +1,4 @@
+import { browserStorage } from '@/lib/browser-storage';
 import type { TrackedLineModifier } from '@/lib/utils/order-line-display';
 
 // --- Types --------------------------------------------------
@@ -94,7 +95,7 @@ export function getStoredOrderIds(tenantSlug: string): string[] {
   try {
     // Namespaced per tenant so customers who order from multiple ATTABL
     // restaurants on the same device don't see ID leak across tenants.
-    const parsed = JSON.parse(localStorage.getItem(`attabl_${tenantSlug}_order_ids`) || '[]');
+    const parsed = JSON.parse(browserStorage.getItem(`attabl_${tenantSlug}_order_ids`) || '[]');
     if (!Array.isArray(parsed)) return [];
     // Les plus recentes sont en fin de liste (push a la commande).
     return parsed.slice(-MAX_TRACKED_ORDER_IDS);
