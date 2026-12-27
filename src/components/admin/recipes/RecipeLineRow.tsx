@@ -95,14 +95,10 @@ export default function RecipeLineRow({
             step="0.001"
             min="0"
             placeholder={t('qtyPlaceholder')}
-            value={line.quantity_needed === 0 ? '' : line.quantity_needed}
-            onChange={(e) =>
-              onUpdateLine(
-                line.lineId,
-                'quantity_needed',
-                e.target.value === '' ? '' : parseFloat(e.target.value),
-              )
-            }
+            // Le texte tape tel quel: convertir a chaque touche vidait le champ sur "0"
+            // (0,05 devenait 5). parseQuantity convertit a l'enregistrement.
+            value={line.quantity_needed}
+            onChange={(e) => onUpdateLine(line.lineId, 'quantity_needed', e.target.value)}
             disabled={!canEdit}
             className="h-8 w-28 text-base md:text-sm"
           />

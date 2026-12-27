@@ -68,6 +68,7 @@ describe('GET /api/cron/stock-verification', () => {
       vente_non_deduite: 0,
       annulation_sans_retour: 0,
       restaurants: 0,
+      rattrapees: 0,
     });
     expect(mockRpc).toHaveBeenCalledWith('verifier_registre_stock', {
       p_depuis: '2026-12-20T04:00:00.000Z',
@@ -95,6 +96,7 @@ describe('GET /api/cron/stock-verification', () => {
       vente_non_deduite: 1,
       annulation_sans_retour: 1,
       restaurants: 2,
+      rattrapees: 0,
     });
     expect(anomalyLogs()).toHaveLength(1);
     expect(anomalyLogs()[0][1]).toMatchObject({ ecart: 2, restaurants: 2 });
@@ -122,6 +124,7 @@ describe('GET /api/cron/stock-verification', () => {
       vente_non_deduite: 1,
       annulation_sans_retour: 0,
       restaurants: 2,
+      rattrapees: 0,
     });
     // Une seule lecture, pour les seuls restaurants qui ont une vente signalee.
     expect(mockTenantsIn).toHaveBeenCalledTimes(1);

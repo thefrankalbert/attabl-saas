@@ -171,6 +171,30 @@ async function applyOpeningStock(
   }
 }
 
+/**
+ * Refuse de remplacer ou de retirer a la main le stock d'un article en cours de
+ * comptage : la validation de l'inventaire retirerait l'ecart une seconde fois.
+ * ponytail: controle applicatif, pas dans la transaction de la RPC ; le rendre
+ * atomique demande une migration.
+ */
+async function assertNotBeingCounted(
+  supabase: SupabaseClient,
+  tenantId: string,
+  ingredientId: string,
+): Promise<void> {
+  const { data, error } = await supabase
+    .from('stock_count_lines')
+    .select('id, stock_counts!inner(status)')
+    .eq('tenant_id', tenantId)
+    .eq('ingredient_id', ingredientId)
+    .eq('stock_counts.status', 'open')
+    .limit(1);
+  if (error) throw new ServiceError('Erreur vérification inventaire', 'INTERNAL', error);
+  if (data.length > 0) {
+    throw new ServiceError('Un inventaire est en cours pour cet article', 'CONFLICT');
+  }
+}
+
 export function createInventoryService(supabase: SupabaseClient): InventoryService {
   return {
     // --- Ingredients --------------------------------------
@@ -453,6 +477,11 @@ export function createInventoryService(supabase: SupabaseClient): InventoryServi
         throw new ServiceError(INVALID_UNIT_COST_MESSAGE, 'VALIDATION');
       }
 
+      // Receptions restent permises pendant un inventaire.
+      if (input.movement_type !== 'manual_add') {
+        await assertNotBeingCounted(supabase, tenantId, input.ingredient_id);
+      }
+
       // Get current user for the audit trail.
       const {
         data: { user },
@@ -645,6 +674,7 @@ export function createInventoryService(supabase: SupabaseClient): InventoryServi
     // Stock d'ouverture saisi a l'ecran: REMPLACE le stock (ecart ecrit en
     // mouvement `opening`), via le meme chemin que la creation.
     async setOpeningStock(tenantId: string, ingredientId: string, quantity: number): Promise<void> {
+      await assertNotBeingCounted(supabase, tenantId, ingredientId);
       await applyOpeningStock(supabase, tenantId, ingredientId, quantity);
     },
 

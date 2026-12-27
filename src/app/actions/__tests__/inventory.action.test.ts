@@ -574,3 +574,36 @@ describe("actionAdjustStock / actionSetOpeningStock: stock d'ouverture et messag
     expect(mockLowStockCheck).not.toHaveBeenCalled();
   });
 });
+
+// Refus pendant un inventaire : l'ecran recoit le texte traduit, pas celui du service.
+vi.mock('next-intl/server', () => ({
+  getTranslations: async (ns: string) => (cle: string) => `${ns}.${cle}`,
+}));
+
+describe('refus pendant un inventaire', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetAuthUserForTenant.mockResolvedValue({
+      supabase: supabaseOnPlan('pro'),
+      user: { id: 'user-9' },
+    });
+  });
+
+  it('traduit le refus du retrait manuel et du stock d ouverture', async () => {
+    const { ServiceError } = await import('@/services/errors');
+    const refus = new ServiceError('brut', 'CONFLICT');
+    mockAdjustStock.mockRejectedValueOnce(refus);
+    mockSetOpeningStock.mockRejectedValueOnce(refus);
+    const { actionAdjustStock, actionSetOpeningStock } = await import('@/app/actions/inventory');
+    const attendu = { error: 'errors.stockCountOpen' };
+
+    expect(
+      await actionAdjustStock(TENANT_ID, {
+        ingredient_id: INGREDIENT_ID,
+        quantity: 1,
+        movement_type: 'manual_remove',
+      }),
+    ).toEqual(attendu);
+    expect(await actionSetOpeningStock(TENANT_ID, INGREDIENT_ID, 5)).toEqual(attendu);
+  });
+});
