@@ -310,98 +310,97 @@ export default function PaymentModal({
             </div>
 
             {/* --- RIGHT: Payment Input (full width on mobile) --- */}
-            <div className="flex-1 flex flex-col min-h-0">
-              <div className="flex-1 flex flex-col overflow-y-auto min-h-0 p-3 sm:p-4 lg:p-5">
-                {/* Mobile: compact summary (hidden on desktop) */}
-                <div className="flex items-center justify-between mb-3 @3xl:hidden shrink-0">
-                  <p className="text-xs font-medium uppercase tracking-widest text-app-text-muted">
-                    {t('amountToPay')}
-                  </p>
-                  <p className="text-xl sm:text-2xl font-bold text-app-text tabular-nums">
-                    {formatCurrency(totalWithTip, displayCurrency)}
-                  </p>
-                </div>
-
-                {/* Mobile: inline tip row (hidden on desktop where tips are in left col) */}
-                {canTip ? (
-                  <TipSelector className="mb-3 @3xl:hidden shrink-0" {...tipProps} />
-                ) : (
-                  recordedTipNote && (
-                    <p className="mb-3 @3xl:hidden shrink-0 text-xs text-app-text-secondary">
-                      {recordedTipNote}
-                    </p>
-                  )
-                )}
-
-                {/* Method picker; cash: received, change, shortcuts, numpad, validate */}
-                {/* shrink-0: on a short phone screen this block used to shrink
-                    below its content; now the column scrolls instead. */}
-                <div className="flex-1 shrink-0 flex flex-col gap-2 sm:gap-3">
-                  <PaymentMethodPicker
-                    value={method}
-                    onChange={(m) => {
-                      // A Wave reference must never leave with another wallet: retype it.
-                      setChosenMethod(m);
-                      setReference('');
-                    }}
-                    choices={methodChoices}
-                    disabled={isProcessing}
-                  />
-
-                  {method === null && (
-                    <p className="text-sm text-app-text-secondary">{t('chooseMethod')}</p>
-                  )}
-
-                  {needsReference && (
-                    <PaymentReferenceInput
-                      method={method}
-                      value={reference}
-                      onChange={setReference}
-                      disabled={isProcessing}
-                    />
-                  )}
-
-                  {isCash && (
-                    <CashPanel
-                      currency={displayCurrency}
-                      receivedAmount={receivedAmount}
-                      amountRemaining={amountRemaining}
-                      change={change}
-                      cashIsValid={cashIsValid}
-                      quickAdd={cashQuickAdd(displayCurrency)}
-                      onKey={handleKeypadPress}
-                      onExact={setExactCashAmount}
-                      onAdd={addCashAmount}
-                    />
-                  )}
-                </div>
+            <div className="flex-1 flex flex-col overflow-y-auto min-h-0 p-3 sm:p-4 lg:p-5 pb-0 sm:pb-0 lg:pb-0 [@media(min-height:376px)]:scroll-pb-20">
+              {/* Mobile: compact summary (hidden on desktop) */}
+              <div className="flex items-center justify-between mb-3 @3xl:hidden shrink-0">
+                <p className="text-xs font-medium uppercase tracking-widest text-app-text-muted">
+                  {t('amountToPay')}
+                </p>
+                <p className="text-xl sm:text-2xl font-bold text-app-text tabular-nums">
+                  {formatCurrency(totalWithTip, displayCurrency)}
+                </p>
               </div>
 
-              {/* Actions hors du defilement : "Valider" reste visible sur un petit
-                  ecran sans jamais recouvrir un champ. */}
-              <div className="shrink-0 flex flex-col gap-2 px-3 sm:px-4 lg:px-5 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-app-border">
-                <Button
-                  type="button"
-                  variant="default"
-                  onClick={handleProcessPayment}
-                  disabled={!canValidate || isProcessing}
-                  className={cn(
-                    'w-full min-h-[52px] rounded-xl text-base font-bold shrink-0 touch-manipulation',
-                    canValidate ? '' : 'opacity-60',
-                  )}
-                >
-                  {isProcessing ? (
-                    <HugeiconsIcon
-                      size={20}
-                      icon={Loading03Icon}
-                      strokeWidth={1.5}
-                      className="animate-spin"
-                    />
-                  ) : (
-                    <HugeiconsIcon size={20} icon={Tick02Icon} strokeWidth={1.5} />
-                  )}
-                  {t('validatePayment')}
-                </Button>
+              {/* Mobile: inline tip row (hidden on desktop where tips are in left col) */}
+              {canTip ? (
+                <TipSelector className="mb-3 @3xl:hidden shrink-0" {...tipProps} />
+              ) : (
+                recordedTipNote && (
+                  <p className="mb-3 @3xl:hidden shrink-0 text-xs text-app-text-secondary">
+                    {recordedTipNote}
+                  </p>
+                )
+              )}
+
+              {/* Method picker; cash: received, change, shortcuts, numpad, validate */}
+              {/* shrink-0: on a short phone screen this block used to shrink
+                  below its content and slide under "Annuler"; now the column
+                  scrolls instead. */}
+              <div className="flex-1 shrink-0 flex flex-col gap-2 sm:gap-3">
+                <PaymentMethodPicker
+                  value={method}
+                  onChange={(m) => {
+                    // A Wave reference must never leave with another wallet: retype it.
+                    setChosenMethod(m);
+                    setReference('');
+                  }}
+                  choices={methodChoices}
+                  disabled={isProcessing}
+                />
+
+                {method === null && (
+                  <p className="text-sm text-app-text-secondary">{t('chooseMethod')}</p>
+                )}
+
+                {needsReference && (
+                  <PaymentReferenceInput
+                    method={method}
+                    value={reference}
+                    onChange={setReference}
+                    disabled={isProcessing}
+                  />
+                )}
+
+                {isCash && (
+                  <CashPanel
+                    currency={displayCurrency}
+                    receivedAmount={receivedAmount}
+                    amountRemaining={amountRemaining}
+                    change={change}
+                    cashIsValid={cashIsValid}
+                    quickAdd={cashQuickAdd(displayCurrency)}
+                    onKey={handleKeypadPress}
+                    onExact={setExactCashAmount}
+                    onAdd={addCashAmount}
+                  />
+                )}
+
+                {/* Seul "Valider" reste accroche en bas, a sa place dans l'ordre.
+                    Ecran tres bas (paysage, clavier) : rien n'est fixe. */}
+                <div className="shrink-0 bg-app-bg border-t border-app-border py-2 [@media(min-height:376px)]:sticky [@media(min-height:376px)]:bottom-0 [@media(min-height:376px)]:z-10">
+                  <Button
+                    type="button"
+                    variant="default"
+                    onClick={handleProcessPayment}
+                    disabled={!canValidate || isProcessing}
+                    className={cn(
+                      'w-full min-h-[52px] rounded-xl text-base font-bold shrink-0 touch-manipulation',
+                      canValidate ? '' : 'opacity-60',
+                    )}
+                  >
+                    {isProcessing ? (
+                      <HugeiconsIcon
+                        size={20}
+                        icon={Loading03Icon}
+                        strokeWidth={1.5}
+                        className="animate-spin"
+                      />
+                    ) : (
+                      <HugeiconsIcon size={20} icon={Tick02Icon} strokeWidth={1.5} />
+                    )}
+                    {t('validatePayment')}
+                  </Button>
+                </div>
 
                 {/* Offrir (comp) - MANAGER only, ORDER mode only. Closes the order for
                 free without a tender; the server re-checks the role. */}
@@ -412,13 +411,15 @@ export default function PaymentModal({
                     onComped={() => onSuccess()}
                   />
                 )}
+              </div>
 
-                {/* Cancel - especes : la validation se fait via le bouton ci-dessus */}
+              {/* Cancel - especes : la validation se fait via le bouton ci-dessus */}
+              <div className="flex shrink-0 mt-auto pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-app-border @3xl:border-t-0 @3xl:pt-0">
                 <Button
                   variant="outline"
                   onClick={onClose}
                   disabled={isProcessing}
-                  className="rounded-xl min-h-[44px] w-full shrink-0"
+                  className="rounded-xl min-h-[44px] flex-1"
                 >
                   {t('cancel')}
                 </Button>
