@@ -413,7 +413,7 @@
     "selected": "{count, plural, one {# commande sélectionnée} other {# commandes sélectionnées}}",
     "advanceStatus": "Avancer le statut",
     "bulkDeleteConfirm": "Supprimer {count, plural, one {# commande} other {# commandes}} ?",
-    "bulkDeleteDesc": "Cette action est irréversible. Les commandes supprimées ne pourront pas être récupérées.",
+    "bulkDeleteDesc": "Cette action est irréversible. Si vous suivez votre stock, les ingrédients reviennent, sauf ceux des plats déjà servis.",
     "bulkDeleteSuccess": "{count, plural, one {# commande supprimée} other {# commandes supprimées}}",
     "bulkDeleteError": "Erreur lors de la suppression des commandes",
     "cashierWindowNotice": "Vous voyez la journée en cours et les additions non payées. L'historique est réservé à votre gérant."

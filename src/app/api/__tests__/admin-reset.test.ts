@@ -11,15 +11,33 @@ vi.mock('@/lib/billing/tenant-lock-response', () => ({
 // l'historique de l'argent. Un admin passait, sans permission fine a lui
 // retirer.
 
-const { mockAuth, mockRpc, mockInsert, mockFrom } = vi.hoisted(() => {
-  const mockInsert = vi.fn();
-  return {
-    mockAuth: vi.fn(),
-    mockRpc: vi.fn(),
-    mockInsert,
-    mockFrom: vi.fn(() => ({ insert: mockInsert })),
-  };
-});
+const { mockAuth, mockRpc, mockInsert, mockFrom, filtres, mockOpenOrders, mockRestock } =
+  vi.hoisted(() => {
+    const mockInsert = vi.fn();
+    // Commandes en cours lues avant l'effacement, avec les filtres demandes.
+    const mockOpenOrders = vi.fn();
+    const filtres: unknown[][] = [];
+    const chaine = () => {
+      const c: Record<string, unknown> = {};
+      for (const m of ['select', 'eq', 'neq', 'or', 'order', 'limit', 'gt']) {
+        c[m] = (...args: unknown[]) => {
+          filtres.push([m, ...args]);
+          return c;
+        };
+      }
+      c.then = (ok: (v: unknown) => unknown) => ok(mockOpenOrders());
+      return c;
+    };
+    return {
+      mockAuth: vi.fn(),
+      mockRpc: vi.fn(),
+      mockInsert,
+      filtres,
+      mockOpenOrders,
+      mockRestock: vi.fn(),
+      mockFrom: vi.fn((table: string) => (table === 'orders' ? chaine() : { insert: mockInsert })),
+    };
+  });
 
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
 vi.mock('@/lib/rate-limit', () => ({
@@ -35,16 +53,20 @@ vi.mock('@/lib/auth/get-session', () => ({
   AuthError: class AuthError extends Error {},
 }));
 
+vi.mock('@/services/inventory.service', () => ({
+  createInventoryService: () => ({ restockOrder: mockRestock }),
+}));
+
 import { POST } from '@/app/api/admin/reset/route';
 import { getEffectiveLevels } from '@/lib/permissions';
 import { claimsAal2, rpcConformes } from '@/lib/auth/__tests__/plateforme-fixtures';
 import type { PermissionMap, Poste } from '@/types/permission.types';
 
-function resetRequest(): Request {
+function resetRequest(resetType = 'orders'): Request {
   return new Request('http://localhost/api/admin/reset', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ resetType: 'orders', confirmationText: 'CONFIRMER SUPPRESSION' }),
+    body: JSON.stringify({ resetType, confirmationText: 'CONFIRMER SUPPRESSION' }),
   });
 }
 
@@ -64,6 +86,8 @@ describe('POST /api/admin/reset - reserve au proprietaire', () => {
     vi.clearAllMocks();
     mockRpc.mockResolvedValue({ data: { orders_deleted: 3 }, error: null });
     mockInsert.mockResolvedValue({ error: null });
+    mockOpenOrders.mockReturnValue({ data: [], error: null });
+    mockRestock.mockResolvedValue(1);
   });
 
   it.each(['manager', 'cashier', 'chef', 'waiter'] as const)(
@@ -91,6 +115,59 @@ describe('POST /api/admin/reset - reserve au proprietaire', () => {
       p_tenant_id: 'tenant-1',
       p_reset_type: 'orders',
     });
+  });
+
+  it.each(['orders', 'all'])('%s : rend le stock avant d effacer, page par page', async (type) => {
+    as('owner');
+    filtres.length = 0;
+    const ordre: string[] = [];
+    mockOpenOrders
+      .mockReturnValueOnce({
+        data: Array.from({ length: 500 }, (_, i) => ({ id: `o-${i}` })),
+        error: null,
+      })
+      .mockReturnValueOnce({ data: [{ id: 'o-500' }], error: null });
+    mockRestock.mockImplementation(async (id: string) => ordre.push(id));
+    mockRpc.mockImplementation(async () => {
+      ordre.push('effacement');
+      return { data: {}, error: null };
+    });
+    expect((await POST(resetRequest(type))).status).toBe(200);
+    expect(ordre).toHaveLength(502);
+    expect(ordre.at(-1)).toBe('effacement');
+    expect(mockRestock).toHaveBeenCalledWith('o-500', 'tenant-1', 'user-1');
+    expect(filtres).toContainEqual(['gt', 'id', 'o-499']);
+    // Impayee ou annulee, sans limite d'age ; payee : la deduction reste.
+    expect(filtres).toContainEqual(['eq', 'tenant_id', 'tenant-1']);
+    expect(filtres).toContainEqual(['neq', 'status', 'delivered']);
+    expect(filtres).toContainEqual([
+      'or',
+      'status.eq.cancelled,payment_status.is.null,payment_status.eq.pending',
+    ]);
+  });
+
+  it('statistics : seulement les annulees, le servi reste consomme', async () => {
+    as('owner');
+    filtres.length = 0;
+    mockOpenOrders.mockReturnValue({ data: [{ id: 'o-1' }], error: null });
+    expect((await POST(resetRequest('statistics'))).status).toBe(200);
+    expect(filtres).toContainEqual(['eq', 'status', 'cancelled']);
+    expect(filtres.some(([m]) => m === 'or')).toBe(false);
+    expect(mockRestock).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['lecture', 'remise'])('echec de la %s : rien n est efface', async (panne) => {
+    as('owner');
+    mockOpenOrders.mockReturnValue(
+      panne === 'lecture'
+        ? { data: null, error: { message: 'panne' } }
+        : { data: [{ id: 'o-1' }], error: null },
+    );
+    mockRestock.mockRejectedValue(new Error('panne'));
+    const res = await POST(resetRequest());
+    expect(res.status).toBe(500);
+    expect((await res.json()).error).toMatch(/Rien n'a été effacé/);
+    expect(mockRpc).not.toHaveBeenCalled();
   });
 
   it('trace la demande AVANT l effacement, puis le bilan chiffre', async () => {

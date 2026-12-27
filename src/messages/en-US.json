@@ -413,7 +413,7 @@
     "selected": "{count, plural, one {# order selected} other {# orders selected}}",
     "advanceStatus": "Advance status",
     "bulkDeleteConfirm": "Delete {count, plural, one {# order} other {# orders}}?",
-    "bulkDeleteDesc": "This action cannot be undone. Deleted orders cannot be recovered.",
+    "bulkDeleteDesc": "This action cannot be undone. If you track stock, ingredients are put back, except for dishes already served.",
     "bulkDeleteSuccess": "{count, plural, one {# order deleted} other {# orders deleted}}",
     "bulkDeleteError": "Error deleting orders",
     "cashierWindowNotice": "You see today's service and unpaid bills. Your manager can see the history."

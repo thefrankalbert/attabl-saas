@@ -1,3 +1,4 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
@@ -12,6 +13,7 @@ import {
 } from '@/lib/auth/session-plateforme';
 import { tenantLockResponse } from '@/lib/billing/tenant-lock-response';
 import { createAuditService } from '@/services/audit.service';
+import { createInventoryService } from '@/services/inventory.service';
 
 /**
  * Reset API - lets the OWNER wipe orders (paid ones included, with their
@@ -28,6 +30,57 @@ const resetSchema = z.object({
   resetType: z.enum(['orders', 'statistics', 'all']),
   confirmationText: z.string(),
 });
+
+/** Commandes lues par page, puis traitees en meme temps. */
+const PAGE_COMMANDES = 500;
+const LOT_COMMANDES = 10;
+
+type ResetType = z.infer<typeof resetSchema>['resetType'];
+
+/**
+ * Rend le stock des commandes avant de les effacer, avec la meme regle que la
+ * suppression a la main : impayee et pas servie, ou deja annulee (son retour
+ * part apres la reponse et peut ne pas etre passe). `restock_order` ne rend
+ * jamais deux fois. Une commande payee garde sa deduction : elle a ete preparee,
+ * beaucoup de salles ne marquent jamais "servie". Interrompue, la remise a zero
+ * n'a rien efface et se relance : ce qui est deja rendu ne l'est pas une
+ * seconde fois.
+ */
+async function rendreStockAvantEffacement(
+  admin: SupabaseClient,
+  tenantId: string,
+  userId: string,
+  resetType: ResetType,
+): Promise<void> {
+  const inventory = createInventoryService(admin);
+  let dernierId: string | null = null;
+  for (;;) {
+    const commandes = admin
+      .from('orders')
+      .select('id')
+      .eq('tenant_id', tenantId)
+      .order('id')
+      .limit(PAGE_COMMANDES);
+    // `statistics` n'efface que les commandes servies ou annulees.
+    let query =
+      resetType === 'statistics'
+        ? commandes.eq('status', 'cancelled')
+        : commandes
+            .neq('status', 'delivered')
+            .or('status.eq.cancelled,payment_status.is.null,payment_status.eq.pending');
+    if (dernierId) query = query.gt('id', dernierId);
+    const { data, error } = await query;
+    if (error) throw new Error(`lecture des commandes a effacer: ${error.message}`);
+    const ids: string[] = (data ?? []).map((o) => o.id as string);
+    for (let i = 0; i < ids.length; i += LOT_COMMANDES) {
+      await Promise.all(
+        ids.slice(i, i + LOT_COMMANDES).map((id) => inventory.restockOrder(id, tenantId, userId)),
+      );
+    }
+    if (ids.length < PAGE_COMMANDES) return;
+    dernierId = ids[ids.length - 1];
+  }
+}
 
 export async function POST(request: Request) {
   try {
@@ -118,6 +171,19 @@ export async function POST(request: Request) {
     } catch {
       return NextResponse.json(
         { error: "La remise a zéro n'a pas été faite: la trace d'audit n'a pas pu être écrite." },
+        { status: 500 },
+      );
+    }
+
+    // Une commande impayee effacee laissait ses ingredients deduits.
+    try {
+      await rendreStockAvantEffacement(adminSupabase, tenantId, user.id, resetType);
+    } catch (err) {
+      logger.error('Reset: stock not returned, nothing deleted', err, { tenantId, resetType });
+      return NextResponse.json(
+        {
+          error: "Rien n'a été effacé : le stock n'a pas pu être remis à jour. Réessayez.",
+        },
         { status: 500 },
       );
     }
