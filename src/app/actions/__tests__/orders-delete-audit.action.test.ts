@@ -32,7 +32,7 @@ const { auditInsert, auditFrom, state } = vi.hoisted(() => {
 });
 
 vi.mock('@/lib/supabase/admin', () => ({
-  createAdminClient: () => ({ from: auditFrom }),
+  createAdminClient: () => ({ from: auditFrom, rpc: async () => ({ data: 0, error: null }) }),
 }));
 
 const TENANT_ID = '22222222-2222-4222-a222-222222222222';
@@ -69,6 +69,9 @@ describe('actionDeleteOrders: le journal est ecrit par la base seule', () => {
       id: orderId(i),
       tenant_id: TENANT_ID,
       payment_status: 'pending',
+      // Deja annulees : une commande encore ouverte laisse en plus la trace de
+      // son annulation (orders-delete-stock.action.test.ts).
+      status: 'cancelled',
     }));
   });
 
