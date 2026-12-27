@@ -3943,6 +3943,7 @@
     "sortLabel": "Sort"
   },
   "inventory": {
+    "removeCostHint": "Correcting a delivery entered by mistake? Also check the item cost.",
     "inventory": "Inventory",
     "ingredients": "Items",
     "recipesTech": "Recipes",
@@ -7492,6 +7493,7 @@
     "metaDescription": "Reach ATTABL on WhatsApp, by phone or by email. A French-speaking team to help with your register, your digital menu and your kitchen stock."
   },
   "errors": {
+    "stockCountOpen": "An inventory is in progress for this item. Open Physical inventory and enter the counted quantity on the open sheet.",
     "notAuthenticated": "Not authenticated",
     "permissionDenied": "Permission denied",
     "signupTemporarilyUnavailable": "Sign-up is temporarily unavailable. Try again in a moment.",

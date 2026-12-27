@@ -3943,6 +3943,7 @@
     "sortLabel": "Trier"
   },
   "inventory": {
+    "removeCostHint": "Vous corrigez une réception mal saisie ? Vérifiez aussi le coût de l'article.",
     "inventory": "Inventaire",
     "ingredients": "Articles",
     "recipesTech": "Fiches techniques",
@@ -7492,6 +7493,7 @@
     "metaDescription": "Contactez ATTABL sur WhatsApp, par téléphone ou par e-mail. Une équipe en français pour votre caisse, votre menu digital et vos stocks en cuisine."
   },
   "errors": {
+    "stockCountOpen": "Un inventaire est en cours pour cet article. Ouvrez Inventaires physiques et saisissez la quantité comptée sur la feuille ouverte.",
     "notAuthenticated": "Vous n'êtes plus connecté. Reconnectez-vous.",
     "permissionDenied": "Vous n'avez pas le droit de faire cela. Demandez au propriétaire du restaurant.",
     "signupTemporarilyUnavailable": "L'inscription est momentanément indisponible. Réessayez dans quelques instants.",

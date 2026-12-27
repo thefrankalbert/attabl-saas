@@ -452,3 +452,30 @@ export async function notifyDestockFailed(params: {
     logger.error('notifyDestockFailed: echec', { tenantId, orderId, err });
   }
 }
+
+/**
+ * La tache de nuit a deduit des ventes oubliees : le dire, sinon le restaurant
+ * prevenu la veille corrige a la main et la sortie est retiree deux fois.
+ */
+export async function notifyDestockRecovered(tenantId: string, count: number): Promise<void> {
+  const ventes =
+    count === 1 ? "1 vente n'avait pas été déduite" : `${count} ventes n'avaient pas été déduites`;
+  const { error } = await createAdminClient()
+    .from('notifications')
+    .insert({
+      tenant_id: tenantId,
+      user_id: null,
+      type: 'stock_alert',
+      title: 'Stock rattrapé cette nuit',
+      body: `${ventes}, c'est fait cette nuit : ne corrigez pas à la main.`,
+      link: '/stock-history',
+      read: false,
+    });
+  if (error) {
+    logger.error('notifyDestockRecovered: insert notification impossible', {
+      tenantId,
+      count,
+      error,
+    });
+  }
+}

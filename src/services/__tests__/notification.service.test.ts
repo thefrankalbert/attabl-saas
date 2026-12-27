@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { checkAndNotifyLowStock, sendDailyStockDigests } from '../notification.service';
+import {
+  checkAndNotifyLowStock,
+  notifyDestockRecovered,
+  sendDailyStockDigests,
+} from '../notification.service';
 
 const mockFrom = vi.fn();
 vi.mock('server-only', () => ({}));
@@ -424,5 +428,19 @@ describe('notifyDestockFailed', () => {
     await expect(
       notifyDestockFailed({ tenantId: 'tenant-1', orderId: 'order-4' }),
     ).resolves.toBeUndefined();
+  });
+});
+
+describe('notifyDestockRecovered', () => {
+  it('une notification au bon restaurant, qui dit de ne pas corriger a la main', async () => {
+    const db: Db = {};
+    useDb(db);
+    await notifyDestockRecovered('t1', 3);
+    expect(db.notifications).toHaveLength(1);
+    expect(db.notifications[0]).toMatchObject({
+      tenant_id: 't1',
+      type: 'stock_alert',
+      body: "3 ventes n'avaient pas été déduites, c'est fait cette nuit : ne corrigez pas à la main.",
+    });
   });
 });

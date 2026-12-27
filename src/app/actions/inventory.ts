@@ -2,6 +2,7 @@
 
 import { z } from 'zod';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { getTranslations } from 'next-intl/server';
 import { createInventoryService } from '@/services/inventory.service';
 import { scheduleLowStockCheck } from '@/lib/inventory/schedule-low-stock-check';
 import { ServiceError } from '@/services/errors';
@@ -275,6 +276,9 @@ export async function actionAdjustStock(
     scheduleLowStockCheck(tenantId, parsed.data.ingredient_id);
     return { success: true };
   } catch (err) {
+    if (err instanceof ServiceError && err.code === 'CONFLICT') {
+      return { error: (await getTranslations('errors'))('stockCountOpen') };
+    }
     if (err instanceof ServiceError) return { error: err.message };
     return { error: 'Erreur serveur' };
   }
@@ -487,6 +491,9 @@ export async function actionSetOpeningStock(
     scheduleLowStockCheck(tenantId, ingredientId);
     return { success: true };
   } catch (err) {
+    if (err instanceof ServiceError && err.code === 'CONFLICT') {
+      return { error: (await getTranslations('errors'))('stockCountOpen') };
+    }
     if (err instanceof ServiceError) return { error: err.message };
     return { error: 'Erreur serveur' };
   }
