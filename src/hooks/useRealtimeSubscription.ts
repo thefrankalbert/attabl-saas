@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { subscribeWithAuth } from '@/lib/supabase/realtime-auth';
-import { logger } from '@/lib/logger';
+import { useOutageWarning } from '@/hooks/useOutageWarning';
 import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
 
 interface UseRealtimeSubscriptionOptions<T extends Record<string, unknown>> {
@@ -70,6 +70,10 @@ export function useRealtimeSubscription<T extends Record<string, unknown>>({
     [channelName, table, filter, event, enabled],
   );
 
+  const { up: channelUp, down: channelDown } = useOutageWarning(
+    `${channelName}|${table}|${filter}|${event}|${enabled}`,
+  );
+
   useEffect(() => {
     if (!enabled) return;
 
@@ -129,6 +133,7 @@ export function useRealtimeSubscription<T extends Record<string, unknown>>({
         .subscribe((status) => {
           if (disposed) return;
           if (status === 'SUBSCRIBED') {
+            channelUp();
             // Back on its own: a pending rebuild would tear down this healthy channel
             // and lose the changes sent meanwhile.
             clearTimeout(reconnectTimer);
@@ -145,7 +150,7 @@ export function useRealtimeSubscription<T extends Record<string, unknown>>({
           }
           if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
             markMissed();
-            logger.warn(`Realtime channel ${channelName} down (${status}) - scheduling reconnect`);
+            channelDown(`Realtime channel ${channelName} still down after 60 s (${status})`);
             // Rebuild the channel after a short backoff. Guard against stacking timers.
             if (!reconnectTimer) {
               reconnectTimer = setTimeout(() => setRetryTick((t) => t + 1), 2000);
@@ -170,5 +175,5 @@ export function useRealtimeSubscription<T extends Record<string, unknown>>({
       if (reconnectTimer) clearTimeout(reconnectTimer);
       unsubscribe();
     };
-  }, [channelName, table, filter, event, enabled, retryTick]);
+  }, [channelName, table, filter, event, enabled, retryTick, channelUp, channelDown]);
 }
