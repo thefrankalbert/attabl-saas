@@ -14,6 +14,8 @@ import { calculateOrderTotal } from '@/lib/pricing/tax';
 import { logger } from '@/lib/logger';
 import { MAX_ITEM_QTY } from '@/lib/utils/cart-display';
 import { getDeviceId } from '@/lib/device-id';
+// Remplace le localStorage du navigateur dans ce fichier : il ne leve jamais.
+import { browserStorage as localStorage } from '@/lib/browser-storage';
 import type {
   ServiceType,
   PricingBreakdown,
