@@ -19,6 +19,24 @@ const SW_ENABLED = process.env.NODE_ENV === 'production';
 // le worker se met a jour a leur prochaine navigation.
 const SW_UPDATE_INTERVAL_MS = 60 * 60 * 1000;
 
+// Echecs qui ne sont pas des pannes du site (releve Sentry ATTABL-SAAS-3W) :
+// robots Google ("Rejected"), coupure reseau sous Chrome puis sous Safari.
+// shortcut: Safari dit aussi "load failed" pour un sw.js en 404 ou 500 ; Chrome,
+// lui, donne le code et avertit encore.
+const HARMLESS_FAILURES = [
+  /^Rejected$/,
+  /(^|: )An unknown error occurred when fetching the script\.?$/,
+  /^Script \S+\/sw\.js load failed$/,
+];
+
+function isHarmless(name: string | undefined, message: string): boolean {
+  // SecurityError : refus du navigateur (navigation privee, navigateur integre),
+  // sauf quand il signale un sw.js mal servi (HTML, redirection) ou bloque par notre CSP.
+  if (name === 'SecurityError' && !/mime type|redirect|content security policy/i.test(message))
+    return true;
+  return HARMLESS_FAILURES.some((pattern) => pattern.test(message));
+}
+
 export function RegisterSW() {
   useEffect(() => {
     if (!SW_ENABLED || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
@@ -36,10 +54,9 @@ export function RegisterSW() {
           registration.update().catch(() => undefined);
         }, SW_UPDATE_INTERVAL_MS);
       } catch (err) {
-        if (!cancelled) {
-          logger.warn('Service worker registration failed', {
-            error: err instanceof Error ? err.message : String(err),
-          });
+        const error = err instanceof Error ? err.message : String(err);
+        if (!cancelled && !isHarmless((err as Error | undefined)?.name, error)) {
+          logger.warn('Service worker registration failed', { error });
         }
       }
     })();
