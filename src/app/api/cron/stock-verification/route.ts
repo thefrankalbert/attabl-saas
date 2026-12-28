@@ -8,9 +8,9 @@ import { CRON_JOBS } from '@/lib/cron-jobs';
 import { createStockVerificationService } from '@/services/stock-verification.service';
 
 /**
- * Verificateur de nuit du stock, en lecture : ecarts stock / registre, ventes
- * jamais deduites, annulations sans remise en stock. Bearer CRON_SECRET, comme
- * les autres taches.
+ * Verificateur de nuit du stock : ecarts stock / registre, ventes jamais
+ * deduites (qu'il deduit quand c'est sur), annulations sans remise en stock.
+ * Bearer CRON_SECRET, comme les autres taches.
  */
 export async function GET(request: Request) {
   // L'horaire doit rester identique a celui de vercel.json.
