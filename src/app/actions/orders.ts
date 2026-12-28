@@ -179,7 +179,7 @@ const UNDO_BATCH_SIZE = 10;
  */
 async function undoOrdersBeforeDeletion(
   supabase: SupabaseClient,
-  user: { id: string; email?: string },
+  user: { id: string },
   orders: OrderToDelete[],
 ): Promise<string | null> {
   const admin = createAdminClient();
@@ -188,25 +188,7 @@ async function undoOrdersBeforeDeletion(
   const couponService = createCouponService(admin);
 
   const undo = async (order: OrderToDelete): Promise<void> => {
-    if (
-      order.status !== 'cancelled' &&
-      (await orderService.cancelOrder(order.id, order.tenant_id))
-    ) {
-      // Meme ligne que l'annulation : le journal de la suppression, ecrit par
-      // la base, ne verra plus que le statut "annulee".
-      await createAuditService(admin, {
-        tenantId: order.tenant_id,
-        userId: user.id,
-        userEmail: user.email,
-      }).log({
-        action: 'update',
-        entityType: 'order',
-        entityId: order.id,
-        oldData: { status: order.status },
-        newData: { status: 'cancelled', order_number: order.order_number },
-        metadata: { reason: 'suppression' },
-      });
-    }
+    if (order.status !== 'cancelled') await orderService.cancelOrder(order.id, order.tenant_id);
     await couponService.releaseForCancelledOrder(order.id, order.tenant_id);
     await inventoryService.restockOrder(order.id, order.tenant_id, user.id);
   };
@@ -481,7 +463,7 @@ export async function actionUpdateOrderStatus(
     // preparation" et "pret" sont des gestes de cuisine (`kitchen.track`),
     // servir reste ouvert a la salle. ANNULER est "Annuler" (lot 3) : en entier
     // sans code, borne avec le code d'un responsable (juge par la base).
-    const { supabase, user, levels, postes } = await getAuthenticatedUserForTenant(
+    const { supabase, user, levels } = await getAuthenticatedUserForTenant(
       parsed.data.tenantId,
       orderStatusRequirement(parsed.data.status),
     );
@@ -517,13 +499,6 @@ export async function actionUpdateOrderStatus(
       return { error: await overrideRequiredError() };
     }
     if (parsed.data.status === 'cancelled') {
-      // Pour le journal : le numero et le statut d'avant.
-      const { data: before } = await createAdminClient()
-        .from('orders')
-        .select('order_number, status')
-        .eq('id', realOrderId)
-        .eq('tenant_id', parsed.data.tenantId)
-        .maybeSingle();
       // Cancellation reverses side-effects (audit C7), in two halves by design:
       //  - cancelOrder (authenticated): refuse a paid order, set
       //    status='cancelled' by a guarded update.
@@ -539,23 +514,6 @@ export async function actionUpdateOrderStatus(
         parsed.data.tenantId,
         parsed.data.overrideId,
       );
-      // Journal : qui a annule. Un poste borne a deja sa ligne, ecrite par la
-      // base avec le code du responsable. Attendu (await), sinon la fin de la
-      // reponse peut l'emporter ; `log` ne leve jamais, l'annulation tient.
-      if (cancelledNow && levels['orders.cancel'] === 'full') {
-        await createAuditService(createAdminClient(), {
-          tenantId: parsed.data.tenantId,
-          userId: user.id,
-          userEmail: user.email ?? undefined,
-          userRole: postes.join('+'),
-        }).log({
-          action: 'update',
-          entityType: 'order',
-          entityId: realOrderId,
-          oldData: { status: before?.status },
-          newData: { status: 'cancelled', order_number: before?.order_number },
-        });
-      }
       // Never throws: a failure is logged, the cancellation itself stands.
       await createCouponService(createAdminClient()).releaseForCancelledOrder(
         realOrderId,
