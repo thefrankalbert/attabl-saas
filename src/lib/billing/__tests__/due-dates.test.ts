@@ -1,0 +1,131 @@
+import { describe, expect, it } from 'vitest';
+import {
+  compareDueDates,
+  dueDateOf,
+  type DueContext,
+  type DuePayment,
+  type DueTenantRow,
+} from '../due-dates';
+
+const NOW = Date.parse('2026-12-29T06:00:00Z');
+const inDays = (n: number) => new Date(NOW + n * 86_400_000).toISOString();
+const paid = (months: number): DuePayment => ({
+  date: inDays(-10),
+  amount: 100000,
+  currency: 'XOF',
+  method: 'bank_transfer',
+  reference: 'VIR-1',
+  months,
+});
+const due = (row: Partial<DueTenantRow>, context: Partial<DueContext> = {}) =>
+  dueDateOf(
+    {
+      id: 't1',
+      name: 'Resto',
+      slug: 'resto',
+      currency: 'XOF',
+      subscription_plan: 'pro',
+      subscription_status: 'active',
+      billing_interval: 'monthly',
+      freeze_reason: null,
+      trial_ends_at: null,
+      subscription_current_period_end: null,
+      stripe_subscription_id: null,
+      is_active: true,
+      suspended_at: null,
+      ...row,
+    },
+    { lastPayment: null, declaredPayment: false, keptOpen: null, ...context },
+    NOW,
+  );
+const active = (n: number, context?: Partial<DueContext>, row: Partial<DueTenantRow> = {}) =>
+  due({ subscription_current_period_end: inDays(n), ...row }, context);
+
+describe('dueDateOf', () => {
+  it.each([
+    // [mois payes, jours restants, etat, urgence]
+    [6, 31, 'paid', null],
+    [6, 30, 'to_chase', 'notice'],
+    [3, 30, 'to_chase', 'notice'],
+    [12, 8, 'to_chase', 'notice'],
+    [6, 7, 'to_chase', 'orange'],
+    [6, 4, 'to_chase', 'orange'],
+    [6, 3, 'to_chase', 'red'],
+    [1, 30, 'paid', null],
+    [1, 8, 'paid', null],
+    [1, 7, 'to_chase', 'orange'],
+    [1, 1, 'to_chase', 'red'],
+    [1, -1, 'late', 'red'],
+  ] as const)('%i mois payes, %i jours : %s, %s', (months, days, state, urgency) => {
+    expect(active(days, { lastPayment: paid(months) })).toMatchObject({
+      state,
+      urgency,
+      daysLeft: days,
+      paidMonths: months,
+    });
+  });
+
+  it('par carte : jamais a relancer, en retard seulement si Stripe ne renouvelle pas', () => {
+    const card = { stripe_subscription_id: 'sub_1' };
+    // Une vieille periode payee a la main ne dit rien de l'abonnement par carte.
+    expect(active(2, { lastPayment: paid(6) }, card)).toMatchObject({
+      state: 'paid',
+      urgency: null,
+      paidMonths: 1,
+      autoRenews: true,
+    });
+    expect(active(-1, {}, card)).toMatchObject({ state: 'paid' });
+    expect(active(-3, {}, card)).toMatchObject({ state: 'late' });
+    expect(active(20, {}, { ...card, subscription_status: 'past_due' })).toMatchObject({
+      state: 'late',
+    });
+  });
+
+  it('essai : loin, proche, termine, puis gele', () => {
+    const trial = (n: number, row: Partial<DueTenantRow> = {}) =>
+      due({ subscription_status: 'trial', trial_ends_at: inDays(n), ...row });
+    expect(trial(12)).toMatchObject({ state: 'trial', urgency: null, paidMonths: null });
+    expect(trial(5)).toMatchObject({ state: 'to_chase', urgency: 'orange' });
+    expect(trial(-0.2)).toMatchObject({ state: 'late', daysLeft: 0 });
+    expect(
+      trial(-2, { subscription_status: 'frozen', freeze_reason: 'trial_expired' }),
+    ).toMatchObject({ state: 'late', daysLeft: -2, freezeReason: 'trial_expired' });
+  });
+
+  it('garde ouvert : paiement attendu, tant que la date est bien celle de la prolongation', () => {
+    const row = { subscription_status: 'trial', trial_ends_at: inDays(15) };
+    const keptOpen = { method: 'bank_transfer', until: inDays(15) };
+    expect(due(row, { keptOpen })).toMatchObject({
+      state: 'awaiting_payment',
+      urgency: null,
+      expectedMethod: 'bank_transfer',
+    });
+    expect(due(row, { keptOpen: { ...keptOpen, until: inDays(9) } })).toMatchObject({
+      state: 'trial',
+      expectedMethod: null,
+    });
+    // Prolongation terminee sans paiement : plus rien d'attendu, c'est un retard.
+    expect(
+      due({ ...row, trial_ends_at: inDays(-1) }, { keptOpen: { ...keptOpen, until: inDays(-1) } }),
+    ).toMatchObject({ state: 'late', expectedMethod: null });
+  });
+
+  it('Orange Money declare : paiement attendu, meme gele', () => {
+    expect(active(-4, { declaredPayment: true }, { subscription_status: 'frozen' })).toMatchObject({
+      state: 'awaiting_payment',
+      urgency: 'red',
+      expectedMethod: 'orange_money',
+    });
+  });
+
+  it('sans date : echeance inconnue ; resilie ou en pause : rien a suivre', () => {
+    expect(due({})).toMatchObject({ state: 'unknown', daysLeft: null, urgency: null });
+    expect(due({ subscription_status: 'cancelled' })).toBeNull();
+    expect(due({ subscription_status: 'paused' })).toBeNull();
+  });
+
+  it('tri : en retard, puis la fin la plus proche, inconnues a la fin', () => {
+    const list = [due({}), active(40), active(-1), active(5)].flatMap((d) => d ?? []);
+    expect(list.sort(compareDueDates).map((d) => d.daysLeft)).toEqual([-1, 5, 40, null]);
+  });
+});

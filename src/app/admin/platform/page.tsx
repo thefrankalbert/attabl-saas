@@ -8,6 +8,7 @@ import { APP_VERSION } from '@/lib/app-version';
 import type { PlatformTenantRow, PlatformUserRow } from '@/types/platform-admin.types';
 import { loadReminderStats, type ReminderRuleStats } from '@/services/reminders/reminder-stats';
 import { logger } from '@/lib/logger';
+import { platformAlertEmail } from '@/services/due-dates.service';
 import { loadKeepOpenCounts } from '@/services/keep-open.service';
 import {
   loadMobileMoneyReview,
@@ -114,6 +115,7 @@ export default async function PlatformConsolePage() {
       appVersion={APP_VERSION}
       reminderStats={reminderStats}
       heartbeats={heartbeats}
+      morningSummaryReady={platformAlertEmail() !== null}
       supportPhone={supportContact?.display ?? ''}
       mobileMoneyReview={mobileMoneyReview}
       renderedAt={renderedAt.toISOString()}
