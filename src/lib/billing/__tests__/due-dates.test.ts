@@ -74,15 +74,22 @@ describe('dueDateOf', () => {
 
   const trial = (n: number, row: Partial<DueTenantRow> = {}) =>
     due({ subscription_status: 'trial', trial_ends_at: inDays(n), ...row });
-  const frozen = (freeze_reason: string | null, row: Partial<DueTenantRow> = {}) =>
-    due({
-      subscription_status: 'frozen',
-      is_active: false,
-      freeze_reason,
-      trial_ends_at: inDays(-3),
-      subscription_current_period_end: inDays(-5),
-      ...row,
-    });
+  const frozen = (
+    freeze_reason: string | null,
+    row: Partial<DueTenantRow> = {},
+    context?: Partial<DueContext>,
+  ) =>
+    due(
+      {
+        subscription_status: 'frozen',
+        is_active: false,
+        freeze_reason,
+        trial_ends_at: inDays(-3),
+        subscription_current_period_end: inDays(-5),
+        ...row,
+      },
+      context,
+    );
   it.each([
     ['a jour', active(20), 'none'],
     ['periode qui finit', active(5), 'renew'],
@@ -181,6 +188,28 @@ describe('dueDateOf', () => {
       urgency: 'red',
       expectedMethod: 'orange_money',
     });
+  });
+
+  it('ferme avec un paiement declare : attendu, mais dit ferme', () => {
+    expect(frozen('mobile_money_unpaid', {}, { declaredPayment: true })).toMatchObject({
+      state: 'awaiting_payment',
+      urgency: 'red',
+      daysLeft: -5,
+      closed: true,
+    });
+    expect(active(-1)).toMatchObject({ state: 'late', closed: false });
+    expect(trial(-0.2)).toMatchObject({ closed: true });
+    expect(active(20, {}, { suspended_at: inDays(-1) })).toMatchObject({ closed: true });
+  });
+
+  it('carte refusee ou litige, fin deja avancee : en retard, sans jours restants', () => {
+    const card = { stripe_subscription_id: 'sub_1', subscription_current_period_end: inDays(20) };
+    const late = { state: 'late', urgency: 'red', endsAt: null, daysLeft: null };
+    expect(due({ ...card, subscription_status: 'past_due' })).toMatchObject({
+      ...late,
+      closed: false,
+    });
+    expect(frozen('dispute', card)).toMatchObject({ ...late, closed: true });
   });
 
   it('sans date : echeance inconnue ; resilie ou en pause : rien a suivre', () => {
