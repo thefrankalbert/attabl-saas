@@ -95,7 +95,7 @@ export function createKeepOpenService(admin: SupabaseClient) {
 
       // L'ecriture rejoue la garde: un paiement, une suspension ou une
       // suppression arrives depuis la lecture ne sont pas ecrases.
-      const { error: writeError, count } = await admin
+      const write = admin
         .from('tenants')
         .update(
           {
@@ -112,6 +112,10 @@ export function createKeepOpenService(admin: SupabaseClient) {
         .is('suspended_at', null)
         .is('stripe_subscription_id', null)
         .or('freeze_reason.is.null,freeze_reason.eq.trial_expired');
+      // Deux prolongations en meme temps: la seconde ne raccourcit pas la premiere.
+      const { error: writeError, count } = await (row.trial_ends_at
+        ? write.eq('trial_ends_at', row.trial_ends_at)
+        : write.is('trial_ends_at', null));
       if (writeError || !count) {
         // Le journal annoncait une ouverture qui n'a pas eu lieu: il le dit.
         await recordPlatformAudit(admin, actor, { ...target, action: 'keep_open_tenant_failed' });

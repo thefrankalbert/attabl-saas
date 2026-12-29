@@ -3341,7 +3341,7 @@
           "mobile_money": "Mobile money"
         },
         "note": "Note interne (facultatif)",
-        "until": "Ouvert jusqu'au {date}. Sans paiement à cette date, il ferme. Les rappels déjà envoyés au client ne repartent pas : pensez à le relancer.",
+        "until": "Ouvert jusqu'au {date}. Sans paiement à cette date, il ferme. Pour l'instant, une période payée enregistrée avant cette date ne commence qu'à cette date. Les rappels déjà envoyés au client ne repartent pas : pensez à le relancer.",
         "cancel": "Annuler",
         "submit": "Garder ouvert",
         "saving": "Enregistrement...",

@@ -77,6 +77,9 @@ async function console_(browser: Browser, largeur = 1280, sombre = false): Promi
   const page = await ctx.newPage();
   await page.goto('/admin/platform');
   await expect(page.getByRole('heading', { name: 'Console plateforme' })).toBeVisible();
+  // Le titre vient du serveur: sans attendre la suite, un clic partirait avant
+  // que les boutons repondent.
+  await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => undefined);
   // La console suit la classe `dark` de <html> (next-themes).
   await page.evaluate((d) => document.documentElement.classList.toggle('dark', d), sombre);
   return page;

@@ -3341,7 +3341,7 @@
           "mobile_money": "Mobile money"
         },
         "note": "Internal note (optional)",
-        "until": "Open until {date}. Without a payment by then, it closes. Reminders already sent to the client are not sent again: remember to follow up.",
+        "until": "Open until {date}. Without a payment by then, it closes. For now, a paid period recorded before that date only starts on that date. Reminders already sent to the client are not sent again: remember to follow up.",
         "cancel": "Cancel",
         "submit": "Keep open",
         "saving": "Saving...",

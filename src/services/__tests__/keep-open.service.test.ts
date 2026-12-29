@@ -120,6 +120,7 @@ describe('keepOpen', () => {
   it.each([
     ['supprime', { deleted_at: '2026-12-28T00:00:00Z' }, /corbeille/],
     ['suspendu', { suspended_at: '2026-12-28T00:00:00Z' }, /suspendu/],
+    ['en essai mais ferme', { subscription_status: 'trial', freeze_reason: null }, /suspendu/],
     ['en litige', { freeze_reason: 'dispute' }, /litige/],
     ['facture carte impayee', { freeze_reason: 'stripe_unpaid' }, /impayée/],
     ['impaye carte depasse', { freeze_reason: 'past_due_overdue' }, /impayée/],
@@ -166,6 +167,7 @@ describe('keepOpen', () => {
       ['is', 'suspended_at', null],
       ['is', 'stripe_subscription_id', null],
       ['or', 'freeze_reason.is.null,freeze_reason.eq.trial_expired'],
+      ['eq', 'trial_ends_at', gele.trial_ends_at],
     ]);
     // Le journal, ecrit avant, dit aussi que rien ne s'est ouvert.
     expect(audits.map((a) => a.action)).toEqual(['keep_open_tenant', 'keep_open_tenant_failed']);

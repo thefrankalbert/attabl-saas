@@ -96,7 +96,7 @@ export function KeepOpenDialog({
 
   return (
     <Dialog open={target !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{t('title', { name: target?.name ?? '' })}</DialogTitle>
           <DialogDescription>{t('desc')}</DialogDescription>

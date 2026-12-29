@@ -10,6 +10,7 @@ import type { FreezeReason } from './freeze-reason';
  */
 export interface KeepOpenRow {
   subscription_status: string | null;
+  is_active: boolean | null;
   freeze_reason: string | null;
   stripe_subscription_id: string | null;
   suspended_at: string | null;
@@ -33,8 +34,9 @@ const CARD_UNPAID: readonly string[] = [
 /** La raison du refus, ou `null` si le restaurant peut rester ouvert. */
 export function keepOpenRefusal(row: KeepOpenRow): KeepOpenRefusal | null {
   if (row.deleted_at) return 'deleted';
-  if (row.suspended_at) return 'suspended';
   const status = row.subscription_status;
+  // Un essai ferme sans gel ni date: ancienne suspension, la console le dit suspendu.
+  if (row.suspended_at || (status === 'trial' && !row.is_active)) return 'suspended';
   const frozenFor = status === 'frozen' ? row.freeze_reason : null;
   if (frozenFor === 'dispute') return 'dispute';
   if (status === 'past_due' || (frozenFor && CARD_UNPAID.includes(frozenFor))) return 'card_unpaid';
