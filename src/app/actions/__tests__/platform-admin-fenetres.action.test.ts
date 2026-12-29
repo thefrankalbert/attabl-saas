@@ -17,11 +17,13 @@ const { requireSuperAdmin, service } = vi.hoisted(() => {
     restoreTenant: vi.fn(),
     unbanAdminUser: vi.fn(),
     restoreAdminUser: vi.fn(),
+    keepOpen: vi.fn(),
   };
   return { requireSuperAdmin: vi.fn(), service };
 });
 vi.mock('@/lib/auth/require-super-admin', () => ({ requireSuperAdmin }));
 vi.mock('@/services/platform-admin.service', () => ({ createPlatformAdminService: () => service }));
+vi.mock('@/services/keep-open.service', () => ({ createKeepOpenService: () => service }));
 vi.mock('@/services/platform-settings.service', () => ({ saveSupportContact: vi.fn() }));
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
@@ -47,6 +49,10 @@ const sensibles: Array<[string, () => Promise<unknown>]> = [
   ['actionBanAdminUser', () => actions.actionBanAdminUser(ID)],
   ['actionSoftDeleteAdminUser', () => actions.actionSoftDeleteAdminUser(ID)],
   ['actionUnsuspendTenant', () => actions.actionUnsuspendTenant(ID)],
+  [
+    'actionKeepTenantOpen',
+    () => actions.actionKeepTenantOpen({ tenantId: ID, days: 15, method: 'cash' }),
+  ],
   ['actionRestoreTenant', () => actions.actionRestoreTenant(ID)],
   ['actionUnbanAdminUser', () => actions.actionUnbanAdminUser(ID)],
   ['actionRestoreAdminUser', () => actions.actionRestoreAdminUser(ID)],

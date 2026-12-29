@@ -8,6 +8,7 @@ import { APP_VERSION } from '@/lib/app-version';
 import type { PlatformTenantRow, PlatformUserRow } from '@/types/platform-admin.types';
 import { loadReminderStats, type ReminderRuleStats } from '@/services/reminders/reminder-stats';
 import { logger } from '@/lib/logger';
+import { loadKeepOpenCounts } from '@/services/keep-open.service';
 import {
   loadMobileMoneyReview,
   type MobileMoneyReview,
@@ -52,7 +53,7 @@ export default async function PlatformConsolePage() {
     admin
       .from('tenants')
       .select(
-        'id, name, slug, subscription_plan, subscription_status, is_active, deleted_at, suspended_at, suspend_reason, custom_domain, currency, created_at',
+        'id, name, slug, subscription_plan, subscription_status, freeze_reason, trial_ends_at, subscription_current_period_end, stripe_subscription_id, is_active, deleted_at, suspended_at, suspend_reason, custom_domain, currency, created_at',
       )
       // The private platform tenant hosts the super-admin membership; it is not a
       // real storefront and must never appear as a manageable tenant.
@@ -98,6 +99,13 @@ export default async function PlatformConsolePage() {
   } catch (err) {
     logger.error('Platform console: pending activations failed', err);
   }
+  // null: la fenetre dit que le nombre de prolongations est inconnu.
+  let keepOpenCounts: Record<string, number> | null = null;
+  try {
+    keepOpenCounts = await loadKeepOpenCounts(admin);
+  } catch (err) {
+    logger.error('Platform console: keep-open counts failed', err);
+  }
 
   return (
     <PlatformConsole
@@ -109,6 +117,7 @@ export default async function PlatformConsolePage() {
       supportPhone={supportContact?.display ?? ''}
       mobileMoneyReview={mobileMoneyReview}
       renderedAt={renderedAt.toISOString()}
+      keepOpenCounts={keepOpenCounts}
       pendingActivations={pendingActivations.pending}
       pendingTruncated={pendingActivations.truncated}
     />

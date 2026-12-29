@@ -3,6 +3,7 @@ import { logger } from '@/lib/logger';
 import { isSubscriptionUsable } from '@/lib/plans/features';
 import { RETENTION } from '@/lib/legal/retention';
 import type { SubscriptionStatus } from '@/types/billing';
+import { freezeReasonLabel } from '@/lib/billing/freeze-reason';
 import { ServiceError } from './errors';
 import { isSeatLimitError, SEAT_LIMIT_PLATFORM_MESSAGE } from './plan-enforcement.service';
 import { createMemberSessionService } from './member-session.service';
@@ -31,6 +32,9 @@ export type PlatformAction =
   | 'client_activated'
   | 'suspend_tenant'
   | 'unsuspend_tenant'
+  | 'keep_open_tenant'
+  /** Journalise mais finalement pas ouvert (etat change entre-temps, erreur). */
+  | 'keep_open_tenant_failed'
   | 'soft_delete_tenant'
   | 'restore_tenant'
   | 'ban_user'
@@ -157,9 +161,9 @@ export function createPlatformAdminService(admin: SupabaseClient): PlatformAdmin
   ): void {
     if (isSubscriptionUsable(tenant.subscription_status as SubscriptionStatus)) return;
     if (tenant.subscription_status === 'frozen') {
-      const cause = tenant.freeze_reason ? ` (cause: ${tenant.freeze_reason})` : '';
+      const cause = freezeReasonLabel(tenant.freeze_reason);
       throw new ServiceError(
-        `Ce restaurant est gelé${cause}. Levez d'abord le gel d'abonnement avant de ${geste}.`,
+        `Ce restaurant est gelé${cause ? ` (${cause})` : ''}. Son abonnement doit repartir avant de ${geste}.`,
         'VALIDATION',
       );
     }

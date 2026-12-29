@@ -32,6 +32,11 @@ import {
   ManualSubscriptionDialog,
   type ManualSubscriptionTarget,
 } from './ManualSubscriptionDialog';
+import { KeepOpenDialog, type KeepOpenTarget } from './KeepOpenDialog';
+import { isTrialOver, TenantDeadline, TenantStatusBadge } from './TenantStatus';
+import { keepOpenRefusal } from '@/lib/billing/keep-open';
+import { isSubscriptionUsable } from '@/lib/plans/features';
+import type { SubscriptionStatus } from '@/types/billing';
 import type { MobileMoneyReview } from '@/services/mobile-money-review.service';
 import { useReverification } from '@/components/shared/mfa/ReverificationDialog';
 import type { CronHeartbeat } from '@/services/platform-settings.service';
@@ -61,6 +66,8 @@ interface PlatformConsoleProps {
   mobileMoneyReview: MobileMoneyReview | null;
   /** Heure du rendu serveur (ISO), pour juger le silence du telephone. */
   renderedAt: string;
+  /** Combien de fois chaque restaurant a deja ete garde ouvert (null si illisible). */
+  keepOpenCounts: Record<string, number> | null;
   /** Restaurants crees par la console dont le gerant n'a pas active son compte: id -> date du dernier lien. */
   pendingActivations: Record<string, string>;
   /** Plus d'activations en attente que la console n'en verifie (les plus anciennes sans badge). */
@@ -82,6 +89,7 @@ export function PlatformConsole({
   supportPhone,
   mobileMoneyReview,
   renderedAt,
+  keepOpenCounts,
   pendingActivations,
   pendingTruncated,
 }: PlatformConsoleProps) {
@@ -101,6 +109,9 @@ export function PlatformConsole({
   const [subscriptionTarget, setSubscriptionTarget] = useState<ManualSubscriptionTarget | null>(
     null,
   );
+
+  const [keepOpenTarget, setKeepOpenTarget] = useState<KeepOpenTarget | null>(null);
+  const now = new Date(renderedAt).getTime();
 
   const usersByTenant = useMemo(() => {
     const map = new Map<string, PlatformUserRow[]>();
@@ -162,12 +173,6 @@ export function PlatformConsole({
       });
       router.refresh();
     });
-  }
-
-  function statusBadge(tn: PlatformTenantRow) {
-    if (tn.deleted_at) return <Badge variant="destructive">{t('statusDeleted')}</Badge>;
-    if (!tn.is_active) return <Badge variant="warning">{t('statusSuspended')}</Badge>;
-    return <Badge variant="success">{t('statusActive')}</Badge>;
   }
 
   function userStatusBadge(u: PlatformUserRow) {
@@ -263,6 +268,13 @@ export function PlatformConsole({
                   {visible.map((tn) => {
                     const tenantUsers = usersByTenant.get(tn.id) ?? [];
                     const isOpen = expanded === tn.id;
+                    const usable = isSubscriptionUsable(
+                      tn.subscription_status as SubscriptionStatus,
+                    );
+                    const canKeepOpen = keepOpenRefusal(tn) === null;
+                    // Restaurant arrete faute d'abonnement: les gestes qui le
+                    // rouvrent passent devant, en plein.
+                    const needsPayment = !usable || isTrialOver(tn, now);
                     return (
                       <li
                         key={tn.id}
@@ -272,7 +284,9 @@ export function PlatformConsole({
                           <div className="flex min-w-0 flex-col gap-1">
                             <div className="flex min-w-0 flex-wrap items-center gap-2">
                               <span className="min-w-0 break-words font-medium">{tn.name}</span>
-                              <span className="shrink-0">{statusBadge(tn)}</span>
+                              <span className="shrink-0">
+                                <TenantStatusBadge tn={tn} now={now} />
+                              </span>
                               {pendingActivations[tn.id] && (
                                 <Badge variant="warning" className="shrink-0">
                                   {t('createClient.pendingBadge')}
@@ -292,8 +306,42 @@ export function PlatformConsole({
                               {tn.slug} - {tn.subscription_plan ?? '-'}
                               {tn.custom_domain ? ` - ${tn.custom_domain}` : ''}
                             </span>
+                            <TenantDeadline tn={tn} now={now} />
                           </div>
                           <div className="flex flex-wrap gap-2">
+                            {canKeepOpen && (
+                              <Button
+                                variant={needsPayment ? 'default' : 'outline'}
+                                size="sm"
+                                className="h-auto min-h-[44px] whitespace-normal"
+                                disabled={isPending}
+                                onClick={() =>
+                                  setKeepOpenTarget({
+                                    id: tn.id,
+                                    name: tn.name,
+                                    openedAt: Date.now(),
+                                    already: keepOpenCounts ? (keepOpenCounts[tn.id] ?? 0) : null,
+                                  })
+                                }
+                              >
+                                {t('keepOpen.action')}
+                              </Button>
+                            )}
+                            <Button
+                              variant={needsPayment && !canKeepOpen ? 'default' : 'outline'}
+                              size="sm"
+                              className="min-h-[44px]"
+                              disabled={isPending}
+                              onClick={() =>
+                                setSubscriptionTarget({
+                                  id: tn.id,
+                                  name: tn.name,
+                                  currency: tn.currency,
+                                })
+                              }
+                            >
+                              {t('manualSubscription.action')}
+                            </Button>
                             {pendingActivations[tn.id] && (
                               <Button
                                 variant="outline"
@@ -330,21 +378,6 @@ export function PlatformConsole({
                               size="sm"
                               className="min-h-[44px]"
                               disabled={isPending}
-                              onClick={() =>
-                                setSubscriptionTarget({
-                                  id: tn.id,
-                                  name: tn.name,
-                                  currency: tn.currency,
-                                })
-                              }
-                            >
-                              {t('manualSubscription.action')}
-                            </Button>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              className="min-h-[44px]"
-                              disabled={isPending}
                               onClick={() => impersonate(tn.id)}
                             >
                               {t('actionImpersonate')}
@@ -369,15 +402,18 @@ export function PlatformConsole({
                                 {t('actionSuspend')}
                               </Button>
                             ) : (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="min-h-[44px]"
-                                disabled={isPending}
-                                onClick={() => run(() => actionUnsuspendTenant(tn.id))}
-                              >
-                                {t('actionUnsuspend')}
-                              </Button>
+                              // Gele, resilie ou en pause: le serveur refuserait toujours.
+                              usable && (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  className="min-h-[44px]"
+                                  disabled={isPending}
+                                  onClick={() => run(() => actionUnsuspendTenant(tn.id))}
+                                >
+                                  {t('actionUnsuspend')}
+                                </Button>
+                              )
                             )}
                             <Button
                               variant="destructive"
@@ -532,7 +568,9 @@ export function PlatformConsole({
                           <span className="truncate font-medium" title={tn.name}>
                             {tn.name}
                           </span>
-                          <span className="shrink-0">{statusBadge(tn)}</span>
+                          <span className="shrink-0">
+                            <TenantStatusBadge tn={tn} now={now} />
+                          </span>
                         </div>
                         <span className="truncate text-xs text-app-text-secondary" title={tn.slug}>
                           {tn.slug}
@@ -588,6 +626,11 @@ export function PlatformConsole({
       <ManualSubscriptionDialog
         target={subscriptionTarget}
         onClose={() => setSubscriptionTarget(null)}
+        reverifiable={reverifiable}
+      />
+      <KeepOpenDialog
+        target={keepOpenTarget}
+        onClose={() => setKeepOpenTarget(null)}
         reverifiable={reverifiable}
       />
       {dialog}

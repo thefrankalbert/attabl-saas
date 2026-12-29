@@ -2954,6 +2954,13 @@
       "searchPlaceholder": "Search a restaurant...",
       "statusActive": "Active",
       "statusSuspended": "Suspended",
+      "statusTrialOver": "Trial ended",
+      "statusUnknown": "Unknown status",
+      "frozenBecause": "Frozen: {reason}",
+      "trialEndedOn": "Trial ended on {date}",
+      "trialEndsOn": "Trial until {date}",
+      "paidPeriodEndedOn": "Paid period ended on {date}",
+      "paidUntil": "Paid until {date}",
       "statusDeleted": "Deleted",
       "noResults": "No restaurants found",
       "emptyTrash": "Trash is empty",
@@ -3319,6 +3326,31 @@
         "confirmIrreversible": "A saved period cannot be undone in one click. If there is a mistake, do not activate again: contact the technical lead for a traced correction.",
         "back": "Edit",
         "confirm": "Confirm activation"
+      },
+      "keepOpen": {
+        "action": "Keep open while payment arrives",
+        "title": "Keep {name} open",
+        "desc": "The restaurant keeps taking orders while its payment arrives. No amount is recorded.",
+        "days": "Duration, starting today",
+        "daysOption": "{count} days",
+        "method": "Expected payment by",
+        "methodPlaceholder": "Choose",
+        "methods": {
+          "bank_transfer": "Bank transfer",
+          "check": "Check",
+          "cash": "Cash",
+          "card": "Card",
+          "mobile_money": "Mobile money"
+        },
+        "note": "Internal note (optional)",
+        "until": "Open until {date}. Without a payment by then, it closes. For now, a paid period recorded before that date only starts on that date. Reminders already sent to the client are not sent again: remember to follow up.",
+        "cancel": "Cancel",
+        "submit": "Keep open",
+        "saving": "Saving...",
+        "done": "Restaurant open until {date}.",
+        "genericError": "The operation did not complete. Try again.",
+        "already": "{count, plural, one {Already kept open # time.} other {Already kept open # times.}}",
+        "alreadyUnknown": "Number of earlier extensions: cannot be read right now."
       }
     },
     "tenants": {

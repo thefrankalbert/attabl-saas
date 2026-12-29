@@ -2954,6 +2954,13 @@
       "searchPlaceholder": "Rechercher un restaurant...",
       "statusActive": "Actif",
       "statusSuspended": "Suspendu",
+      "statusTrialOver": "Essai terminé",
+      "statusUnknown": "État inconnu",
+      "frozenBecause": "Gelé : {reason}",
+      "trialEndedOn": "Essai terminé le {date}",
+      "trialEndsOn": "Essai jusqu'au {date}",
+      "paidPeriodEndedOn": "Période payée finie le {date}",
+      "paidUntil": "Payé jusqu'au {date}",
       "statusDeleted": "Supprimé",
       "noResults": "Aucun restaurant",
       "emptyTrash": "La corbeille est vide",
@@ -3319,6 +3326,31 @@
         "confirmIrreversible": "Une période enregistrée ne s'annule pas d'un clic. En cas d'erreur, ne refaites pas d'activation : contactez le responsable technique pour une correction tracée.",
         "back": "Modifier",
         "confirm": "Confirmer l'activation"
+      },
+      "keepOpen": {
+        "action": "Garder ouvert en attendant le paiement",
+        "title": "Garder {name} ouvert",
+        "desc": "Le restaurant continue de prendre des commandes pendant que son paiement arrive. Aucune somme n'est enregistrée.",
+        "days": "Durée, à partir d'aujourd'hui",
+        "daysOption": "{count} jours",
+        "method": "Paiement attendu par",
+        "methodPlaceholder": "Choisir",
+        "methods": {
+          "bank_transfer": "Virement",
+          "check": "Chèque",
+          "cash": "Espèces",
+          "card": "Carte",
+          "mobile_money": "Mobile money"
+        },
+        "note": "Note interne (facultatif)",
+        "until": "Ouvert jusqu'au {date}. Sans paiement à cette date, il ferme. Pour l'instant, une période payée enregistrée avant cette date ne commence qu'à cette date. Les rappels déjà envoyés au client ne repartent pas : pensez à le relancer.",
+        "cancel": "Annuler",
+        "submit": "Garder ouvert",
+        "saving": "Enregistrement...",
+        "done": "Restaurant ouvert jusqu'au {date}.",
+        "genericError": "L'opération n'a pas abouti. Réessayez.",
+        "already": "Déjà gardé ouvert {count} fois.",
+        "alreadyUnknown": "Nombre de prolongations déjà faites : illisible pour le moment."
       }
     },
     "tenants": {
