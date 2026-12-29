@@ -73,6 +73,10 @@ export interface DueDate {
   currency: string | null;
   state: DueState;
   urgency: DueUrgency;
+  /**
+   * `null` : date inconnue, ou qui ne dit rien du retard. Une carte refusee ou un
+   * litige : Stripe avance la fin de periode avant de tenter le prelevement.
+   */
   endsAt: string | null;
   /** Jours restants, arrondis au-dessus. Negatif : jours de retard. */
   daysLeft: number | null;
@@ -83,6 +87,8 @@ export interface DueDate {
   /** Prelevee toute seule par Stripe : jamais a relancer. */
   autoRenews: boolean;
   suspended: boolean;
+  /** Le service est coupe en ce moment, meme si un paiement est attendu. */
+  closed: boolean;
   action: DueAction;
   contact: { email: string | null; phone: string | null };
   lastReminderAt: string | null;
@@ -153,6 +159,9 @@ export function dueDateOf(row: DueTenantRow, context: DueContext, now: number): 
   else if (daysLeft <= notice) state = 'to_chase';
   else state = onTrial ? 'trial' : 'paid';
 
+  // En retard avec une fin a venir : cette date n'est pas une echeance.
+  const misleading = state === 'late' && !ended;
+
   let urgency: DueUrgency = null;
   if (state === 'late') urgency = 'red';
   else if (daysLeft !== null && (state === 'to_chase' || state === 'awaiting_payment')) {
@@ -169,8 +178,8 @@ export function dueDateOf(row: DueTenantRow, context: DueContext, now: number): 
     currency: row.currency,
     state,
     urgency,
-    endsAt,
-    daysLeft,
+    endsAt: misleading ? null : endsAt,
+    daysLeft: misleading ? null : daysLeft,
     paidMonths,
     lastPayment: context.lastPayment,
     expectedMethod: context.declaredPayment
@@ -181,6 +190,7 @@ export function dueDateOf(row: DueTenantRow, context: DueContext, now: number): 
     freezeReason: status === 'frozen' ? row.freeze_reason : null,
     autoRenews,
     suspended: row.suspended_at !== null,
+    closed: row.suspended_at !== null || !row.is_active || status === 'frozen' || trialOver,
     action: actionOf(row, state, onTrial, trialOver, context.declaredPayment),
     contact: context.contact,
     lastReminderAt: context.lastReminderAt,
