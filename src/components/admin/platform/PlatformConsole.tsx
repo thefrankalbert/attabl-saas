@@ -391,7 +391,12 @@ export function PlatformConsole({
                                 onClick={() =>
                                   setConfirm({
                                     title: t('confirmSuspendTitle'),
-                                    description: t('confirmSuspendDesc', { name: tn.name }),
+                                    description: [
+                                      t('confirmSuspendDesc', { name: tn.name }),
+                                      tn.stripe_subscription_id && t('cardSuspendWarning'),
+                                    ]
+                                      .filter(Boolean)
+                                      .join(' '),
                                     confirmLabel: t('actionSuspend'),
                                     withReason: true,
                                     onConfirm: (reason) =>
@@ -423,7 +428,12 @@ export function PlatformConsole({
                               onClick={() =>
                                 setConfirm({
                                   title: t('confirmDeleteTitle'),
-                                  description: t('confirmDeleteDesc', { name: tn.name }),
+                                  description: [
+                                    t('confirmDeleteDesc', { name: tn.name }),
+                                    tn.stripe_subscription_id && t('cardDeleteWarning'),
+                                  ]
+                                    .filter(Boolean)
+                                    .join(' '),
                                   confirmLabel: t('actionDelete'),
                                   destructive: true,
                                   withReason: true,

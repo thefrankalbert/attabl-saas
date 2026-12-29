@@ -6,6 +6,7 @@ import type { SubscriptionStatus } from '@/types/billing';
 import { freezeReasonLabel } from '@/lib/billing/freeze-reason';
 import { ServiceError } from './errors';
 import { isSeatLimitError, SEAT_LIMIT_PLATFORM_MESSAGE } from './plan-enforcement.service';
+import { arreterFacturationStripe, type StripeSubscriptionApi } from './stop-card-billing.service';
 import { createMemberSessionService } from './member-session.service';
 
 /**
@@ -110,7 +111,10 @@ export async function recordPlatformAudit(
   return true;
 }
 
-export function createPlatformAdminService(admin: SupabaseClient): PlatformAdminService {
+export function createPlatformAdminService(
+  admin: SupabaseClient,
+  stripe: StripeSubscriptionApi,
+): PlatformAdminService {
   /** See recordPlatformAudit. */
   async function audit(actor: PlatformActor, input: AuditInput): Promise<void> {
     await recordPlatformAudit(admin, actor, input);
@@ -318,6 +322,16 @@ export function createPlatformAdminService(admin: SupabaseClient): PlatformAdmin
 
     async softDeleteTenant(tenantId, actor, reason) {
       const label = await getTenantLabel(tenantId);
+      // Carte d'abord, fermeture ensuite: un echec chez Stripe laisse tout intact.
+      const { data: card, error: cardError } = await admin
+        .from('tenants')
+        .select('id, deleted_at, stripe_customer_id, stripe_subscription_id')
+        .eq('id', tenantId)
+        .maybeSingle();
+      if (cardError || !card) {
+        throw new ServiceError('Échec de la suppression', 'INTERNAL', cardError);
+      }
+      if (!card.deleted_at) await arreterFacturationStripe(stripe, card);
       const { error, count } = await admin
         .from('tenants')
         .update(

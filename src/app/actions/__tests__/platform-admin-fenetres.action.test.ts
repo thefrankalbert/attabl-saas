@@ -35,6 +35,7 @@ vi.mock('@/lib/supabase/admin', () => ({
   }),
 }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), updateTag: vi.fn() }));
+vi.mock('@/lib/stripe/server', () => ({ stripe: {} }));
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }));
 
 import * as actions from '../platform-admin';
