@@ -7,6 +7,8 @@ import { AuthError } from '@/lib/auth/get-session';
 import { FENETRE_SENSIBLE_SECONDES } from '@/lib/auth/session-plateforme';
 import { ServiceError } from '@/services/errors';
 import { createPlatformAdminService } from '@/services/platform-admin.service';
+import { createKeepOpenService } from '@/services/keep-open.service';
+import { keepOpenSchema } from '@/lib/validations/keep-open.schema';
 import {
   tenantActionSchema,
   adminUserActionSchema,
@@ -130,6 +132,29 @@ export async function actionUnsuspendTenant(tenantId: string): Promise<ActionRes
     return { success: true };
   } catch (err) {
     return toFailure(err, 'Échec de la réactivation');
+  }
+}
+
+type KeepOpenResponse = ActionResponse & {
+  /** Nouvelle fin d'essai (ISO). */
+  until?: string;
+};
+
+/** Garde un restaurant ouvert en attendant son paiement. Aucun argent enregistre. */
+export async function actionKeepTenantOpen(input: unknown): Promise<KeepOpenResponse> {
+  try {
+    const { user } = await requireSuperAdmin(SENSIBLE);
+    const parsed = keepOpenSchema.safeParse(input);
+    if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Données invalides' };
+
+    const result = await createKeepOpenService(createAdminClient()).keepOpen(parsed.data, {
+      userId: user.id,
+      email: user.email,
+    });
+    bustTenantCaches();
+    return { success: true, ...result };
+  } catch (err) {
+    return toFailure(err, "Le restaurant n'a pas pu être rouvert");
   }
 }
 
