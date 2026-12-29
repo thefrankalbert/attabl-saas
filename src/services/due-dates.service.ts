@@ -27,11 +27,48 @@ interface PaymentRow {
   billing_interval: string;
   decided_at: string | null;
   created_at: string;
+  reminders_for: string | null;
+  reminder_d7_at: string | null;
+  reminder_d3_at: string | null;
+  reminder_d0_at: string | null;
+}
+
+interface TenantRow extends DueTenantRow {
+  phone: string | null;
+  activation_events: Record<string, unknown> | null;
+  owners: { email: string | null; phone: string | null }[] | null;
 }
 
 interface KeepOpenRow {
   tenant_id: string | null;
   metadata: { expected_method?: string; next?: { trial_ends_at?: string } } | null;
+}
+
+/** Le plus recent, ou `null`. Ce qui n'est pas une date est ignore. */
+function latest(dates: unknown[]): string | null {
+  const known = dates.filter((d): d is string => typeof d === 'string' && !isNaN(Date.parse(d)));
+  return known.sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? null;
+}
+
+/**
+ * Dernier rappel d'echeance parti : ceux de l'essai (J-7, J-3, J0) ou ceux de la
+ * periode payee en cours. Sans adresse, la base note un rappel que personne n'a
+ * recu : il ne compte pas.
+ */
+function lastReminder(row: TenantRow, paid: PaymentRow | undefined): string | null {
+  if (!row.owners?.some((o) => o.email)) return null;
+  if (row.subscription_status === 'trial' || row.freeze_reason === 'trial_expired') {
+    return latest(
+      Object.entries(row.activation_events ?? {})
+        .filter(([key]) => /^trial_end_j\d+_sent$/.test(key))
+        .map(([, at]) => at),
+    );
+  }
+  const end = row.subscription_current_period_end;
+  if (!paid?.reminders_for || !end || Date.parse(paid.reminders_for) !== Date.parse(end)) {
+    return null;
+  }
+  return latest([paid.reminder_d7_at, paid.reminder_d3_at, paid.reminder_d0_at]);
 }
 
 /**
@@ -46,14 +83,18 @@ export async function loadDueDates(admin: SupabaseClient, now: Date): Promise<Du
     admin
       .from('tenants')
       .select(
-        'id, name, slug, currency, subscription_plan, subscription_status, billing_interval, freeze_reason, trial_ends_at, subscription_current_period_end, stripe_subscription_id, is_active, suspended_at',
+        'id, name, slug, currency, subscription_plan, subscription_status, billing_interval, freeze_reason, trial_ends_at, subscription_current_period_end, stripe_subscription_id, is_active, suspended_at, phone, activation_events, owners:admin_users(email, phone)',
       )
       .neq('slug', '__platform')
-      .is('deleted_at', null),
+      .is('deleted_at', null)
+      .contains('owners.postes', ['owner'])
+      .eq('owners.is_active', true)
+      .is('owners.deleted_at', null)
+      .order('created_at', { referencedTable: 'owners' }),
     admin
       .from('subscription_mm_payments')
       .select(
-        'tenant_id, operator, status, amount, currency, payment_method, transaction_ref, months, billing_interval, decided_at, created_at',
+        'tenant_id, operator, status, amount, currency, payment_method, transaction_ref, months, billing_interval, decided_at, created_at, reminders_for, reminder_d7_at, reminder_d3_at, reminder_d0_at',
       )
       .order('created_at', { ascending: false }),
     admin
@@ -65,8 +106,10 @@ export async function loadDueDates(admin: SupabaseClient, now: Date): Promise<Du
   const error = tenants.error ?? payments.error ?? keptOpen.error;
   if (error) throw new ServiceError('Échéances illisibles', 'INTERNAL', error);
 
-  const contexts = new Map<string, DueContext>();
-  const contextOf = (tenantId: string): DueContext => {
+  type History = Pick<DueContext, 'lastPayment' | 'declaredPayment' | 'keptOpen'>;
+  const contexts = new Map<string, History>();
+  const applied = new Map<string, PaymentRow>();
+  const contextOf = (tenantId: string): History => {
     let context = contexts.get(tenantId);
     if (!context) {
       context = { lastPayment: null, declaredPayment: false, keptOpen: null };
@@ -84,6 +127,7 @@ export async function loadDueDates(admin: SupabaseClient, now: Date): Promise<Du
       context.declaredPayment = p.status === 'pending' || p.status === 'needs_review';
     }
     if (p.status === 'applied' && !context.lastPayment) {
+      applied.set(p.tenant_id, p);
       context.lastPayment = {
         date: p.decided_at ?? p.created_at,
         amount: Number(p.amount),
@@ -101,8 +145,21 @@ export async function loadDueDates(admin: SupabaseClient, now: Date): Promise<Du
     context.keptOpen ??= { method: metadata.expected_method, until };
   }
 
-  return ((tenants.data ?? []) as DueTenantRow[])
-    .map((row) => dueDateOf(row, contextOf(row.id), now.getTime()))
+  return ((tenants.data ?? []) as TenantRow[])
+    .map((row) =>
+      dueDateOf(
+        row,
+        {
+          ...contextOf(row.id),
+          contact: {
+            email: row.owners?.find((o) => o.email)?.email ?? null,
+            phone: row.owners?.find((o) => o.phone)?.phone ?? row.phone,
+          },
+          lastReminderAt: lastReminder(row, applied.get(row.id)),
+        },
+        now.getTime(),
+      ),
+    )
     .filter((due) => due !== null)
     .sort(compareDueDates);
 }

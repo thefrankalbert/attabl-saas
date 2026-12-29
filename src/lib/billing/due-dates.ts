@@ -1,3 +1,5 @@
+import { FREEZE_REASONS } from './freeze-reason';
+import { keepOpenRefusal } from './keep-open';
 import { isTrialLapsed } from './tenant-lock';
 
 /**
@@ -17,6 +19,12 @@ const CARD_RENEWAL_GRACE_DAYS = 2;
 
 export type DueState = 'paid' | 'awaiting_payment' | 'to_chase' | 'late' | 'unknown' | 'trial';
 export type DueUrgency = 'red' | 'orange' | 'notice' | null;
+/**
+ * Le geste a mettre en avant : enregistrer une periode payee, garder ouvert,
+ * rouvrir un essai fini, confirmer un paiement Orange Money declare, ou rien
+ * (a jour, suspendu, ou affaire a regler dans Stripe).
+ */
+export type DueAction = 'renew' | 'keep_open' | 'reopen' | 'confirm_payment' | 'none';
 
 export interface DueTenantRow {
   id: string;
@@ -51,6 +59,10 @@ export interface DueContext {
   declaredPayment: boolean;
   /** Derniere fois ou ATTABL l'a garde ouvert : moyen attendu et nouvelle fin. */
   keptOpen: { method: string; until: string } | null;
+  /** Proprietaire du restaurant, pour le relancer. */
+  contact: { email: string | null; phone: string | null };
+  /** Dernier rappel d'echeance parti par e-mail au restaurant. */
+  lastReminderAt: string | null;
 }
 
 export interface DueDate {
@@ -71,12 +83,38 @@ export interface DueDate {
   /** Prelevee toute seule par Stripe : jamais a relancer. */
   autoRenews: boolean;
   suspended: boolean;
+  action: DueAction;
+  contact: { email: string | null; phone: string | null };
+  lastReminderAt: string | null;
 }
 
 function daysUntil(end: string, now: number): number {
   const days = (Date.parse(end) - now) / DAY_MS;
   // `|| 0` : pas de zero negatif.
   return (days > 0 ? Math.ceil(days) : Math.trunc(days)) || 0;
+}
+
+/** Gels qui se reglent dans Stripe, jamais par un paiement saisi a la main. */
+const STRIPE_FREEZES: readonly string[] = [FREEZE_REASONS.DISPUTE, FREEZE_REASONS.STRIPE_UNPAID];
+
+function actionOf(
+  row: DueTenantRow,
+  state: DueState,
+  onTrial: boolean,
+  trialOver: boolean,
+  declaredPayment: boolean,
+): DueAction {
+  if (row.suspended_at) return 'none';
+  if (declaredPayment) return 'confirm_payment';
+  if (row.stripe_subscription_id || STRIPE_FREEZES.includes(row.freeze_reason ?? '')) return 'none';
+  // Gel sans cause connue : la base refuse de le lever par un paiement.
+  if (row.subscription_status === 'frozen' && !row.freeze_reason) return 'none';
+  if (state === 'awaiting_payment') return 'renew';
+  if (state !== 'to_chase' && state !== 'late') return 'none';
+  if (!onTrial) return 'renew';
+  // Meme regle que le bouton et le serveur.
+  if (keepOpenRefusal({ ...row, deleted_at: null })) return 'none';
+  return trialOver ? 'reopen' : 'keep_open';
 }
 
 /** `null` : rien a suivre (resilie ou en pause). */
@@ -143,6 +181,9 @@ export function dueDateOf(row: DueTenantRow, context: DueContext, now: number): 
     freezeReason: status === 'frozen' ? row.freeze_reason : null,
     autoRenews,
     suspended: row.suspended_at !== null,
+    action: actionOf(row, state, onTrial, trialOver, context.declaredPayment),
+    contact: context.contact,
+    lastReminderAt: context.lastReminderAt,
   };
 }
 

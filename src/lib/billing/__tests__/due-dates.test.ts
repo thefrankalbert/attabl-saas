@@ -35,7 +35,14 @@ const due = (row: Partial<DueTenantRow>, context: Partial<DueContext> = {}) =>
       suspended_at: null,
       ...row,
     },
-    { lastPayment: null, declaredPayment: false, keptOpen: null, ...context },
+    {
+      lastPayment: null,
+      declaredPayment: false,
+      keptOpen: null,
+      contact: { email: null, phone: null },
+      lastReminderAt: null,
+      ...context,
+    },
     NOW,
   );
 const active = (n: number, context?: Partial<DueContext>, row: Partial<DueTenantRow> = {}) =>
@@ -63,6 +70,45 @@ describe('dueDateOf', () => {
       daysLeft: days,
       paidMonths: months,
     });
+  });
+
+  const trial = (n: number, row: Partial<DueTenantRow> = {}) =>
+    due({ subscription_status: 'trial', trial_ends_at: inDays(n), ...row });
+  const frozen = (freeze_reason: string | null, row: Partial<DueTenantRow> = {}) =>
+    due({
+      subscription_status: 'frozen',
+      is_active: false,
+      freeze_reason,
+      trial_ends_at: inDays(-3),
+      subscription_current_period_end: inDays(-5),
+      ...row,
+    });
+  it.each([
+    ['a jour', active(20), 'none'],
+    ['periode qui finit', active(5), 'renew'],
+    ['periode finie, encore ouvert', active(-1), 'renew'],
+    ['periode finie, coupe', frozen('mobile_money_unpaid'), 'renew'],
+    ['essai loin de la fin', trial(12), 'none'],
+    ['essai qui finit', trial(3), 'keep_open'],
+    ['essai fini, pas encore gele', trial(-1), 'reopen'],
+    ['essai fini, gele', frozen('trial_expired'), 'reopen'],
+    [
+      'garde ouvert en attendant le paiement',
+      due(
+        { subscription_status: 'trial', trial_ends_at: inDays(9) },
+        { keptOpen: { method: 'check', until: inDays(9) } },
+      ),
+      'renew',
+    ],
+    ['paiement declare', active(2, { declaredPayment: true }), 'confirm_payment'],
+    ['carte en retard', active(-5, {}, { stripe_subscription_id: 'sub_1' }), 'none'],
+    ['litige', frozen('dispute'), 'none'],
+    ['gel sans cause', frozen(null), 'none'],
+    ['facture carte impayee', frozen('stripe_unpaid'), 'none'],
+    ['suspendu', active(2, {}, { suspended_at: inDays(-1) }), 'none'],
+    ['essai ferme sans gel (ancienne suspension)', trial(3, { is_active: false }), 'none'],
+  ] as const)('geste mis en avant, %s', (_nom, result, action) => {
+    expect(result?.action).toBe(action);
   });
 
   it('par carte : jamais a relancer, en retard seulement si Stripe ne renouvelle pas', () => {
