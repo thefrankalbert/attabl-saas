@@ -21,10 +21,12 @@ export type DueState = 'paid' | 'awaiting_payment' | 'to_chase' | 'late' | 'unkn
 export type DueUrgency = 'red' | 'orange' | 'notice' | null;
 /**
  * Le geste a mettre en avant : enregistrer une periode payee, garder ouvert,
- * rouvrir un essai fini, confirmer un paiement Orange Money declare, ou rien
- * (a jour, suspendu, ou affaire a regler dans Stripe).
+ * rouvrir un essai fini, confirmer un paiement Orange Money declare, lever la
+ * suspension posee par ATTABL (avant tout autre geste), ou rien (a jour, ou
+ * affaire a regler dans Stripe).
  */
-export type DueAction = 'renew' | 'keep_open' | 'reopen' | 'confirm_payment' | 'none';
+export type DueAction =
+  'renew' | 'keep_open' | 'reopen' | 'confirm_payment' | 'lift_suspension' | 'none';
 
 export interface DueTenantRow {
   id: string;
@@ -115,7 +117,7 @@ function actionOf(
   declaredPayment: boolean,
   now: number,
 ): DueAction {
-  if (row.suspended_at) return 'none';
+  if (row.suspended_at) return 'lift_suspension';
   if (declaredPayment) return 'confirm_payment';
   if (row.stripe_subscription_id || STRIPE_FREEZES.includes(row.freeze_reason ?? '')) return 'none';
   // Gel sans cause connue : la base refuse de le lever par un paiement.
