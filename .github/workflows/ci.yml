@@ -338,12 +338,16 @@ jobs:
         # la stack Supabase trois fois, soit 6 a 10 minutes perdues pour rien.
         # 09-casse: aucun ecran casse (debordement, libelle coupe, controle
         # recouvert, regles axe-core de mise en page) aux 5 largeurs.
-        run: bash scripts/run-journeys-local.sh "08-bola|04-service|03-staff|09-casse"
+        # 11-console: un restaurant gele, garde ouvert en attendant son paiement,
+        # puis paye, avec le vrai gel de la nuit entre les deux.
+        run: bash scripts/run-journeys-local.sh "08-bola|04-service|03-staff|09-casse|11-console"
 
-      - name: Rapport Playwright (en cas d echec)
+      - name: Rapport Playwright (et captures de la console)
         # Sans cet artefact, un echec de parcours n'est qu'une ligne rouge: le
         # rapport HTML porte la trace, la capture et le DOM du moment exact.
-        if: failure()
+        # Garde aussi en cas de succes: le parcours 11 y joint les captures de la
+        # console (375 et 1280, clair et sombre), a regarder avant de fusionner.
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: journeys-report

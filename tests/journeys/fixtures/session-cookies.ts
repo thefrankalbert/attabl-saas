@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type Session } from '@supabase/supabase-js';
 import { createServerClient } from '@supabase/ssr';
 import { journeyEnv } from './env';
 import type { Persona } from './personas';
@@ -23,8 +23,13 @@ export async function sessionProprietaire(owner: Persona): Promise<SessionCookie
     password: owner.password ?? '',
   });
   if (error || !data.session) throw new Error(`connexion proprietaire: ${error?.message}`);
+  return cookiesDeSession(data.session);
+}
+
+/** Une session Supabase deja ouverte (aal2 comprise), posee en cookies de l'app. */
+export async function cookiesDeSession(session: Session): Promise<SessionCookies> {
   const poses: Array<{ name: string; value: string }> = [];
-  const ssr = createServerClient(url, anon, {
+  const ssr = createServerClient(journeyEnv.supabaseUrl, journeyEnv.supabaseAnonKey, {
     cookies: {
       getAll: () => [],
       setAll: (c) => {
@@ -33,8 +38,8 @@ export async function sessionProprietaire(owner: Persona): Promise<SessionCookie
     },
   });
   await ssr.auth.setSession({
-    access_token: data.session.access_token,
-    refresh_token: data.session.refresh_token,
+    access_token: session.access_token,
+    refresh_token: session.refresh_token,
   });
   const host = new URL(journeyEnv.baseURL).hostname;
   return {

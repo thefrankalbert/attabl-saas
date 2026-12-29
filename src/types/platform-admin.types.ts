@@ -9,6 +9,10 @@ export interface PlatformTenantRow {
   slug: string;
   subscription_plan: string | null;
   subscription_status: string | null;
+  freeze_reason: string | null;
+  trial_ends_at: string | null;
+  subscription_current_period_end: string | null;
+  stripe_subscription_id: string | null;
   is_active: boolean;
   deleted_at: string | null;
   suspended_at: string | null;
