@@ -174,7 +174,6 @@ const ALTERNATES: Partial<Record<IllustrationKey, readonly IllustrationKey[]>> =
   mafe: ['yassa', 'rizgras', 'foutou'],
   fish: ['seafood'],
   steak: ['skewers'],
-  pasta: ['pizza'],
   salad: ['starter'],
   starter: ['skewers'],
   sandwich: ['burger', 'chawarma', 'hotdog'],
@@ -188,7 +187,8 @@ const ALTERNATES: Partial<Record<IllustrationKey, readonly IllustrationKey[]>> =
 const FALLBACK: IllustrationKey = 'formule';
 
 /**
- * Une image par carte de la rangee, dans le meme ordre (null: photo ou icone). Choix du restaurant,
+ * Une image par carte de la rangee, dans le meme ordre (null: photo ou icone).
+ * Choix du restaurant,
  * sinon sa photo (null ici), sinon d'apres le nom: jamais deux fois la meme
  * tant qu'une autre convient.
  */

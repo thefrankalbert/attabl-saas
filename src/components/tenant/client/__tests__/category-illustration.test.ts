@@ -281,6 +281,38 @@ describe('illustrations de categorie', () => {
     expect(keys('Entrées', 'Pour Commencer')).toEqual(srcs('salad', 'starter'));
   });
 
+  it('sert les 24 categories du Radisson, sans couverts ni image d un autre produit', () => {
+    const radisson = [
+      ['Entrées', 'salad'],
+      ['Pour Commencer', 'starter'],
+      ['Snacks', 'chawarma'],
+      ['Cocktails Alcoolisés', 'cocktail'],
+      ['Plats', 'rice'],
+      ['Cocktails Sans Alcool', 'smoothie'],
+      ['Plats Principaux', 'yassa'],
+      ['Boissons Chaudes', 'coffee'],
+      ['Plats Africains', 'mafe'],
+      ['Pasta', 'pasta'],
+      ['Sodas', 'soda'],
+      ['Pizza au Four à Sole', 'pizza'],
+      ['Nos Pâtes', 'pasta'],
+      ['Jus Frais & Eaux', 'juice'],
+      ['Plat Végétarien', 'vegetarien'],
+      ['Douceurs', 'cake'],
+      ['Bières', 'beer'],
+      ['Nos accompagnements', 'plantain'],
+      ['Apéritifs & Mélanges', 'cocktail'],
+      ['Douceurs & Desserts', 'crepes'],
+      ['Spiritueux', 'wine'],
+      ['Entre Deux Doigts', 'sandwich'],
+      ['Vins', 'wine'],
+      ['Nos Hamburgers', 'burger'],
+    ] as const;
+    expect(keys(...radisson.map(([name]) => name))).toEqual(
+      srcs(...radisson.map(([, key]) => key)),
+    );
+  });
+
   it('ne prend pas une entrecote pour une entree', () => {
     expect(deriveCategoryIconKey('Entrecôte')).toBe('main');
     expect(deriveCategoryIconKey('Entrées')).toBe('starter');
