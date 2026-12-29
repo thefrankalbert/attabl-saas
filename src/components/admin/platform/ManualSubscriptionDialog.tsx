@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useFormatter, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
@@ -79,8 +79,7 @@ function defaultsFor(target: ManualSubscriptionTarget | null): ManualActivationF
     amount: '',
     currency,
     method: 'cash',
-    // Un seul numero par ouverture: `target` ne change pas tant qu'elle est ouverte.
-    reference: target ? proposeReceiptNumber() : '',
+    reference: '',
     note: '',
   };
 }
@@ -113,6 +112,8 @@ export function ManualSubscriptionDialog({
     defaultValues: defaultsFor(target),
   });
 
+  const method = useWatch({ control: form.control, name: 'method' });
+
   const targetId = target?.id ?? null;
   useEffect(() => {
     if (!targetId) return;
@@ -129,10 +130,21 @@ export function ManualSubscriptionDialog({
     };
   }, [targetId, reverifiable, t]);
 
+  // Numero propose, un seul par ouverture (`target` ne change pas entre-temps).
+  // Especes seulement : ailleurs, la vraie reference est ce qui empeche
+  // d'enregistrer deux fois le meme paiement.
+  const proposed = useRef('');
   useEffect(() => {
-    form.reset(defaultsFor(target));
+    proposed.current = target ? proposeReceiptNumber() : '';
+    form.reset({ ...defaultsFor(target), reference: proposed.current });
     setPending(null);
   }, [target, form]);
+
+  function onMethodChange(method: string) {
+    const current = form.getValues('reference');
+    if (method === 'cash' && current === '') form.setValue('reference', proposed.current);
+    if (method !== 'cash' && current === proposed.current) form.setValue('reference', '');
+  }
 
   function date(iso: string | Date | null): string {
     return iso ? format.dateTime(new Date(iso), { dateStyle: 'medium' }) : '-';
@@ -419,7 +431,13 @@ export function ManualSubscriptionDialog({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>{t('method')}</FormLabel>
-                      <Select value={field.value} onValueChange={field.onChange}>
+                      <Select
+                        value={field.value}
+                        onValueChange={(m) => {
+                          field.onChange(m);
+                          onMethodChange(m);
+                        }}
+                      >
                         <FormControl>
                           <SelectTrigger className="w-full">
                             <SelectValue />
@@ -446,7 +464,9 @@ export function ManualSubscriptionDialog({
                       <FormControl>
                         <Input autoComplete="off" placeholder="RECU-2026-001" {...field} />
                       </FormControl>
-                      <FormDescription>{t('referenceHelp')}</FormDescription>
+                      <FormDescription>
+                        {t(method === 'cash' ? 'referenceHelpCash' : 'referenceHelp')}
+                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
