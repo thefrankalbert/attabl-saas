@@ -105,7 +105,7 @@ export function createManualSubscriptionService(admin: SupabaseClient) {
           .order('period_end', { ascending: false }),
         admin
           .from('subscription_payment_waits')
-          .select('period_start, until')
+          .select('period_start, until, renews_period_end')
           .eq('tenant_id', tenantId)
           .is('closed_at', null)
           .maybeSingle(),
@@ -122,13 +122,23 @@ export function createManualSubscriptionService(admin: SupabaseClient) {
       // Pas forcement le dernier : une formule changee en cours de route laisse
       // derriere elle une periode payee qui finissait plus tard.
       const current = paid.find((p) => p.period_end === t.subscription_current_period_end);
-      const open = wait.data as { period_start: string; until: string } | null;
+      const open = wait.data as {
+        period_start: string;
+        until: string;
+        renews_period_end: string | null;
+      } | null;
+      // Une attente ne vaut que pour la date qu'elle prolonge.
+      const waitHolds =
+        open !== null &&
+        (open.renews_period_end
+          ? open.renews_period_end === t.subscription_current_period_end
+          : open.until === t.trial_ends_at);
       return {
         status: t.subscription_status,
         plan: t.subscription_plan,
         periodEnd: t.subscription_current_period_end,
         trialEndsAt: t.trial_ends_at,
-        waitStart: open && open.until === t.trial_ends_at ? open.period_start : null,
+        waitStart: waitHolds ? open.period_start : null,
         periodPaid: current !== undefined && current.period_end !== null,
         anchorDay: current?.anchor_day ?? null,
         freezeReason: t.freeze_reason,

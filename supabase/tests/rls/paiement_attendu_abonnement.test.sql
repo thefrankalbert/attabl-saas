@@ -10,6 +10,8 @@
 --     derniers jours seulement ;
 --   - Orange Money suit la meme regle ;
 --   - renouvellement en retard mais jamais coupe : du jour de fin ;
+--   - renouvellement garde ouvert : reste actif avec sa formule, le gel attend la
+--     date, la suite part de la fin payee (ou de la reouverture) ;
 --   - refus : suspendu, carte, litige, deja paye ; rien n'est ecrit ;
 --   - attente plus longue que la duree payee : jamais coupe juste apres ;
 --   - versements : rejeu sans effet, somme exacte exigee, jamais comptes deux
@@ -22,7 +24,7 @@ create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 set local timezone = 'UTC';
 
-select plan(74);
+select plan(101);
 
 insert into auth.users (id, email) values
   ('dddd0000-0000-0000-0000-0000000000a1', 'super@attabl.test');
@@ -126,7 +128,7 @@ select is((select count(*)::int from public.mm_renewals_due('2027-06-23 09:00:00
             where tenant_id = pg_temp.t('1')), 0, 'aucun rappel plus de 7 jours avant la fin des 6 mois');
 select is((select reminder from public.mm_renewals_due('2027-06-23 11:00:00+00', 100)
             where tenant_id = pg_temp.t('1')), 'd7', 'premier rappel 7 jours avant la fin des 6 mois');
-select is(pg_temp.garder('1', 15, '2027-01-09 10:00:00+00')->>'outcome', 'not_trial',
+select is(pg_temp.garder('1', 15, '2027-01-09 10:00:00+00')->>'outcome', 'nothing_to_wait',
   'deja paye : plus rien a attendre');
 
 -- ===========================================================================
@@ -203,8 +205,8 @@ select is(public.subscription_period_start(t, 'starter', NULL, '2027-01-03 10:00
 -- Refus : rien n'est ecrit
 -- ===========================================================================
 select is(pg_temp.garder(n, 15, '2026-12-30 10:00:00+00')->>'outcome', attendu, 'refus : ' || attendu)
-  from (values ('5', 'tenant_suspended'), ('6', 'stripe_still_active'), ('7', 'not_trial'),
-               ('8', 'not_trial')) v(n, attendu);
+  from (values ('5', 'tenant_suspended'), ('6', 'stripe_still_active'), ('7', 'nothing_to_wait'),
+               ('8', 'nothing_to_wait')) v(n, attendu);
 select is((select count(*)::int from public.subscription_payment_waits
             where tenant_id in (pg_temp.t('5'), pg_temp.t('6'), pg_temp.t('7'), pg_temp.t('8')))
         + (select count(*)::int from public.platform_audit_log where action = 'keep_open_tenant'
@@ -251,6 +253,94 @@ select is((select count(*)::int from public.tenants where slug in ('att-longue',
             and subscription_status = 'active' and is_active), 2, 'personne n est coupe apres avoir paye');
 select is(pg_temp.payer('d', 'starter', 'REMB-0001', 1, '2027-01-10 10:00:00+00')->>'period_start',
   '2027-01-10T10:00:00+00:00', 'rembourse et coupe, puis paye : aucun jour offert');
+
+-- ===========================================================================
+-- Renouvellement garde ouvert en attendant le paiement
+-- ===========================================================================
+insert into public.tenants (id, slug, name, is_active, currency, subscription_status,
+                            subscription_plan, trial_ends_at, freeze_reason,
+                            subscription_current_period_end)
+select ('dddd0000-0000-0000-0000-0000000000' || n)::uuid, slug, slug, actif, 'XOF', statut, 'pro',
+       '2027-01-01 09:00:00+00', cause, fin::timestamptz
+  from (values ('10', 'ren-ouvert', true, 'trial', null, null), ('11', 'ren-gele', true, 'trial', null, null),
+               ('12', 'ren-temoin', true, 'trial', null, null), ('13', 'ren-long', true, 'trial', null, null),
+               ('14', 'ren-sans-cause', false, 'frozen', null, '2027-02-01 09:00:00+00')) v(n, slug, actif, statut, cause, fin);
+create function pg_temp.garder_ren(n text, p_days int, p_now timestamptz) returns jsonb language sql as $$
+  select public.keep_subscription_open(('dddd0000-0000-0000-0000-0000000000' || n)::uuid, p_days,
+           'bank_transfer', null, 'dddd0000-0000-0000-0000-0000000000a1', null, null, null, p_now);
+$$;
+create function pg_temp.payer_ren(n text, p_plan text, p_ref text, p_months int, p_now timestamptz)
+returns text language sql as $$
+  select r->>'period_start' || ' > ' || (r->>'period_end')
+    from public.manual_activate_subscription(('dddd0000-0000-0000-0000-0000000000' || n)::uuid, p_plan,
+           p_months, 90000, 'XOF', 'bank_transfer', p_ref, null,
+           'dddd0000-0000-0000-0000-0000000000a1', null, null, null, p_now) r;
+$$;
+create function pg_temp.etat(p_slug text) returns text language sql as $$
+  select subscription_status || '/' || is_active || '/' || subscription_plan || '/' || coalesce(freeze_reason, '-')
+    from public.tenants where slug = p_slug;
+$$;
+create function pg_temp.gel(p_now timestamptz) returns void language sql as $$
+  select public.mm_freeze_overdue(p_now, interval '3 days', interval '72 hours', 100);
+$$;
+-- Quatre restaurants ont paye Pro du 01/01 au 01/02.
+select is(pg_temp.payer_ren(n, 'pro', 'REN-' || n || '-01', 1, '2026-12-30 10:00:00+00'),
+  '2027-01-01T09:00:00+00:00 > 2027-02-01T09:00:00+00:00', 'renouvellement : premier mois ' || n)
+  from (values ('10'), ('11'), ('12'), ('13')) v(n);
+select is(pg_temp.garder_ren('10', 30, '2027-01-20 10:00:00+00')->>'outcome', 'nothing_to_wait',
+  'plus de 7 jours avant la fin : rien a attendre');
+select is(pg_temp.garder_ren('10', 15, '2027-01-28 10:00:00+00') - 'outcome',
+  '{"until": "2027-02-12T10:00:00+00:00", "period_start": "2027-02-01T09:00:00+00:00"}'::jsonb,
+  'periode qui finit : attente notee, la suite partira de la fin');
+select is(pg_temp.garder_ren('13', 7, '2027-02-02 10:00:00+00')->>'period_start',
+  '2027-02-01T09:00:00+00:00', 'periode qui vient de finir : meme debut');
+select is(pg_temp.etat('ren-ouvert'), 'active/true/pro/-', 'formule payee gardee, jamais un essai');
+select is((select subscription_current_period_end from public.tenants where slug = 'ren-ouvert'),
+  '2027-02-01 09:00:00+00'::timestamptz, 'date payee inchangee');
+select is(public.subscription_period_start(t, 'business', 1, '2027-01-29 10:00:00+00'),
+  '2027-01-29 10:00:00+00'::timestamptz, 'attente ouverte, periode en cours, autre formule : maintenant')
+  from public.tenants t where slug = 'ren-ouvert';
+select pg_temp.gel('2027-02-05 02:00:00+00');
+select is(pg_temp.etat('ren-ouvert'), 'active/true/pro/-', 'le gel de la nuit respecte l attente');
+select is(pg_temp.etat('ren-temoin'), 'frozen/false/pro/mobile_money_unpaid', 'sans attente : gele (temoin)');
+select is(pg_temp.garder_ren('10', 7, '2027-02-04 10:00:00+00')->>'until', '2027-02-12T10:00:00+00:00',
+  'renouvellement : une prolongation ne raccourcit jamais');
+select is(pg_temp.garder_ren('10', 15, '2027-02-10 10:00:00+00')->>'period_start',
+  '2027-02-01T09:00:00+00:00', 'renouvellement : seconde prolongation, meme debut');
+select is(pg_temp.payer_ren('10', 'pro', 'REN-10-02', 1, '2027-02-20 10:00:00+00'),
+  '2027-02-01T09:00:00+00:00 > 2027-03-01T09:00:00+00:00', 'paye pendant l attente : a la suite');
+select is((select count(*)::int from public.subscription_payment_waits w join public.tenants t on t.id = w.tenant_id
+            where t.slug = 'ren-ouvert' and w.closed_at is null), 0, 'attente close par le paiement');
+select pg_temp.gel('2027-03-05 02:00:00+00');
+select is(pg_temp.etat('ren-ouvert'), 'frozen/false/pro/mobile_money_unpaid',
+  'l attente d une periode ne protege pas la suivante');
+
+-- Attente finie sans paiement : gele, puis rouvert.
+select is(pg_temp.etat('ren-long'), 'frozen/false/pro/mobile_money_unpaid', 'attente finie sans paiement : gele');
+select is(pg_temp.garder_ren('12', 15, '2027-02-10 10:00:00+00') - 'outcome',
+  '{"until": "2027-02-25T10:00:00+00:00", "period_start": "2027-02-10T10:00:00+00:00"}'::jsonb,
+  'gele puis rouvert : la periode partira de la reouverture');
+select is(pg_temp.etat('ren-temoin'), 'active/true/pro/-', 'rouvert avec sa formule, sans passer par un essai');
+select pg_temp.gel('2027-02-24 02:00:00+00');
+select is(pg_temp.etat('ren-temoin'), 'active/true/pro/-', 'rouvert : tient jusqu a la date choisie');
+select is(public.subscription_period_start(t, 'pro', 1, '2027-02-26 09:00:00+00'),
+  '2027-02-10 10:00:00+00'::timestamptz, 'date passee, pas encore gele : toujours de la reouverture')
+  from public.tenants t where slug = 'ren-temoin';
+select pg_temp.gel('2027-02-26 02:00:00+00');
+select is(pg_temp.etat('ren-temoin'), 'frozen/false/pro/mobile_money_unpaid', 'date passee : gele de nouveau');
+select is(pg_temp.payer_ren('12', 'pro', 'REN-12-02', 1, '2027-02-27 10:00:00+00'),
+  '2027-02-27T10:00:00+00:00 > 2027-03-27T10:00:00+00:00', 'gele puis paye : du jour du paiement');
+
+-- Orange Money pendant une attente de renouvellement.
+select is(pg_temp.garder_ren('11', 30, '2027-02-10 10:00:00+00')->>'outcome', 'kept_open', 'gele : rouvert 30 jours');
+insert into public.subscription_mm_payments (id, tenant_id, operator, transaction_ref, plan,
+  billing_interval, amount, currency, payer_msisdn)
+values ('dddd0000-0000-0000-0000-0000000000b3', 'dddd0000-0000-0000-0000-000000000011', 'orange_money',
+  'MP2702.0003', 'pro', 'monthly', 79000, 'XOF', '22670000000');
+select is(public.mm_apply_payment('dddd0000-0000-0000-0000-0000000000b3', 79000, true,
+  '2027-02-20 10:00:00+00')->>'period_start', '2027-02-10T10:00:00+00:00', 'Orange Money : de la reouverture');
+select is(pg_temp.garder_ren('14', 15, '2027-02-10 10:00:00+00')->>'outcome', 'nothing_to_wait',
+  'gel sans cause connue : jamais leve');
 
 -- ===========================================================================
 -- Versements

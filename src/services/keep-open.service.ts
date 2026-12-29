@@ -14,20 +14,21 @@ const REFUSALS: Record<KeepOpenRefusal, string> = {
   card_subscription:
     'Ce restaurant a un abonnement par carte : il se gère dans Stripe, pas par une attente.',
   already_paid:
-    "L'abonnement de ce restaurant est déjà actif : il n'y a pas de paiement à attendre.",
-  not_trial:
-    'Seul un restaurant en essai, ou dont l\'essai est terminé, peut rester ouvert en attendant. Utilisez "Abonnement" pour celui-ci.',
+    "L'abonnement de ce restaurant est déjà actif, et sa période payée ne finit pas dans les 7 jours : il n'y a pas de paiement à attendre.",
+  nothing_to_wait:
+    'Seul un restaurant dont l\'essai ou la période payée se termine peut rester ouvert en attendant. Utilisez "Abonnement" pour celui-ci.',
 };
 
 export interface KeepOpenResult {
-  /** Nouvelle fin d'essai (ISO). */
+  /** Dernier jour ouvert sans paiement (ISO). */
   until: string;
 }
 
 /**
  * Garde un restaurant ouvert pendant que son paiement arrive, SANS enregistrer
- * d'argent: l'essai repart jusqu'a la date choisie. Le gel de la nuit et le
- * blocage des commandes lisent `trial_ends_at`: rien d'autre a changer.
+ * d'argent. Essai: il repart jusqu'a la date choisie (`trial_ends_at`).
+ * Renouvellement: le restaurant reste actif avec sa formule, et le gel de la nuit
+ * attend cette date (`subscription_payment_waits`).
  *
  * A appeler avec le client service_role, apres `requireSuperAdmin()`.
  */
@@ -41,21 +42,26 @@ export function createKeepOpenService(admin: SupabaseClient) {
       const { data: row, error } = await admin
         .from('tenants')
         .select(
-          'name, slug, is_active, subscription_status, freeze_reason, trial_ends_at, stripe_subscription_id, suspended_at, deleted_at',
+          'name, slug, is_active, subscription_status, freeze_reason, trial_ends_at, subscription_current_period_end, stripe_subscription_id, suspended_at, deleted_at',
         )
         .eq('id', input.tenantId)
         .maybeSingle();
       if (error) throw new ServiceError('Restaurant illisible, réessayez', 'INTERNAL', error);
       if (!row) throw new ServiceError('Restaurant introuvable', 'NOT_FOUND');
 
-      const refusal = keepOpenRefusal(row);
+      const refusal = keepOpenRefusal(row, now.getTime());
       if (refusal) throw new ServiceError(REFUSALS[refusal], 'VALIDATION');
 
       const until = new Date(now.getTime() + input.days * DAY_MS);
-      // Le geste ne raccourcit jamais un essai en cours.
-      if (row.trial_ends_at && new Date(row.trial_ends_at) >= until) {
+      // Le geste ne raccourcit jamais ce qui court deja.
+      const paid =
+        row.subscription_status === 'active' || row.freeze_reason === 'mobile_money_unpaid';
+      const end = paid ? row.subscription_current_period_end : row.trial_ends_at;
+      if (end && new Date(end) >= until) {
         throw new ServiceError(
-          "L'essai de ce restaurant se termine déjà plus tard que la date choisie.",
+          paid
+            ? 'La période payée de ce restaurant se termine déjà plus tard que la date choisie.'
+            : "L'essai de ce restaurant se termine déjà plus tard que la date choisie.",
           'VALIDATION',
         );
       }
@@ -86,6 +92,30 @@ export function createKeepOpenService(admin: SupabaseClient) {
       return { until: new Date(result.until).toISOString() };
     },
   };
+}
+
+/** Attente de paiement ouverte sur un renouvellement. */
+export interface RenewalWait {
+  until: string;
+  renews_period_end: string;
+}
+
+/** Renouvellements gardes ouverts en attendant leur paiement (id -> attente). */
+export async function loadRenewalWaits(
+  admin: SupabaseClient,
+): Promise<Record<string, RenewalWait>> {
+  const { data, error } = await admin
+    .from('subscription_payment_waits')
+    .select('tenant_id, until, renews_period_end')
+    .is('closed_at', null)
+    .not('renews_period_end', 'is', null);
+  if (error) throw new ServiceError('Attentes illisibles', 'INTERNAL', error);
+  return Object.fromEntries(
+    (data ?? []).map((w) => [
+      w.tenant_id,
+      { until: w.until, renews_period_end: w.renews_period_end },
+    ]),
+  );
 }
 
 /** Nombre de fois ou chaque restaurant a deja ete garde ouvert (id -> nombre). */

@@ -4,9 +4,30 @@
 -- keep_subscription_open). Refuse de s'executer si un cheque ou un versement a
 -- ete enregistre : ces lignes sont des pieces comptables, a traiter d'abord.
 -- Les attentes ouvertes sont perdues ; le journal (platform_audit_log) les garde.
+-- Un renouvellement garde ouvert sera donc gele la nuit suivante : noter ces
+-- restaurants avant de lancer.
 
 BEGIN;
-SET LOCAL lock_timeout = '5s';
+-- Verrou court : `tenants` est lue par toutes les pages, et chaque demande qui
+-- arrive attendrait derriere nous. On prend les deux tables d'un coup, 400 ms au
+-- plus (moins que la detection d'interblocage, 1 s), dans l'ordre des fonctions de
+-- paiement. Occupees : on lache tout, on attend une seconde, on recommence. Au
+-- bout de 20 essais, echec sans rien avoir change : relancer.
+SET LOCAL lock_timeout = '400ms';
+DO $$
+BEGIN
+  FOR essai IN 1..20 LOOP
+    BEGIN
+      LOCK TABLE public.subscription_mm_payments IN ACCESS EXCLUSIVE MODE;
+      LOCK TABLE public.tenants IN ACCESS EXCLUSIVE MODE;
+      RETURN;
+    EXCEPTION WHEN lock_not_available THEN
+      IF essai = 20 THEN RAISE; END IF;
+      PERFORM pg_sleep(1);
+    END;
+  END LOOP;
+END;
+$$;
 
 DO $$
 BEGIN
@@ -338,6 +359,77 @@ BEGIN
     'period_end', v_end,
     'unfrozen', v_t.subscription_status = 'frozen'
   );
+END;
+$$;
+
+-- Corps d'origine (20261213150000).
+CREATE OR REPLACE FUNCTION public.mm_freeze_overdue(
+  p_now timestamptz,
+  p_grace interval,
+  p_pending_grace interval,
+  p_limit integer
+)
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_count integer;
+BEGIN
+  WITH due AS (
+    SELECT t.id
+      FROM public.tenants t
+     WHERE t.subscription_status = 'active'
+       AND t.deleted_at IS NULL
+       AND t.stripe_subscription_id IS NULL
+       AND t.subscription_current_period_end < p_now - p_grace
+       AND EXISTS (
+         SELECT 1 FROM public.subscription_mm_payments p
+          WHERE p.tenant_id = t.id
+            AND p.status = 'applied'
+       )
+       -- L'argent est arrive (SMS rattache) et attend une personne : jamais de
+       -- gel, quel que soit l'age de la declaration (contre-audit N2).
+       AND (
+         NOT EXISTS (
+           SELECT 1 FROM public.subscription_mm_payments p
+            WHERE p.tenant_id = t.id
+              AND p.status IN ('pending', 'needs_review')
+              AND (
+                -- SMS rattache, solde VERIFIE, couvrant le montant : l'argent
+                -- est la (N2). Un SMS au solde douteux (peut-etre faux) ne
+                -- vaut qu'un report, comme une declaration sans SMS.
+                (p.sms_id IS NOT NULL AND p.received_amount >= p.amount AND EXISTS (
+                   SELECT 1 FROM public.subscription_mm_sms s
+                    WHERE s.id = p.sms_id AND s.balance_check = 'ok' AND s.conflict_at IS NULL))
+                -- Un seul report, le temps que le SMS arrive ou qu'une personne
+                -- tranche : sans SMS, ou SMS au solde douteux qui couvre le
+                -- montant. Un envoi insuffisant ne retient jamais rien (R1).
+                OR (p.created_at > p_now - p_pending_grace
+                    AND (p.sms_id IS NULL OR p.received_amount >= p.amount))
+              )
+         )
+         -- Report deja consomme : apres un refus fait autour de l'echeance (des
+         -- p_pending_grace avant), plus aucune declaration ne retient le gel
+         -- (contre-audit N6, et R1 : un envoi symbolique ne retient rien).
+         OR EXISTS (
+           SELECT 1 FROM public.subscription_mm_payments p
+            WHERE p.tenant_id = t.id
+              AND p.status = 'refused'
+              AND p.created_at > t.subscription_current_period_end - p_pending_grace
+         )
+       )
+     ORDER BY t.subscription_current_period_end
+     LIMIT p_limit
+       FOR UPDATE OF t SKIP LOCKED
+  )
+  UPDATE public.tenants t
+     SET subscription_status = 'frozen', is_active = false, freeze_reason = 'mobile_money_unpaid'
+    FROM due
+   WHERE t.id = due.id;
+  GET DIAGNOSTICS v_count = ROW_COUNT;
+  RETURN v_count;
 END;
 $$;
 

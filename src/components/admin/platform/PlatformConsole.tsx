@@ -35,6 +35,7 @@ import {
 import { KeepOpenDialog, type KeepOpenTarget } from './KeepOpenDialog';
 import { isTrialOver, TenantDeadline, TenantStatusBadge } from './TenantStatus';
 import { keepOpenRefusal } from '@/lib/billing/keep-open';
+import type { RenewalWait } from '@/services/keep-open.service';
 import { isSubscriptionUsable } from '@/lib/plans/features';
 import type { SubscriptionStatus } from '@/types/billing';
 import type { MobileMoneyReview } from '@/services/mobile-money-review.service';
@@ -69,6 +70,7 @@ interface PlatformConsoleProps {
   renderedAt: string;
   /** Combien de fois chaque restaurant a deja ete garde ouvert (null si illisible). */
   keepOpenCounts: Record<string, number> | null;
+  renewalWaits: Record<string, RenewalWait>;
   /** Restaurants crees par la console dont le gerant n'a pas active son compte: id -> date du dernier lien. */
   pendingActivations: Record<string, string>;
   /** Plus d'activations en attente que la console n'en verifie (les plus anciennes sans badge). */
@@ -92,6 +94,7 @@ export function PlatformConsole({
   mobileMoneyReview,
   renderedAt,
   keepOpenCounts,
+  renewalWaits,
   pendingActivations,
   pendingTruncated,
 }: PlatformConsoleProps) {
@@ -273,7 +276,7 @@ export function PlatformConsole({
                     const usable = isSubscriptionUsable(
                       tn.subscription_status as SubscriptionStatus,
                     );
-                    const canKeepOpen = keepOpenRefusal(tn) === null;
+                    const canKeepOpen = keepOpenRefusal(tn, now) === null;
                     // Restaurant arrete faute d'abonnement: les gestes qui le
                     // rouvrent passent devant, en plein.
                     const needsPayment = !usable || isTrialOver(tn, now);
@@ -308,7 +311,7 @@ export function PlatformConsole({
                               {tn.slug} - {tn.subscription_plan ?? '-'}
                               {tn.custom_domain ? ` - ${tn.custom_domain}` : ''}
                             </span>
-                            <TenantDeadline tn={tn} now={now} />
+                            <TenantDeadline tn={tn} now={now} wait={renewalWaits[tn.id]} />
                           </div>
                           <div className="flex flex-wrap gap-2">
                             {canKeepOpen && (

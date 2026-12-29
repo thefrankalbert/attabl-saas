@@ -58,6 +58,24 @@ describe('previewManualPeriod', () => {
     expect(p.end > NOW).toBe(true);
   });
 
+  it('gele puis rouvert en attendant le renouvellement : part de la reouverture', () => {
+    const p = previewManualPeriod(
+      {
+        status: 'active',
+        plan: 'pro',
+        periodEnd: new Date(NOW.getTime() - 20 * 86_400_000).toISOString(),
+        trialEndsAt: null,
+        waitStart: new Date(NOW.getTime() - 5 * 86_400_000).toISOString(),
+        periodPaid: true,
+      },
+      'pro',
+      1,
+      NOW,
+    );
+    expect(p.start.getTime()).toBe(NOW.getTime() - 5 * 86_400_000);
+    expect(p.forgivenSince).toBeNull();
+  });
+
   it('fin calee sur le 31 : fevrier s arrete au 28, mars revient au 31', () => {
     const p = previewManualPeriod(
       {

@@ -4,6 +4,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import { isTrialLapsed } from '@/lib/billing/tenant-lock';
 import type { PlatformTenantRow } from '@/types/platform-admin.types';
+import type { RenewalWait } from '@/services/keep-open.service';
 
 const SUBSCRIPTION_BADGES = {
   trial: 'info',
@@ -48,7 +49,16 @@ export function TenantStatusBadge({ tn, now }: { tn: PlatformTenantRow; now: num
 }
 
 /** Jusqu'a quand, et pourquoi le restaurant est gele. Rien si on ne sait pas. */
-export function TenantDeadline({ tn, now }: { tn: PlatformTenantRow; now: number }) {
+export function TenantDeadline({
+  tn,
+  now,
+  wait,
+}: {
+  tn: PlatformTenantRow;
+  now: number;
+  /** Renouvellement garde ouvert en attendant son paiement. */
+  wait?: RenewalWait;
+}) {
   const t = useTranslations('admin.platform');
   const format = useFormatter();
   const day = (iso: string) => format.dateTime(new Date(iso), { dateStyle: 'long' });
@@ -71,6 +81,14 @@ export function TenantDeadline({ tn, now }: { tn: PlatformTenantRow; now: number
     parts.push(
       t(new Date(end).getTime() < now ? 'paidPeriodEndedOn' : 'paidUntil', { date: day(end) }),
     );
+    if (
+      wait &&
+      tn.subscription_status === 'active' &&
+      Date.parse(wait.renews_period_end) === Date.parse(end) &&
+      Date.parse(wait.until) > now
+    ) {
+      parts.push(t('keptOpenUntil', { date: day(wait.until) }));
+    }
   }
   if (parts.length === 0) return null;
   return <span className="text-xs text-app-text-secondary">{parts.join(' - ')}</span>;

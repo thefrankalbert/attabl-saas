@@ -2960,6 +2960,7 @@
       "trialEndedOn": "Trial ended on {date}",
       "trialEndsOn": "Trial until {date}",
       "paidPeriodEndedOn": "Paid period ended on {date}",
+      "keptOpenUntil": "Kept open until {date}, payment expected",
       "paidUntil": "Paid until {date}",
       "statusDeleted": "Deleted",
       "noResults": "No restaurants found",

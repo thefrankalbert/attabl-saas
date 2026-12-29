@@ -8,7 +8,8 @@ type ManualPlan = keyof typeof PLAN_TOTALS;
  * qui sert aussi a Orange Money :
  *   - essai en cours : debut a la fin de l'essai, ou au debut garde par
  *     l'attente s'il a ete prolonge en attendant le paiement ;
- *   - periode payee finie mais service jamais coupe : debut a cette fin ;
+ *   - periode payee finie et service ouvert : debut garde par l'attente, sinon a
+ *     cette fin ;
  *   - meme formule et service ouvert : debut a la fin de la periode en cours ;
  *   - sinon : debut maintenant ;
  *   - periode deja finie avec ce debut (attente plus longue que la duree
@@ -45,11 +46,11 @@ export function previewManualPeriod(
     }
   } else if (
     current.status === 'active' &&
-    current.periodPaid &&
+    (current.waitStart || current.periodPaid) &&
     current.periodEnd &&
     new Date(current.periodEnd) <= now
   ) {
-    start = new Date(current.periodEnd);
+    start = new Date(current.waitStart ?? current.periodEnd);
   } else if (
     current.plan === plan &&
     current.periodEnd &&

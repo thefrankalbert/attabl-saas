@@ -6,6 +6,9 @@
 --   - service jamais coupe : la periode commence le jour ou il aurait du
 --     s'arreter (fin de l'essai d'origine, fin de la periode payee) ;
 --   - service coupe : elle commence le jour ou ATTABL l'a rouvert ;
+--   - vaut aussi au RENOUVELLEMENT : une periode payee qui finit peut attendre
+--     son paiement. Le restaurant reste actif, avec sa formule ; seul le gel de
+--     la nuit attend la date choisie ;
 --   - periode encore en cours, meme formule : elle s'ajoute a la suite ;
 --   - attente plus longue que la duree payee : la periode serait deja finie, et
 --     le client coupe juste apres avoir paye. Elle part alors du paiement, et la
@@ -19,7 +22,7 @@
 --   2. subscription_instalments : les versements recus avant le total ;
 --   3. le cheque, comme moyen de paiement ;
 --   4. subscription_period_start, reprise par les deux fonctions d'activation ;
---   5. keep_subscription_open et record_subscription_instalment, journal compris
+--   5. mm_freeze_overdue, qui respecte l'attente ; keep_subscription_open et record_subscription_instalment, journal compris
 --      dans la MEME transaction ;
 --   6. reprise des attentes ouvertes par la console avant cette migration.
 --
@@ -29,7 +32,26 @@
 -- Rollback : supabase/retour-arriere/20270102090000_paiement_attendu_abonnement.sql
 
 BEGIN;
-SET LOCAL lock_timeout = '5s';
+-- Verrou court : `tenants` est lue par toutes les pages, et chaque demande qui
+-- arrive attendrait derriere nous. On prend les deux tables d'un coup, 400 ms au
+-- plus (moins que la detection d'interblocage, 1 s), dans l'ordre des fonctions de
+-- paiement. Occupees : on lache tout, on attend une seconde, on recommence. Au
+-- bout de 20 essais, echec sans rien avoir change : relancer.
+SET LOCAL lock_timeout = '400ms';
+DO $$
+BEGIN
+  FOR essai IN 1..20 LOOP
+    BEGIN
+      LOCK TABLE public.subscription_mm_payments IN ACCESS EXCLUSIVE MODE;
+      LOCK TABLE public.tenants IN SHARE ROW EXCLUSIVE MODE;
+      RETURN;
+    EXCEPTION WHEN lock_not_available THEN
+      IF essai = 20 THEN RAISE; END IF;
+      PERFORM pg_sleep(1);
+    END;
+  END LOOP;
+END;
+$$;
 
 -- ---------------------------------------------------------------------------
 -- 1. L'attente en cours
@@ -39,8 +61,11 @@ CREATE TABLE IF NOT EXISTS public.subscription_payment_waits (
   tenant_id uuid NOT NULL REFERENCES public.tenants(id) ON DELETE CASCADE,
   -- Jour ou commencera la periode payee (regle en tete de fichier).
   period_start timestamptz NOT NULL,
-  -- Fin de l'attente, egale a tenants.trial_ends_at tant qu'elle vaut encore.
+  -- Fin de l'attente. Essai : egale a tenants.trial_ends_at tant qu'elle vaut.
   until timestamptz NOT NULL,
+  -- Renouvellement : la fin de periode payee qu'elle prolonge. L'attente ne vaut
+  -- que tant que tenants.subscription_current_period_end n'a pas bouge.
+  renews_period_end timestamptz,
   expected_method text NOT NULL,
   note text,
   opened_by uuid,
@@ -144,12 +169,22 @@ AS $$
     WHEN p_t.subscription_status = 'trial' AND p_t.trial_ends_at > p_now THEN
       coalesce(
         (SELECT w.period_start FROM public.subscription_payment_waits w
-          WHERE w.tenant_id = p_t.id AND w.closed_at IS NULL AND w.until = p_t.trial_ends_at),
+          WHERE w.tenant_id = p_t.id AND w.closed_at IS NULL
+            AND w.renews_period_end IS NULL AND w.until = p_t.trial_ends_at),
         p_t.trial_ends_at)
     -- Essai fini : le service est deja coupe, elle commence maintenant.
     WHEN p_t.subscription_status = 'trial' THEN p_now
-    -- Periode payee finie, mais jamais coupee (delai de grace) : elle repart du
-    -- jour de fin, quelle que soit la formule. Seulement si cette fin vient d'un
+    -- Periode payee finie et service ouvert : gardee ouverte en attendant le
+    -- paiement, le debut que l'attente a note.
+    WHEN p_t.subscription_status = 'active'
+     AND p_t.subscription_current_period_end <= p_now
+     AND EXISTS (SELECT 1 FROM public.subscription_payment_waits w
+                  WHERE w.tenant_id = p_t.id AND w.closed_at IS NULL
+                    AND w.renews_period_end = p_t.subscription_current_period_end) THEN
+      (SELECT w.period_start FROM public.subscription_payment_waits w
+        WHERE w.tenant_id = p_t.id AND w.closed_at IS NULL)
+    -- Sans attente, mais jamais coupee (delai de grace) : elle repart du jour de
+    -- fin, quelle que soit la formule. Seulement si cette fin vient d'un
     -- paiement enregistre : une date ancienne posee autrement ne ferait pas
     -- payer des mois passes.
     WHEN p_t.subscription_status = 'active'
@@ -521,11 +556,91 @@ BEGIN
 END;
 $$;
 
+-- Corps repris de 20261213150000 ; le gel attend la date d'une attente en cours.
+CREATE OR REPLACE FUNCTION public.mm_freeze_overdue(
+  p_now timestamptz,
+  p_grace interval,
+  p_pending_grace interval,
+  p_limit integer
+)
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_count integer;
+BEGIN
+  WITH due AS (
+    SELECT t.id
+      FROM public.tenants t
+     WHERE t.subscription_status = 'active'
+       AND t.deleted_at IS NULL
+       AND t.stripe_subscription_id IS NULL
+       AND t.subscription_current_period_end < p_now - p_grace
+       AND EXISTS (
+         SELECT 1 FROM public.subscription_mm_payments p
+          WHERE p.tenant_id = t.id
+            AND p.status = 'applied'
+       )
+       -- Garde ouvert par ATTABL en attendant le paiement de CETTE periode.
+       AND NOT EXISTS (
+         SELECT 1 FROM public.subscription_payment_waits w
+          WHERE w.tenant_id = t.id AND w.closed_at IS NULL
+            AND w.renews_period_end = t.subscription_current_period_end
+            AND w.until > p_now
+       )
+       -- L'argent est arrive (SMS rattache) et attend une personne : jamais de
+       -- gel, quel que soit l'age de la declaration (contre-audit N2).
+       AND (
+         NOT EXISTS (
+           SELECT 1 FROM public.subscription_mm_payments p
+            WHERE p.tenant_id = t.id
+              AND p.status IN ('pending', 'needs_review')
+              AND (
+                -- SMS rattache, solde VERIFIE, couvrant le montant : l'argent
+                -- est la (N2). Un SMS au solde douteux (peut-etre faux) ne
+                -- vaut qu'un report, comme une declaration sans SMS.
+                (p.sms_id IS NOT NULL AND p.received_amount >= p.amount AND EXISTS (
+                   SELECT 1 FROM public.subscription_mm_sms s
+                    WHERE s.id = p.sms_id AND s.balance_check = 'ok' AND s.conflict_at IS NULL))
+                -- Un seul report, le temps que le SMS arrive ou qu'une personne
+                -- tranche : sans SMS, ou SMS au solde douteux qui couvre le
+                -- montant. Un envoi insuffisant ne retient jamais rien (R1).
+                OR (p.created_at > p_now - p_pending_grace
+                    AND (p.sms_id IS NULL OR p.received_amount >= p.amount))
+              )
+         )
+         -- Report deja consomme : apres un refus fait autour de l'echeance (des
+         -- p_pending_grace avant), plus aucune declaration ne retient le gel
+         -- (contre-audit N6, et R1 : un envoi symbolique ne retient rien).
+         OR EXISTS (
+           SELECT 1 FROM public.subscription_mm_payments p
+            WHERE p.tenant_id = t.id
+              AND p.status = 'refused'
+              AND p.created_at > t.subscription_current_period_end - p_pending_grace
+         )
+       )
+     ORDER BY t.subscription_current_period_end
+     LIMIT p_limit
+       FOR UPDATE OF t SKIP LOCKED
+  )
+  UPDATE public.tenants t
+     SET subscription_status = 'frozen', is_active = false, freeze_reason = 'mobile_money_unpaid'
+    FROM due
+   WHERE t.id = due.id;
+  GET DIAGNOSTICS v_count = ROW_COUNT;
+  RETURN v_count;
+END;
+$$;
+
 -- ---------------------------------------------------------------------------
 -- 5. Garder ouvert, enregistrer un versement
 -- ---------------------------------------------------------------------------
--- Essai prolonge, attente et journal dans UNE transaction, sous le verrou du
--- restaurant. Une prolongation ne raccourcit jamais un essai.
+-- Attente, journal et reouverture dans UNE transaction, sous le verrou du
+-- restaurant. Essai : la date d'essai avance. Renouvellement : le restaurant
+-- reste (ou redevient) actif, formule et dates payees inchangees ; seule
+-- l'attente retient le gel. Une prolongation ne raccourcit jamais rien.
 CREATE OR REPLACE FUNCTION public.keep_subscription_open(
   p_tenant_id uuid,
   p_days integer,
@@ -545,6 +660,7 @@ AS $$
 DECLARE
   v_t public.tenants%ROWTYPE;
   v_cut boolean;
+  v_renewal boolean;
   v_start timestamptz;
   v_until timestamptz;
   v_note text := nullif(btrim(coalesce(p_note, '')), '');
@@ -567,33 +683,51 @@ BEGIN
   IF v_t.stripe_subscription_id IS NOT NULL THEN
     RETURN jsonb_build_object('outcome', 'stripe_still_active');
   END IF;
-  IF NOT (
+  -- Periode payee qui finit dans 7 jours au plus, ou deja finie. Meme regle que
+  -- keepOpenRefusal (src/lib/billing/keep-open.ts).
+  v_renewal := coalesce(v_t.subscription_current_period_end IS NOT NULL AND (
+    (v_t.subscription_status = 'active' AND v_t.is_active
+      AND v_t.subscription_current_period_end <= p_now + interval '7 days')
+    OR (v_t.subscription_status = 'frozen' AND v_t.freeze_reason = 'mobile_money_unpaid')
+  ), false);
+  -- IS NOT TRUE : un gel sans cause connue ne se leve pas.
+  IF NOT v_renewal AND (
     (v_t.subscription_status = 'trial' AND v_t.freeze_reason IS NULL)
     OR (v_t.subscription_status = 'frozen' AND v_t.freeze_reason = 'trial_expired')
-  ) THEN
-    RETURN jsonb_build_object('outcome', 'not_trial');
+  ) IS NOT TRUE THEN
+    RETURN jsonb_build_object('outcome', 'nothing_to_wait');
   END IF;
 
   v_cut := v_t.subscription_status = 'frozen'
-    OR v_t.trial_ends_at IS NULL OR v_t.trial_ends_at <= p_now;
+    OR (NOT v_renewal AND (v_t.trial_ends_at IS NULL OR v_t.trial_ends_at <= p_now));
   -- Coupe : la periode partira d'aujourd'hui. Encore ouvert : meme debut que si
   -- le paiement arrivait maintenant (une seconde prolongation le garde).
   v_start := CASE WHEN v_cut THEN p_now
                   ELSE public.subscription_period_start(v_t, v_t.subscription_plan, NULL, p_now) END;
   v_until := p_now + make_interval(days => p_days);
-  IF NOT v_cut THEN
+  IF v_renewal THEN
+    v_until := greatest(v_until, v_t.subscription_current_period_end,
+      (SELECT w.until FROM public.subscription_payment_waits w
+        WHERE w.tenant_id = v_t.id AND w.closed_at IS NULL AND NOT v_cut
+          AND w.renews_period_end = v_t.subscription_current_period_end));
+  ELSIF NOT v_cut THEN
     v_until := greatest(v_until, v_t.trial_ends_at);
   END IF;
 
   UPDATE public.subscription_payment_waits SET closed_at = p_now
    WHERE tenant_id = v_t.id AND closed_at IS NULL;
   INSERT INTO public.subscription_payment_waits (
-    tenant_id, period_start, until, expected_method, note, opened_by, opened_at
-  ) VALUES (v_t.id, v_start, v_until, p_method, v_note, p_actor, p_now);
+    tenant_id, period_start, until, renews_period_end, expected_method, note, opened_by, opened_at
+  ) VALUES (
+    v_t.id, v_start, v_until,
+    CASE WHEN v_renewal THEN v_t.subscription_current_period_end END,
+    p_method, v_note, p_actor, p_now
+  );
 
   UPDATE public.tenants
-     SET subscription_status = 'trial', is_active = true, freeze_reason = NULL,
-         trial_ends_at = v_until
+     SET subscription_status = CASE WHEN v_renewal THEN 'active' ELSE 'trial' END,
+         is_active = true, freeze_reason = NULL,
+         trial_ends_at = CASE WHEN v_renewal THEN trial_ends_at ELSE v_until END
    WHERE id = v_t.id;
 
   INSERT INTO public.platform_audit_log (
@@ -611,9 +745,12 @@ BEGIN
         'subscription_status', v_t.subscription_status,
         'is_active', v_t.is_active,
         'freeze_reason', v_t.freeze_reason,
-        'trial_ends_at', v_t.trial_ends_at
+        'trial_ends_at', v_t.trial_ends_at,
+        'subscription_current_period_end', v_t.subscription_current_period_end
       ),
-      'next', jsonb_build_object('subscription_status', 'trial', 'trial_ends_at', v_until),
+      'next', CASE WHEN v_renewal
+        THEN jsonb_build_object('subscription_status', 'active', 'kept_open_until', v_until)
+        ELSE jsonb_build_object('subscription_status', 'trial', 'trial_ends_at', v_until) END,
       'ip_address', p_ip,
       'user_agent', left(p_user_agent, 500)
     )
@@ -717,8 +854,8 @@ BEGIN
 END;
 $$;
 REVOKE ALL ON FUNCTION public.effacer_notes_abonnement() FROM PUBLIC, anon, authenticated;
-DROP TRIGGER IF EXISTS trg_effacer_notes_abonnement ON public.tenants;
-CREATE TRIGGER trg_effacer_notes_abonnement
+-- OR REPLACE et non DROP : retirer un declencheur bloquerait aussi les lectures.
+CREATE OR REPLACE TRIGGER trg_effacer_notes_abonnement
   AFTER UPDATE OF anonymized_at ON public.tenants
   FOR EACH ROW
   WHEN (OLD.anonymized_at IS NULL AND NEW.anonymized_at IS NOT NULL)

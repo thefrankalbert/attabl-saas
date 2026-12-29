@@ -87,14 +87,12 @@ describe('loadDueDates', () => {
         payment('paye'),
         payment('paye', { transaction_ref: 'VIEUX', months: 1 }),
       ],
-      platform_audit_log: [
+      subscription_payment_waits: [
         {
           tenant_id: 'hotel',
-          metadata: { expected_method: 'check', next: { trial_ends_at: inDays(15) } },
-        },
-        {
-          tenant_id: 'hotel',
-          metadata: { expected_method: 'cash', next: { trial_ends_at: inDays(3) } },
+          expected_method: 'check',
+          until: inDays(15),
+          renews_period_end: null,
         },
       ],
     });
@@ -116,6 +114,7 @@ describe('loadDueDates', () => {
       expectedMethod: 'check',
       lastPayment: null,
     });
+    expect(filters).toContainEqual(['subscription_payment_waits', 'is', 'closed_at', null]);
     expect(filters).toContainEqual(['tenants', 'is', 'deleted_at', null]);
     expect(filters).toContainEqual(['tenants', 'neq', 'slug', '__platform']);
   });
@@ -181,7 +180,7 @@ describe('loadDueDates', () => {
     });
   });
 
-  it.each(['tenants', 'subscription_mm_payments', 'platform_audit_log'])(
+  it.each(['tenants', 'subscription_mm_payments', 'subscription_payment_waits'])(
     'lecture de %s impossible : erreur, jamais une liste fausse',
     async (table) => {
       const { admin } = fakeAdmin({ tenants: [tenant('a')] }, table);

@@ -39,9 +39,11 @@ interface TenantRow extends DueTenantRow {
   owners: { email: string | null; phone: string | null }[] | null;
 }
 
-interface KeepOpenRow {
-  tenant_id: string | null;
-  metadata: { expected_method?: string; next?: { trial_ends_at?: string } } | null;
+interface WaitRow {
+  tenant_id: string;
+  expected_method: string;
+  until: string;
+  renews_period_end: string | null;
 }
 
 /** Le plus recent, ou `null`. Ce qui n'est pas une date est ignore. */
@@ -98,10 +100,9 @@ export async function loadDueDates(admin: SupabaseClient, now: Date): Promise<Du
       )
       .order('created_at', { ascending: false }),
     admin
-      .from('platform_audit_log')
-      .select('tenant_id, metadata')
-      .eq('action', 'keep_open_tenant')
-      .order('created_at', { ascending: false }),
+      .from('subscription_payment_waits')
+      .select('tenant_id, expected_method, until, renews_period_end')
+      .is('closed_at', null),
   ]);
   const error = tenants.error ?? payments.error ?? keptOpen.error;
   if (error) throw new ServiceError('Échéances illisibles', 'INTERNAL', error);
@@ -138,11 +139,13 @@ export async function loadDueDates(admin: SupabaseClient, now: Date): Promise<Du
       };
     }
   }
-  for (const { tenant_id, metadata } of (keptOpen.data ?? []) as KeepOpenRow[]) {
-    const until = metadata?.next?.trial_ends_at;
-    if (!tenant_id || !until || !metadata?.expected_method) continue;
-    const context = contextOf(tenant_id);
-    context.keptOpen ??= { method: metadata.expected_method, until };
+  // Une seule attente ouverte par restaurant (index unique).
+  for (const w of (keptOpen.data ?? []) as WaitRow[]) {
+    contextOf(w.tenant_id).keptOpen = {
+      method: w.expected_method,
+      until: w.until,
+      renewsPeriodEnd: w.renews_period_end,
+    };
   }
 
   return ((tenants.data ?? []) as TenantRow[])

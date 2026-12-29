@@ -39,6 +39,14 @@ describe('state : ce que l apercu de la periode doit savoir', () => {
     expect((await state({ trial_ends_at: END }, null)).waitStart).toBeNull();
   });
 
+  it('renouvellement garde ouvert : son debut, tant que la fin payee n a pas bouge', async () => {
+    const wait = { period_start: '2027-01-14T10:00:00+00:00', until: 'x', renews_period_end: END };
+    const at = (end: string) =>
+      state({ trial_ends_at: null, subscription_current_period_end: end }, wait);
+    expect((await at(END)).waitStart).toBe(wait.period_start);
+    expect((await at('2027-02-10T09:00:00+00:00')).waitStart).toBeNull();
+  });
+
   it('fin de periode venue d un paiement enregistre, ou non', async () => {
     const tenant = { subscription_current_period_end: END };
     // Une ancienne periode annuelle finissait plus tard : elle ne cache pas la bonne.

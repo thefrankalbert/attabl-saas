@@ -57,8 +57,11 @@ export interface DueContext {
   lastPayment: DuePayment | null;
   /** Paiement Orange Money declare par le restaurant, pas encore confirme. */
   declaredPayment: boolean;
-  /** Derniere fois ou ATTABL l'a garde ouvert : moyen attendu et nouvelle fin. */
-  keptOpen: { method: string; until: string } | null;
+  /**
+   * Attente ouverte : moyen attendu, date limite, et la fin de periode payee
+   * qu'elle prolonge (`null` pour un essai).
+   */
+  keptOpen: { method: string; until: string; renewsPeriodEnd: string | null } | null;
   /** Proprietaire du restaurant, pour le relancer. */
   contact: { email: string | null; phone: string | null };
   /** Dernier rappel d'echeance parti par e-mail au restaurant. */
@@ -103,6 +106,7 @@ function actionOf(
   onTrial: boolean,
   trialOver: boolean,
   declaredPayment: boolean,
+  now: number,
 ): DueAction {
   if (row.suspended_at) return 'none';
   if (declaredPayment) return 'confirm_payment';
@@ -113,7 +117,7 @@ function actionOf(
   if (state !== 'to_chase' && state !== 'late') return 'none';
   if (!onTrial) return 'renew';
   // Meme regle que le bouton et le serveur.
-  if (keepOpenRefusal({ ...row, deleted_at: null })) return 'none';
+  if (keepOpenRefusal({ ...row, deleted_at: null }, now)) return 'none';
   return trialOver ? 'reopen' : 'keep_open';
 }
 
@@ -125,7 +129,18 @@ export function dueDateOf(row: DueTenantRow, context: DueContext, now: number): 
   const trialOver =
     (status === 'frozen' && row.freeze_reason === 'trial_expired') || isTrialLapsed(row, now);
   const onTrial = status === 'trial' || trialOver;
-  const endsAt = onTrial ? row.trial_ends_at : row.subscription_current_period_end;
+  const ownEnd = onTrial ? row.trial_ends_at : row.subscription_current_period_end;
+  const wait = context.keptOpen;
+  const sameDate = (a: string | null, b: string | null) =>
+    a !== null && b !== null && Date.parse(a) === Date.parse(b);
+  // Une attente ne vaut que pour la date qu'elle prolonge, et jusqu'a la sienne.
+  const keptOpen =
+    wait !== null &&
+    Date.parse(wait.until) > now &&
+    (wait.renewsPeriodEnd
+      ? status === 'active' && sameDate(wait.renewsPeriodEnd, ownEnd)
+      : status === 'trial' && sameDate(wait.until, ownEnd));
+  const endsAt = keptOpen ? wait.until : ownEnd;
   const daysLeft = endsAt ? daysUntil(endsAt, now) : null;
   const ended = endsAt !== null && Date.parse(endsAt) <= now;
   const autoRenews = row.stripe_subscription_id !== null;
@@ -134,12 +149,6 @@ export function dueDateOf(row: DueTenantRow, context: DueContext, now: number): 
     : ((autoRenews ? null : context.lastPayment?.months) ??
       (row.billing_interval === 'yearly' ? 12 : row.billing_interval === 'monthly' ? 1 : null));
 
-  const keptOpen =
-    status === 'trial' &&
-    !ended &&
-    endsAt !== null &&
-    context.keptOpen !== null &&
-    Date.parse(context.keptOpen.until) === Date.parse(endsAt);
   const awaiting = context.declaredPayment || keptOpen;
 
   const notice = (paidMonths ?? 0) >= LONG_PERIOD_MONTHS ? LONG_PERIOD_NOTICE_DAYS : ORANGE_DAYS;
@@ -173,15 +182,11 @@ export function dueDateOf(row: DueTenantRow, context: DueContext, now: number): 
     daysLeft,
     paidMonths,
     lastPayment: context.lastPayment,
-    expectedMethod: context.declaredPayment
-      ? 'orange_money'
-      : keptOpen
-        ? (context.keptOpen?.method ?? null)
-        : null,
+    expectedMethod: context.declaredPayment ? 'orange_money' : keptOpen ? wait.method : null,
     freezeReason: status === 'frozen' ? row.freeze_reason : null,
     autoRenews,
     suspended: row.suspended_at !== null,
-    action: actionOf(row, state, onTrial, trialOver, context.declaredPayment),
+    action: actionOf(row, state, onTrial, trialOver, context.declaredPayment, now),
     contact: context.contact,
     lastReminderAt: context.lastReminderAt,
   };
