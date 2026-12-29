@@ -272,7 +272,8 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
       const fenetre = page.getByRole('dialog');
       const reference = fenetre.getByLabel('Référence du reçu');
       await expect(reference).toHaveValue(/^ATTABL-\d{8}-[A-Z0-9]{6}$/);
-      await reference.scrollIntoViewIfNeeded();
+      await reference.evaluate((champ) => champ.scrollIntoView({ block: 'center' }));
+      await expect(reference).toBeInViewport({ ratio: 1 });
       await capturer(page, info, `numero-recu-${nom}`);
       await fenetre.getByLabel('Moyen de paiement').click();
       await page.getByRole('option', { name: 'Virement' }).click();
