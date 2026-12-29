@@ -38,6 +38,8 @@ export type PlatformAction =
   | 'keep_open_tenant_failed'
   | 'soft_delete_tenant'
   | 'stop_card_billing'
+  /** Journalise mais Stripe a refuse: la carte n'est pas arretee. */
+  | 'stop_card_billing_failed'
   | 'restore_tenant'
   | 'ban_user'
   | 'unban_user'
@@ -336,17 +338,22 @@ export function createPlatformAdminService(
       if (!card.deleted_at) {
         // Trace AVANT l'appel: si la fermeture echoue ensuite, la carte est deja
         // arretee et rien d'autre ne le dirait.
-        if (hasCard) {
-          await audit(actor, {
-            action: 'stop_card_billing',
+        const trace = (action: 'stop_card_billing' | 'stop_card_billing_failed') =>
+          audit(actor, {
+            action,
             targetType: 'tenant',
             targetId: tenantId,
             targetLabel: `${label.name} (${label.slug})`,
             tenantId,
             metadata: { stripe_subscription_id: card.stripe_subscription_id },
           });
+        if (hasCard) await trace('stop_card_billing');
+        try {
+          await arreterFacturationStripe(stripe, card);
+        } catch (err) {
+          if (hasCard) await trace('stop_card_billing_failed');
+          throw err;
         }
-        await arreterFacturationStripe(stripe, card);
       }
       const { error, count } = await admin
         .from('tenants')

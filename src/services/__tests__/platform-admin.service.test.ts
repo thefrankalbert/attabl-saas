@@ -144,7 +144,10 @@ describe('createPlatformAdminService', () => {
       createPlatformAdminService(client, stripe).softDeleteTenant('t-1', actor),
     ).rejects.toThrow(/Rien n'a été supprimé/);
     expect(updates).toEqual([]);
-    expect(inserts.map((i) => i.payload.action)).toEqual(['stop_card_billing']);
+    expect(inserts.map((i) => i.payload.action)).toEqual([
+      'stop_card_billing',
+      'stop_card_billing_failed',
+    ]);
   });
 
   it('softDeleteTenant sans carte: le statut paye autrement ne change pas', async () => {
