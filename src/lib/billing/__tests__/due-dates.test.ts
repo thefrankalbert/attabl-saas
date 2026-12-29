@@ -112,7 +112,12 @@ describe('dueDateOf', () => {
     ['litige', frozen('dispute'), 'none'],
     ['gel sans cause', frozen(null), 'none'],
     ['facture carte impayee', frozen('stripe_unpaid'), 'none'],
-    ['suspendu', active(2, {}, { suspended_at: inDays(-1) }), 'none'],
+    ['suspendu', active(2, {}, { suspended_at: inDays(-1) }), 'lift_suspension'],
+    [
+      'suspendu, avec un paiement declare',
+      active(2, { declaredPayment: true }, { suspended_at: inDays(-1) }),
+      'lift_suspension',
+    ],
     ['essai ferme sans gel (ancienne suspension)', trial(3, { is_active: false }), 'none'],
   ] as const)('geste mis en avant, %s', (_nom, result, action) => {
     expect(result?.action).toBe(action);
