@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   ILLUSTRATION_KEYS,
-  getCategoryIllustration,
+  getRailIllustrations,
   illustrationSrc,
   matchIllustration,
 } from '../category-illustration';
@@ -80,7 +80,7 @@ describe('illustrations de categorie', () => {
     ['Charcuterie', 'charcuterie'],
     ['Chicha', 'chicha'],
     ['Shisha', 'chicha'],
-    ['Entrées', 'starter'],
+    ['Entrées', 'salad'],
     ['Salades', 'salad'],
     ['Soupes', 'soup'],
     ['Glaces', 'icecream'],
@@ -148,6 +148,7 @@ describe('illustrations de categorie', () => {
         'Charcuterie',
         'Chicha',
         'Entrées',
+        'Nems',
         'Salades',
         'Soupes',
         'Pizza',
@@ -192,7 +193,63 @@ describe('illustrations de categorie', () => {
 
   it('garde la photo du restaurant, sauf si une illustration est choisie', () => {
     const photo = { section: 'Desserts', coverUrl: '/photo.jpg' };
-    expect(getCategoryIllustration(photo)).toBeNull();
-    expect(getCategoryIllustration({ ...photo, icon: 'art:pizza' })).toBe(illustrationSrc('pizza'));
+    expect(getRailIllustrations([photo])).toEqual([null]);
+    expect(getRailIllustrations([{ ...photo, icon: 'art:pizza' }])).toEqual([
+      illustrationSrc('pizza'),
+    ]);
+  });
+
+  it.each([
+    'Apéritifs & Mélanges',
+    'Spiritueux',
+    'Pour Commencer',
+    'Entre Deux Doigts',
+    'Snacks',
+    'Douceurs',
+    'Nos signatures',
+    'Mocktails & nectars (sans alcool)',
+    'Classiques premium',
+    'Whiskies & malts (4 cl)',
+    'Vodka & gin (4 cl)',
+    'Cognacs & rhums (4 cl)',
+    'Service à la bouteille',
+    'Tapas du Sahel & à partager',
+    'Garnitures supplémentaires',
+    'Casse-croûte & street food premium',
+    'Douceurs sucrées',
+    'Menu Express (déjeuner)',
+    "L'Héritage Azalaï",
+    "L'Escale Dolce Vita",
+    'La Table du Boucher',
+    'La Pirogue du Pêcheur',
+    'Nos garnitures au choix',
+    'Nos douceurs sucrées',
+    "Spécialités d'Afrique de l'Ouest",
+    'Test',
+  ])("%s recoit une image, jamais l'icone couverts", (section) => {
+    const [src] = getRailIllustrations([{ section, icon: 'main' }]);
+    expect(src).toMatch(/\.webp$/);
+    expect(existsSync(`public${src}`)).toBe(true);
+  });
+
+  it.each([
+    [['Plats', 'Plats Principaux', 'Plats Africains', 'Cocktails', 'Cocktails Signature']],
+    [['Spiritueux', 'Vins', 'Apéritifs & Mélanges', 'Cocktails']],
+    [['Entrées', 'Salades', 'Pour Commencer', 'Snacks', 'Entre Deux Doigts', 'Douceurs']],
+    [['Garnitures supplémentaires', 'Accompagnements', 'Desserts', 'Nos douceurs sucrées']],
+  ])('ne repete aucune image sur la rangee %j', (names) => {
+    const images = getRailIllustrations(names.map((section) => ({ section })));
+    expect(new Set(images).size).toBe(names.length);
+  });
+
+  it("sert d'abord le nom le plus precis, et respecte le choix du restaurant", () => {
+    expect(
+      getRailIllustrations([
+        { section: 'Entrées' },
+        { section: 'Salades' },
+        { section: 'Plats' },
+        { section: 'Du chef', icon: 'art:rice' },
+      ]),
+    ).toEqual((['starter', 'salad', 'yassa', 'rice'] as const).map(illustrationSrc));
   });
 });
