@@ -54,6 +54,7 @@ import {
   manualAmountMajor,
   previewManualPeriod,
 } from '@/lib/billing/manual-period';
+import { proposeReceiptNumber } from '@/lib/billing/receipt-number';
 
 type Reverifiable = <T extends { code?: string }>(fn: () => Promise<T>) => Promise<T>;
 
@@ -78,7 +79,8 @@ function defaultsFor(target: ManualSubscriptionTarget | null): ManualActivationF
     amount: '',
     currency,
     method: 'cash',
-    reference: '',
+    // Un seul numero par ouverture: `target` ne change pas tant qu'elle est ouverte.
+    reference: target ? proposeReceiptNumber() : '',
     note: '',
   };
 }
@@ -444,6 +446,7 @@ export function ManualSubscriptionDialog({
                       <FormControl>
                         <Input autoComplete="off" placeholder="RECU-2026-001" {...field} />
                       </FormControl>
+                      <FormDescription>{t('referenceHelp')}</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}

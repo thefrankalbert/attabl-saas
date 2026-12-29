@@ -3287,6 +3287,7 @@
           "other": "Other"
         },
         "reference": "Receipt reference",
+        "referenceHelp": "Suggested number. If you already have a receipt or a transfer reference, enter it instead: it keeps the same payment from being recorded twice.",
         "note": "Internal note (optional)",
         "extendRule": "Trial in progress: the paid plan applies right away and the period runs from the end of the trial. Same plan: the period is added to the end of the current one. Other plan: it starts today.",
         "cancel": "Cancel",
