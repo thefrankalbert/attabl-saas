@@ -14,7 +14,7 @@ function fakeAdmin(tables: Record<string, Row[]>, failing?: string) {
   const filters: unknown[][] = [];
   const from = (table: string) => {
     const query: Row = {};
-    for (const m of ['select', 'neq', 'is', 'eq', 'order']) {
+    for (const m of ['select', 'neq', 'is', 'eq', 'order', 'contains']) {
       query[m] = (...args: unknown[]) => {
         if (m !== 'select') filters.push([table, m, ...args]);
         return query;
@@ -118,6 +118,67 @@ describe('loadDueDates', () => {
     });
     expect(filters).toContainEqual(['tenants', 'is', 'deleted_at', null]);
     expect(filters).toContainEqual(['tenants', 'neq', 'slug', '__platform']);
+  });
+
+  it('contact du proprietaire, a defaut le telephone du restaurant', async () => {
+    const { admin, filters } = fakeAdmin({
+      tenants: [
+        tenant('a', { phone: '+22625', owners: [{ email: 'a@example.test', phone: '+22670' }] }),
+        tenant('b', { phone: '+22625', owners: [{ email: 'b@example.test', phone: null }] }),
+        tenant('c', { phone: null, owners: [] }),
+      ],
+    });
+    const contacts = (await loadDueDates(admin, NOW)).map((d) => d.contact);
+    expect(contacts).toEqual([
+      { email: 'a@example.test', phone: '+22670' },
+      { email: 'b@example.test', phone: '+22625' },
+      { email: null, phone: null },
+    ]);
+    expect(filters).toContainEqual(['tenants', 'contains', 'owners.postes', ['owner']]);
+    expect(filters).toContainEqual(['tenants', 'eq', 'owners.is_active', true]);
+    expect(filters).toContainEqual(['tenants', 'is', 'owners.deleted_at', null]);
+  });
+
+  it('derniere relance : celle de l echeance en cours, jamais une ancienne', async () => {
+    const owners = [{ email: 'a@example.test', phone: null }];
+    const end = inDays(2);
+    const reminded = { reminders_for: end, reminder_d7_at: inDays(-5), reminder_d3_at: inDays(-1) };
+    const paid = (id: string, row: Row = {}) =>
+      tenant(id, { owners, subscription_current_period_end: end, ...row });
+    const { admin } = fakeAdmin({
+      tenants: [
+        paid('relance'),
+        paid('prolonge', { subscription_current_period_end: inDays(40) }),
+        paid('sans-adresse', { owners: [] }),
+        paid('jamais'),
+        tenant('essai', {
+          owners,
+          subscription_status: 'trial',
+          trial_ends_at: inDays(2),
+          activation_events: {
+            trial_end_j7_sent: inDays(-5),
+            trial_end_j3_sent: inDays(-1),
+            trial_idle_sent: inDays(0),
+          },
+        }),
+      ],
+      subscription_mm_payments: [
+        payment('relance', reminded),
+        payment('prolonge', reminded),
+        payment('sans-adresse', reminded),
+        payment('jamais'),
+      ],
+    });
+    const dates = Object.fromEntries(
+      (await loadDueDates(admin, NOW)).map((d) => [d.id, d.lastReminderAt]),
+    );
+    expect(dates).toEqual({
+      relance: inDays(-1),
+      prolonge: null,
+      'sans-adresse': null,
+      jamais: null,
+      essai: inDays(-1),
+    });
   });
 
   it.each(['tenants', 'subscription_mm_payments', 'platform_audit_log'])(
