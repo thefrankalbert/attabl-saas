@@ -7,7 +7,14 @@
  * sans effet -> prolongation -> abonnement paye.
  */
 import { createHmac } from 'node:crypto';
-import { test, expect, type Browser, type Page, type TestInfo } from '@playwright/test';
+import {
+  test,
+  expect,
+  type Browser,
+  type Locator,
+  type Page,
+  type TestInfo,
+} from '@playwright/test';
 import { hasSeedEnv, journeyEnv } from './fixtures/env';
 import { newApiContextForSlug } from './fixtures/personas';
 import {
@@ -87,6 +94,18 @@ async function console_(browser: Browser, largeur = 1280, sombre = false): Promi
 
 const ligne = (page: Page, nom: string) =>
   page.locator('main li').filter({ has: page.getByText(nom, { exact: true }) });
+
+/** Espace entre deux boutons, empiles (telephone) ou cote a cote. */
+async function ecart(a: Locator, b: Locator): Promise<number> {
+  const [x, y] = [await a.boundingBox(), await b.boundingBox()];
+  if (!x || !y) throw new Error('bouton absent');
+  return Math.max(
+    x.x - (y.x + y.width),
+    y.x - (x.x + x.width),
+    x.y - (y.y + y.height),
+    y.y - (x.y + x.height),
+  );
+}
 
 async function capturer(page: Page, info: TestInfo, nom: string): Promise<void> {
   const casse = await mesurerCasse(page);
@@ -394,7 +413,13 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
       await expect(reference).toHaveValue(/^ATTABL-\d{8}-[A-Z0-9]{6}$/);
       await reference.evaluate((champ) => champ.scrollIntoView({ block: 'center' }));
       await expect(reference).toBeInViewport({ ratio: 1 });
+      await expect(fenetre.getByText(/^6 à 40 caractères/)).toHaveCount(0);
       await capturer(page, info, `numero-recu-${nom}`);
+      const annuler = fenetre.getByRole('button', { name: 'Annuler' });
+      await annuler.scrollIntoViewIfNeeded();
+      const verifier = fenetre.getByRole('button', { name: "Vérifier avant d'activer" });
+      expect(await ecart(annuler, verifier), 'boutons separes').toBeGreaterThanOrEqual(8);
+      await capturer(page, info, `abonnement-boutons-${nom}`);
       await moyen.click();
       await page.getByRole('option', { name: 'Virement' }).click();
       await expect(reference).toHaveValue('');
@@ -426,6 +451,13 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
       await change.evaluate((el) => el.scrollIntoView({ block: 'center' }));
       await expect(change).toBeInViewport({ ratio: 1 });
       await expect(fenetre.getByText(/Le montant diffère du tarif Starter/)).toBeVisible();
+      expect(
+        await ecart(
+          fenetre.getByRole('button', { name: 'Modifier' }),
+          fenetre.getByRole('button', { name: "Confirmer l'activation" }),
+        ),
+        'boutons separes',
+      ).toBeGreaterThanOrEqual(8);
       await capturer(page, info, `formule-changee-${nom}`);
 
       await fenetre.getByRole('button', { name: 'Modifier' }).click();

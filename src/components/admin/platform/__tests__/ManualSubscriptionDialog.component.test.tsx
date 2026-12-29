@@ -143,6 +143,15 @@ const confirm = () => screen.findByRole('button', { name: "Confirmer l'activatio
 const planChange = () => screen.queryByText(/La formule change/);
 const priceWarning = () => screen.queryByText(/Le montant diffère/);
 
+it('especes choisies apres une verification : l ancien message disparait', async () => {
+  render(vue(TARGET));
+  fireEvent.click(screen.getByRole('button', { name: "Vérifier avant d'activer" }));
+  expect(await screen.findByText(/^6 à 40 caractères/)).toBeInTheDocument();
+  await payerPar('Espèces');
+  expect(champ().value).toMatch(/^ATTABL-/);
+  expect(screen.queryByText(/^6 à 40 caractères/)).toBeNull();
+});
+
 describe('ManualSubscriptionDialog: formule', () => {
   beforeEach(() => {
     vi.mocked(actionManualActivateSubscription).mockReset();

@@ -64,6 +64,9 @@ const PLAN_LABELS: Record<(typeof MANUAL_PLANS)[number], string> = {
   business: 'Business',
 };
 
+/** La variante `destructive` est noire et blanche ici : rien ne disait l'alerte. */
+const WARNING = 'border-status-warning bg-status-warning-bg text-status-warning';
+
 export interface ManualSubscriptionTarget {
   id: string;
   name: string;
@@ -162,6 +165,8 @@ export function ManualSubscriptionDialog({
     const current = form.getValues('reference');
     if (method === 'cash' && current === '') form.setValue('reference', proposed.current);
     if (method !== 'cash' && current === proposed.current) form.setValue('reference', '');
+    // Le message d'une verification precedente ne vaut plus pour ce moyen.
+    form.clearErrors('reference');
   }
 
   function date(iso: string | Date | null): string {
@@ -236,14 +241,14 @@ export function ManualSubscriptionDialog({
           ))}
         </dl>
         {previousPlan && previousPlan !== values.plan && (
-          <Alert variant="destructive">
+          <Alert className={WARNING}>
             <AlertDescription className="text-sm">
               {t('planChange', { from: planLabel(previousPlan), to: PLAN_LABELS[values.plan] })}
             </AlertDescription>
           </Alert>
         )}
         {period?.forgivenSince && (
-          <Alert variant="destructive">
+          <Alert className={WARNING}>
             <AlertDescription className="text-sm">
               {t('waitingForgiven', { date: date(period.forgivenSince) })}
             </AlertDescription>
@@ -256,7 +261,7 @@ export function ManualSubscriptionDialog({
             </AlertDescription>
           </Alert>
         ) : expected !== values.amount ? (
-          <Alert variant="destructive">
+          <Alert className={WARNING}>
             <AlertDescription className="text-sm">
               {t('priceWarning', {
                 plan: PLAN_LABELS[values.plan],
@@ -266,7 +271,7 @@ export function ManualSubscriptionDialog({
           </Alert>
         ) : null}
         <p className="text-xs text-app-text-secondary">{t('confirmIrreversible')}</p>
-        <DialogFooter>
+        <DialogFooter className="gap-2 sm:gap-0">
           <Button
             type="button"
             variant="outline"
@@ -526,7 +531,7 @@ export function ManualSubscriptionDialog({
                 )}
               />
               <p className="text-xs text-app-text-secondary">{t('extendRule')}</p>
-              <DialogFooter>
+              <DialogFooter className="gap-2 sm:gap-0">
                 <Button type="button" variant="outline" className="min-h-[44px]" onClick={onClose}>
                   {t('cancel')}
                 </Button>
