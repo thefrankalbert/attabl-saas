@@ -22,7 +22,7 @@ create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 set local timezone = 'UTC';
 
-select plan(75);
+select plan(74);
 
 insert into auth.users (id, email) values
   ('dddd0000-0000-0000-0000-0000000000a1', 'super@attabl.test');
@@ -244,9 +244,8 @@ insert into public.subscription_mm_payments (id, tenant_id, operator, transactio
 values ('dddd0000-0000-0000-0000-0000000000b2', pg_temp.t('c'), 'orange_money', 'MP2702.0002', 'starter',
   'monthly', 39000, 'XOF', '22670000000', 'dddd0000-0000-0000-0000-0000000000c2');
 select is(public.mm_apply_payment('dddd0000-0000-0000-0000-0000000000b2', 39000, false,
-  '2027-02-20 10:00:00+00')->>'reason', 'periode_deja_finie', 'Orange Money automatique : a revoir');
-select is(public.mm_apply_payment('dddd0000-0000-0000-0000-0000000000b2', 39000, true,
-  '2027-02-20 10:00:00+00')->>'period_end', '2027-03-20T10:00:00+00:00', 'Orange Money confirme : part du paiement');
+  '2027-02-20 10:00:00+00')->>'period_end', '2027-03-20T10:00:00+00:00',
+  'Orange Money automatique : applique, part du paiement');
 select public.mm_freeze_overdue('2027-02-20 11:00:00+00', interval '3 days', interval '72 hours', 100);
 select is((select count(*)::int from public.tenants where slug in ('att-longue', 'att-longue-om')
             and subscription_status = 'active' and is_active), 2, 'personne n est coupe apres avoir paye');

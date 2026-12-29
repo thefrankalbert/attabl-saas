@@ -58,6 +58,23 @@ describe('previewManualPeriod', () => {
     expect(p.end > NOW).toBe(true);
   });
 
+  it('fin calee sur le 31 : fevrier s arrete au 28, mars revient au 31', () => {
+    const p = previewManualPeriod(
+      {
+        status: 'active',
+        plan: 'pro',
+        periodEnd: '2027-02-28T09:00:00Z',
+        trialEndsAt: null,
+        periodPaid: true,
+        anchorDay: 31,
+      },
+      'pro',
+      1,
+      NOW,
+    );
+    expect(p.end.toISOString()).toBe('2027-03-31T09:00:00.000Z');
+  });
+
   it('service coupe avec une fin future (remboursement) : maintenant', () => {
     const p = previewManualPeriod(
       { status: 'frozen', plan: 'pro', periodEnd: '2027-01-31T08:00:00Z', trialEndsAt: null },

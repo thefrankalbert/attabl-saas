@@ -8,8 +8,8 @@
 --   - service coupe : elle commence le jour ou ATTABL l'a rouvert ;
 --   - periode encore en cours, meme formule : elle s'ajoute a la suite ;
 --   - attente plus longue que la duree payee : la periode serait deja finie, et
---     le client coupe juste apres avoir paye. Elle part alors du paiement. La
---     console l'annonce avant de confirmer ; Orange Money le met a revoir.
+--     le client coupe juste apres avoir paye. Elle part alors du paiement, et la
+--     console l'annonce avant de confirmer.
 -- Avant : les jours d'attente etaient offerts (la periode partait de la fin de
 -- l'essai PROLONGE), et un renouvellement en retard mais jamais coupe partait
 -- du jour du paiement.
@@ -262,11 +262,6 @@ BEGIN
       WHEN v_t.subscription_status = 'active'
            AND v_t.subscription_plan <> v_pay.plan
            AND v_t.subscription_current_period_end > p_now + interval '1 day' THEN 'changement_de_formule'
-      -- L'attente a dure plus longtemps que la periode payee : une personne decide.
-      WHEN public.subscription_period_start(v_t, v_pay.plan, NULL, p_now)
-           <> public.subscription_period_start(
-                v_t, v_pay.plan, CASE v_pay.billing_interval WHEN 'yearly' THEN 12 ELSE 1 END, p_now)
-        THEN 'periode_deja_finie'
       ELSE NULL
     END;
     IF v_reason IS NOT NULL THEN
@@ -728,6 +723,11 @@ CREATE TRIGGER trg_effacer_notes_abonnement
   FOR EACH ROW
   WHEN (OLD.anonymized_at IS NULL AND NEW.anonymized_at IS NOT NULL)
   EXECUTE FUNCTION public.effacer_notes_abonnement();
+
+-- Restaurants deja anonymises : meme effacement.
+UPDATE public.subscription_mm_payments p SET note = NULL
+  FROM public.tenants t
+ WHERE t.id = p.tenant_id AND t.anonymized_at IS NOT NULL AND p.note IS NOT NULL;
 
 REVOKE ALL ON FUNCTION public.subscription_period_start(public.tenants, text, integer, timestamptz)
   FROM PUBLIC, anon, authenticated;

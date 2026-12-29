@@ -27,6 +27,8 @@ export function previewManualPeriod(
     waitStart?: string | null;
     /** La fin de periode vient d'un paiement enregistre. */
     periodPaid?: boolean;
+    /** Jour du mois sur lequel cette fin est calee. */
+    anchorDay?: number | null;
   },
   plan: ManualPlan,
   months: number,
@@ -55,14 +57,19 @@ export function previewManualPeriod(
   ) {
     start = later(current.periodEnd);
   }
-  const end = addMonths(start, months);
-  return end <= now
+  const anchor =
+    current.periodEnd && start.getTime() === Date.parse(current.periodEnd)
+      ? current.anchorDay
+      : null;
+  const end = addMonths(start, months, anchor);
+  // Comme en base : ce test-la ne regarde pas le jour d'ancrage.
+  return addMonths(start, months) <= now
     ? { start: now, end: addMonths(now, months), forgivenSince: start }
     : { start, end, forgivenSince: null };
 }
 
 /** N mois plus tard, jour du mois conserve (31 -> dernier jour du mois). */
-function addMonths(start: Date, months: number): Date {
+function addMonths(start: Date, months: number, anchorDay?: number | null): Date {
   const y = start.getUTCFullYear();
   const m = start.getUTCMonth() + months;
   const lastDay = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
@@ -70,7 +77,7 @@ function addMonths(start: Date, months: number): Date {
     Date.UTC(
       y,
       m,
-      Math.min(start.getUTCDate(), lastDay),
+      Math.min(anchorDay ?? start.getUTCDate(), lastDay),
       start.getUTCHours(),
       start.getUTCMinutes(),
       start.getUTCSeconds(),

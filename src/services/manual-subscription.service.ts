@@ -42,6 +42,8 @@ export interface ManualSubscriptionState {
   waitStart: string | null;
   /** La fin de periode vient d'un paiement enregistre. */
   periodPaid: boolean;
+  /** Jour du mois sur lequel cette fin est calee (31 -> 28 fevrier -> 31 mars). */
+  anchorDay: number | null;
   freezeReason: string | null;
   hasStripeSubscription: boolean;
   /** Operateur de la derniere periode payee appliquee : 'manual', 'orange_money' ou null. */
@@ -97,11 +99,10 @@ export function createManualSubscriptionService(admin: SupabaseClient) {
           .limit(HISTORY_LIMIT),
         admin
           .from('subscription_mm_payments')
-          .select('operator, period_end')
+          .select('operator, period_end, anchor_day')
           .eq('tenant_id', tenantId)
           .eq('status', 'applied')
-          .order('period_end', { ascending: false })
-          .limit(1),
+          .order('period_end', { ascending: false }),
         admin
           .from('subscription_payment_waits')
           .select('period_start, until')
@@ -113,8 +114,14 @@ export function createManualSubscriptionService(admin: SupabaseClient) {
         throw new ServiceError('Abonnement illisible.', 'INTERNAL');
       if (!tenant.data) throw new ServiceError('Restaurant introuvable.', 'NOT_FOUND');
       const t = tenant.data as Record<string, string | null>;
-      const lastPaid = (last.data ?? [])[0] as
-        { operator?: string; period_end?: string | null } | undefined;
+      const paid = (last.data ?? []) as Array<{
+        operator: string;
+        period_end: string | null;
+        anchor_day: number | null;
+      }>;
+      // Pas forcement le dernier : une formule changee en cours de route laisse
+      // derriere elle une periode payee qui finissait plus tard.
+      const current = paid.find((p) => p.period_end === t.subscription_current_period_end);
       const open = wait.data as { period_start: string; until: string } | null;
       return {
         status: t.subscription_status,
@@ -122,12 +129,11 @@ export function createManualSubscriptionService(admin: SupabaseClient) {
         periodEnd: t.subscription_current_period_end,
         trialEndsAt: t.trial_ends_at,
         waitStart: open && open.until === t.trial_ends_at ? open.period_start : null,
-        periodPaid:
-          Boolean(lastPaid?.period_end) &&
-          lastPaid?.period_end === t.subscription_current_period_end,
+        periodPaid: current !== undefined && current.period_end !== null,
+        anchorDay: current?.anchor_day ?? null,
         freezeReason: t.freeze_reason,
         hasStripeSubscription: t.stripe_subscription_id !== null,
-        paidBy: lastPaid?.operator ?? null,
+        paidBy: paid[0]?.operator ?? null,
         history: ((rows.data ?? []) as Array<Record<string, unknown>>).map((r) => ({
           id: String(r.id),
           plan: String(r.plan),

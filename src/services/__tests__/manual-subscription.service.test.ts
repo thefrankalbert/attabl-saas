@@ -41,8 +41,12 @@ describe('state : ce que l apercu de la periode doit savoir', () => {
 
   it('fin de periode venue d un paiement enregistre, ou non', async () => {
     const tenant = { subscription_current_period_end: END };
-    const paid = await state(tenant, null, [{ operator: 'manual', period_end: END }]);
-    expect(paid).toMatchObject({ periodPaid: true, paidBy: 'manual' });
+    // Une ancienne periode annuelle finissait plus tard : elle ne cache pas la bonne.
+    const paid = await state(tenant, null, [
+      { operator: 'orange_money', period_end: '2027-11-01T09:00:00+00:00', anchor_day: 1 },
+      { operator: 'manual', period_end: END, anchor_day: 31 },
+    ]);
+    expect(paid).toMatchObject({ periodPaid: true, anchorDay: 31, paidBy: 'orange_money' });
     expect((await state(tenant, null)).periodPaid).toBe(false);
     expect((await state({ subscription_current_period_end: null }, null)).periodPaid).toBe(false);
   });

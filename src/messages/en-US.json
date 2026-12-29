@@ -3228,7 +3228,6 @@
           "solde_incoherent": "SMS balance does not add up (possible fake SMS)",
           "solde_inconnu": "SMS balance cannot be checked",
           "payeur_inconnu": "Payer number missing from the SMS",
-          "periode_deja_finie": "Waited longer than the period paid for: once confirmed, it starts today",
           "payeur_different": "The SMS comes from another number than the one declared",
           "montant_superieur": "Amount received is higher: {amount}",
           "sms_deja_utilise": "This SMS already paid for another payment",

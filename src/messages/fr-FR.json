@@ -3228,7 +3228,6 @@
           "solde_incoherent": "Solde du SMS incohérent (faux SMS possible)",
           "solde_inconnu": "Solde du SMS non vérifiable",
           "payeur_inconnu": "Numéro du payeur absent du SMS",
-          "periode_deja_finie": "Attente plus longue que la période payée : confirmée, elle partira d'aujourd'hui",
           "payeur_different": "Le SMS vient d'un autre numéro que celui déclaré",
           "montant_superieur": "Montant reçu supérieur : {amount}",
           "sms_deja_utilise": "Ce SMS a déjà servi à un autre paiement",
