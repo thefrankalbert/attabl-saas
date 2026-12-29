@@ -242,6 +242,13 @@ export function ManualSubscriptionDialog({
             </AlertDescription>
           </Alert>
         )}
+        {period?.forgivenSince && (
+          <Alert variant="destructive">
+            <AlertDescription className="text-sm">
+              {t('waitingForgiven', { date: date(period.forgivenSince) })}
+            </AlertDescription>
+          </Alert>
+        )}
         {expected === null ? (
           <Alert>
             <AlertDescription className="text-sm">

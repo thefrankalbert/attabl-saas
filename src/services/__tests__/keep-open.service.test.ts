@@ -30,76 +30,53 @@ const gele = {
 
 function makeAdmin(
   row: Record<string, unknown> | null,
-  { count = 1, auditError = null as unknown, writeError = null as unknown } = {},
+  {
+    outcome = { outcome: 'kept_open', until: '2027-01-13T10:00:00+00:00' } as unknown,
+    rpcError = null as unknown,
+  } = {},
 ) {
-  const updates: Array<Record<string, unknown>> = [];
-  const filters: unknown[][] = [];
-  const audits: Array<Record<string, unknown>> = [];
-  const from = (table: string) => {
-    if (table === 'platform_audit_log') {
-      return {
-        insert: async (p: Record<string, unknown>) => {
-          audits.push(p);
-          return { error: auditError };
-        },
-      };
-    }
-    const read = { eq: () => read, maybeSingle: async () => ({ data: row, error: null }) };
-    return {
-      select: () => read,
-      update: (payload: Record<string, unknown>) => {
-        updates.push(payload);
-        const term: Record<string, unknown> = {
-          then: (res: (v: unknown) => unknown) =>
-            Promise.resolve({ error: writeError, count }).then(res),
-        };
-        for (const m of ['eq', 'is', 'or']) {
-          term[m] = (...args: unknown[]) => {
-            filters.push([m, ...args]);
-            return term;
-          };
-        }
-        return term;
-      },
-    };
+  const rpc = vi.fn(async () => ({ data: outcome, error: rpcError }));
+  const read = { eq: () => read, maybeSingle: async () => ({ data: row, error: null }) };
+  return {
+    client: { from: () => ({ select: () => read }), rpc } as unknown as SupabaseClient,
+    rpc,
   };
-  return { client: { from } as unknown as SupabaseClient, updates, filters, audits };
 }
 
 describe('keepOpen', () => {
-  it('rouvre un essai termine jusqu a la date choisie et journalise avant et apres', async () => {
-    const { client, updates, filters, audits } = makeAdmin(gele);
+  // Ouverture, attente et journal se font dans keep_subscription_open : prouves
+  // en base par supabase/tests/rls/paiement_attendu_abonnement.test.sql.
+  it('demande a la base de garder le restaurant ouvert', async () => {
+    const { client, rpc } = makeAdmin(gele);
     const res = await createKeepOpenService(client).keepOpen(input, actor, NOW);
-
-    const until = '2027-01-13T10:00:00.000Z';
-    expect(res).toEqual({ until });
-    expect(updates).toEqual([
-      { subscription_status: 'trial', is_active: true, freeze_reason: null, trial_ends_at: until },
-    ]);
-    expect(filters).toContainEqual(['eq', 'id', ID]);
-    expect(audits[0]).toMatchObject({
-      actor_user_id: 'super-1',
-      action: 'keep_open_tenant',
-      tenant_id: ID,
-      reason: 'Virement annonce',
-      metadata: {
-        expected_method: 'bank_transfer',
-        days: 15,
-        reopened_at: NOW.toISOString(),
-        previous: {
-          subscription_status: 'frozen',
-          freeze_reason: 'trial_expired',
-          trial_ends_at: gele.trial_ends_at,
-        },
-        next: { subscription_status: 'trial', trial_ends_at: until },
-      },
+    expect(res).toEqual({ until: '2027-01-13T10:00:00.000Z' });
+    expect(rpc).toHaveBeenCalledExactlyOnceWith('keep_subscription_open', {
+      p_tenant_id: ID,
+      p_days: 15,
+      p_method: 'bank_transfer',
+      p_note: 'Virement annonce',
+      p_actor: 'super-1',
+      p_actor_email: 'boss@attabl.com',
+      p_ip: null,
+      p_user_agent: null,
+      p_now: NOW.toISOString(),
     });
   });
 
   it('les commandes repartent aussitot, et seulement jusqu a la date choisie', async () => {
-    const { client, updates } = makeAdmin(gele);
-    const { until } = await createKeepOpenService(client).keepOpen(input, actor, NOW);
-    const apres = { ...gele, ...updates[0] };
+    const { until } = await createKeepOpenService(makeAdmin(gele).client).keepOpen(
+      input,
+      actor,
+      NOW,
+    );
+    // Etat ecrit par la fonction SQL.
+    const apres = {
+      ...gele,
+      subscription_status: 'trial',
+      is_active: true,
+      freeze_reason: null,
+      trial_ends_at: until,
+    };
     const fin = new Date(until).getTime();
 
     vi.useFakeTimers();
@@ -132,16 +109,15 @@ describe('keepOpen', () => {
     ['gel sans cause', { freeze_reason: null }, /Abonnement/],
     ['resilie', { subscription_status: 'cancelled', freeze_reason: null }, /Abonnement/],
   ])('refuse un restaurant %s sans rien ecrire', async (_nom, patch, message) => {
-    const { client, updates, audits } = makeAdmin({ ...gele, ...patch });
+    const { client, rpc } = makeAdmin({ ...gele, ...patch });
     await expect(createKeepOpenService(client).keepOpen(input, actor, NOW)).rejects.toThrow(
       message,
     );
-    expect(updates).toEqual([]);
-    expect(audits).toEqual([]);
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it('ne raccourcit jamais un essai en cours', async () => {
-    const { client, updates } = makeAdmin({
+    const { client, rpc } = makeAdmin({
       ...gele,
       is_active: true,
       subscription_status: 'trial',
@@ -150,46 +126,29 @@ describe('keepOpen', () => {
     });
     const service = createKeepOpenService(client);
     await expect(service.keepOpen({ ...input, days: 7 }, actor, NOW)).rejects.toThrow(/plus tard/);
-    expect(updates).toEqual([]);
+    expect(rpc).not.toHaveBeenCalled();
     await service.keepOpen({ ...input, days: 30 }, actor, NOW);
-    expect(updates).toHaveLength(1);
+    expect(rpc).toHaveBeenCalledOnce();
   });
 
-  it('l ecriture rejoue toute la garde (paiement ou suspension entre-temps)', async () => {
-    const { client, filters, audits } = makeAdmin(gele, { count: 0 });
-    await expect(createKeepOpenService(client).keepOpen(input, actor, NOW)).rejects.toThrow(
-      /vient de changer/,
-    );
-    expect(filters).toEqual([
-      ['eq', 'id', ID],
-      ['eq', 'subscription_status', 'frozen'],
-      ['is', 'deleted_at', null],
-      ['is', 'suspended_at', null],
-      ['is', 'stripe_subscription_id', null],
-      ['or', 'freeze_reason.is.null,freeze_reason.eq.trial_expired'],
-      ['eq', 'trial_ends_at', gele.trial_ends_at],
-    ]);
-    // Le journal, ecrit avant, dit aussi que rien ne s'est ouvert.
-    expect(audits.map((a) => a.action)).toEqual(['keep_open_tenant', 'keep_open_tenant_failed']);
-  });
-
-  it('sans journal, rien ne s ouvre', async () => {
-    const { client, updates } = makeAdmin(gele, { auditError: { message: 'x' } });
-    await expect(createKeepOpenService(client).keepOpen(input, actor, NOW)).rejects.toThrow(
-      /journal/,
-    );
-    expect(updates).toEqual([]);
-  });
+  it.each(['tenant_suspended', 'stripe_still_active', 'not_trial', 'tenant_not_found'])(
+    'etat change entre la lecture et l ecriture (%s) : le dit, sans annoncer d ouverture',
+    async (outcome) => {
+      const { client } = makeAdmin(gele, { outcome: { outcome } });
+      await expect(createKeepOpenService(client).keepOpen(input, actor, NOW)).rejects.toThrow(
+        /vient de changer/,
+      );
+    },
+  );
 
   it('restaurant introuvable et erreur d ecriture', async () => {
     await expect(
       createKeepOpenService(makeAdmin(null).client).keepOpen(input, actor, NOW),
     ).rejects.toThrow('Restaurant introuvable');
-    const { client, audits } = makeAdmin(gele, { writeError: { message: 'x' } });
+    const { client } = makeAdmin(gele, { outcome: null, rpcError: { message: 'x' } });
     await expect(createKeepOpenService(client).keepOpen(input, actor, NOW)).rejects.toThrow(
       /rouvert/,
     );
-    expect(audits.at(-1)?.action).toBe('keep_open_tenant_failed');
   });
 });
 

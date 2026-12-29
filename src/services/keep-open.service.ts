@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { keepOpenRefusal, type KeepOpenRefusal } from '@/lib/billing/keep-open';
 import type { KeepOpenInput } from '@/lib/validations/keep-open.schema';
 import { ServiceError } from './errors';
-import { recordPlatformAudit, type PlatformActor } from './platform-admin.service';
+import type { PlatformActor } from './platform-admin.service';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -60,73 +60,30 @@ export function createKeepOpenService(admin: SupabaseClient) {
         );
       }
 
-      const target = {
-        targetType: 'tenant',
-        targetId: input.tenantId,
-        targetLabel: `${row.name} (${row.slug})`,
-        tenantId: input.tenantId,
-      } as const;
-      // Journal AVANT l'ouverture: sans lui, rien ne s'ouvre. Il garde l'ancienne
-      // fin d'essai et l'heure de reouverture, seules traces de la date a
-      // laquelle la periode payee devra commencer.
-      const logged = await recordPlatformAudit(admin, actor, {
-        ...target,
-        action: 'keep_open_tenant',
-        reason: input.note || null,
-        metadata: {
-          expected_method: input.method,
-          days: input.days,
-          reopened_at: now.toISOString(),
-          previous: {
-            subscription_status: row.subscription_status,
-            is_active: row.is_active,
-            freeze_reason: row.freeze_reason,
-            trial_ends_at: row.trial_ends_at,
-          },
-          next: { subscription_status: 'trial', trial_ends_at: until.toISOString() },
-        },
+      // Essai, attente et journal dans une seule transaction, qui rejoue la garde
+      // sous le verrou du restaurant (migration 20270102090000).
+      const { data, error: writeError } = await admin.rpc('keep_subscription_open', {
+        p_tenant_id: input.tenantId,
+        p_days: input.days,
+        p_method: input.method,
+        p_note: input.note || null,
+        p_actor: actor.userId,
+        p_actor_email: actor.email ?? null,
+        p_ip: null,
+        p_user_agent: null,
+        p_now: now.toISOString(),
       });
-      if (!logged) {
+      if (writeError) {
+        throw new ServiceError("Le restaurant n'a pas pu être rouvert", 'INTERNAL', writeError);
+      }
+      const result = data as { outcome?: string; until?: string } | null;
+      if (result?.outcome !== 'kept_open' || !result.until) {
         throw new ServiceError(
-          "Le journal n'a pas pu être écrit : le restaurant n'a pas été rouvert. Réessayez.",
-          'INTERNAL',
+          "L'état de ce restaurant vient de changer. Rechargez la page.",
+          'CONFLICT',
         );
       }
-
-      // L'ecriture rejoue la garde: un paiement, une suspension ou une
-      // suppression arrives depuis la lecture ne sont pas ecrases.
-      const write = admin
-        .from('tenants')
-        .update(
-          {
-            subscription_status: 'trial',
-            is_active: true,
-            freeze_reason: null,
-            trial_ends_at: until.toISOString(),
-          },
-          { count: 'exact' },
-        )
-        .eq('id', input.tenantId)
-        .eq('subscription_status', row.subscription_status)
-        .is('deleted_at', null)
-        .is('suspended_at', null)
-        .is('stripe_subscription_id', null)
-        .or('freeze_reason.is.null,freeze_reason.eq.trial_expired');
-      // Deux prolongations en meme temps: la seconde ne raccourcit pas la premiere.
-      const { error: writeError, count } = await (row.trial_ends_at
-        ? write.eq('trial_ends_at', row.trial_ends_at)
-        : write.is('trial_ends_at', null));
-      if (writeError || !count) {
-        // Le journal annoncait une ouverture qui n'a pas eu lieu: il le dit.
-        await recordPlatformAudit(admin, actor, { ...target, action: 'keep_open_tenant_failed' });
-        throw writeError
-          ? new ServiceError("Le restaurant n'a pas pu être rouvert", 'INTERNAL', writeError)
-          : new ServiceError(
-              "L'état de ce restaurant vient de changer. Rechargez la page.",
-              'CONFLICT',
-            );
-      }
-      return { until: until.toISOString() };
+      return { until: new Date(result.until).toISOString() };
     },
   };
 }

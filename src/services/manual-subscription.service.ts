@@ -38,6 +38,10 @@ export interface ManualSubscriptionState {
   plan: string | null;
   periodEnd: string | null;
   trialEndsAt: string | null;
+  /** Debut de la periode a payer, garde par l'attente de paiement en cours. */
+  waitStart: string | null;
+  /** La fin de periode vient d'un paiement enregistre. */
+  periodPaid: boolean;
   freezeReason: string | null;
   hasStripeSubscription: boolean;
   /** Operateur de la derniere periode payee appliquee : 'manual', 'orange_money' ou null. */
@@ -74,7 +78,7 @@ export function createManualSubscriptionService(admin: SupabaseClient) {
     },
 
     async state(tenantId: string): Promise<ManualSubscriptionState> {
-      const [tenant, rows, last] = await Promise.all([
+      const [tenant, rows, last, wait] = await Promise.all([
         admin
           .from('tenants')
           .select(
@@ -93,24 +97,37 @@ export function createManualSubscriptionService(admin: SupabaseClient) {
           .limit(HISTORY_LIMIT),
         admin
           .from('subscription_mm_payments')
-          .select('operator')
+          .select('operator, period_end')
           .eq('tenant_id', tenantId)
           .eq('status', 'applied')
           .order('period_end', { ascending: false })
           .limit(1),
+        admin
+          .from('subscription_payment_waits')
+          .select('period_start, until')
+          .eq('tenant_id', tenantId)
+          .is('closed_at', null)
+          .maybeSingle(),
       ]);
-      if (tenant.error || rows.error || last.error)
+      if (tenant.error || rows.error || last.error || wait.error)
         throw new ServiceError('Abonnement illisible.', 'INTERNAL');
       if (!tenant.data) throw new ServiceError('Restaurant introuvable.', 'NOT_FOUND');
       const t = tenant.data as Record<string, string | null>;
+      const lastPaid = (last.data ?? [])[0] as
+        { operator?: string; period_end?: string | null } | undefined;
+      const open = wait.data as { period_start: string; until: string } | null;
       return {
         status: t.subscription_status,
         plan: t.subscription_plan,
         periodEnd: t.subscription_current_period_end,
         trialEndsAt: t.trial_ends_at,
+        waitStart: open && open.until === t.trial_ends_at ? open.period_start : null,
+        periodPaid:
+          Boolean(lastPaid?.period_end) &&
+          lastPaid?.period_end === t.subscription_current_period_end,
         freezeReason: t.freeze_reason,
         hasStripeSubscription: t.stripe_subscription_id !== null,
-        paidBy: ((last.data ?? [])[0] as { operator?: string } | undefined)?.operator ?? null,
+        paidBy: lastPaid?.operator ?? null,
         history: ((rows.data ?? []) as Array<Record<string, unknown>>).map((r) => ({
           id: String(r.id),
           plan: String(r.plan),

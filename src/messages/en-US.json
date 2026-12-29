@@ -3228,6 +3228,7 @@
           "solde_incoherent": "SMS balance does not add up (possible fake SMS)",
           "solde_inconnu": "SMS balance cannot be checked",
           "payeur_inconnu": "Payer number missing from the SMS",
+          "periode_deja_finie": "Waited longer than the period paid for: once confirmed, it starts today",
           "payeur_different": "The SMS comes from another number than the one declared",
           "montant_superieur": "Amount received is higher: {amount}",
           "sms_deja_utilise": "This SMS already paid for another payment",
@@ -3272,7 +3273,7 @@
       "manualSubscription": {
         "action": "Subscription",
         "title": "{name} subscription",
-        "desc": "Record a period paid outside automatic Orange Money: cash, bank transfer or another mobile money.",
+        "desc": "Record a period paid outside automatic Orange Money: cash, bank transfer, check or another mobile money.",
         "loading": "Loading subscription...",
         "loadError": "Subscription unreadable.",
         "currentStatus": "Current status:",
@@ -3292,6 +3293,7 @@
         "methods": {
           "cash": "Cash",
           "bank_transfer": "Bank transfer",
+          "check": "Check",
           "mobile_money": "Mobile money",
           "other": "Other"
         },
@@ -3299,7 +3301,7 @@
         "referenceHelpCash": "Suggested number. If you filled in a paper receipt, enter its number instead.",
         "referenceHelp": "Enter the reference given by the bank or the operator: it keeps the same payment from being recorded twice.",
         "note": "Internal note (optional)",
-        "extendRule": "Trial in progress: the paid plan applies right away and the period runs from the end of the trial. Same plan: the period is added to the end of the current one. Other plan: it starts today.",
+        "extendRule": "Trial in progress: the paid plan applies right away and the period starts on the day the trial should have ended, or the day you reopened the restaurant. Same plan: the period follows the current one. Late but never closed: it starts on the day the last one ended. Otherwise, it starts today.",
         "cancel": "Cancel",
         "submit": "Review before activating",
         "saving": "Saving...",
@@ -3320,6 +3322,7 @@
         "confirmPlan": "Plan",
         "confirmPeriod": "Planned period",
         "confirmPeriodValue": "from {start} to {end}",
+        "waitingForgiven": "The restaurant waited longer than the time paid for. The period will therefore start today, and the waiting days since {date} will not be counted. To count them, go back and choose a longer duration.",
         "confirmAmount": "Amount received",
         "confirmMethod": "Payment method",
         "confirmReference": "Reference",
@@ -3346,7 +3349,7 @@
           "mobile_money": "Mobile money"
         },
         "note": "Internal note (optional)",
-        "until": "Open until {date}. Without a payment by then, it closes. For now, a paid period recorded before that date only starts on that date. Reminders already sent to the client are not sent again: remember to follow up.",
+        "until": "Open until {date}. Without a payment by then, it closes. The paid period will include the waiting days: it starts on the day the service should have stopped, or today if it is already closed. Reminders already sent to the client are not sent again: remember to follow up.",
         "cancel": "Cancel",
         "submit": "Keep open",
         "saving": "Saving...",

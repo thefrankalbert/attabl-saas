@@ -33,8 +33,6 @@ export type PlatformAction =
   | 'suspend_tenant'
   | 'unsuspend_tenant'
   | 'keep_open_tenant'
-  /** Journalise mais finalement pas ouvert (etat change entre-temps, erreur). */
-  | 'keep_open_tenant_failed'
   | 'soft_delete_tenant'
   | 'restore_tenant'
   | 'ban_user'

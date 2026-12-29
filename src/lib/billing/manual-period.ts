@@ -4,11 +4,15 @@ type ManualPlan = keyof typeof PLAN_TOTALS;
 
 /**
  * Apercu de la periode qu'enregistrera `manual_activate_subscription`, pour
- * l'ecran de confirmation. Meme regle que la fonction SQL (et que
- * mm_apply_payment) :
- *   - essai en cours : debut a la fin de l'essai ;
- *   - meme formule : debut a la fin de la periode en cours ;
- *   - autre formule : debut maintenant.
+ * l'ecran de confirmation. Meme regle que `subscription_period_start` (SQL),
+ * qui sert aussi a Orange Money :
+ *   - essai en cours : debut a la fin de l'essai, ou au debut garde par
+ *     l'attente s'il a ete prolonge en attendant le paiement ;
+ *   - periode payee finie mais service jamais coupe : debut a cette fin ;
+ *   - meme formule et service ouvert : debut a la fin de la periode en cours ;
+ *   - sinon : debut maintenant ;
+ *   - periode deja finie avec ce debut (attente plus longue que la duree
+ *     payee) : debut maintenant, et `forgivenSince` le dit.
  * Fin : debut + N mois, jour du mois conserve (31 -> dernier jour du mois).
  * La fonction SQL reste la source de verite : la date exacte s'affiche apres
  * l'enregistrement.
@@ -19,25 +23,50 @@ export function previewManualPeriod(
     plan: string | null;
     periodEnd: string | null;
     trialEndsAt: string | null;
+    /** Debut garde par l'attente de paiement en cours. */
+    waitStart?: string | null;
+    /** La fin de periode vient d'un paiement enregistre. */
+    periodPaid?: boolean;
   },
   plan: ManualPlan,
   months: number,
   now: Date,
-): { start: Date; end: Date } {
+): { start: Date; end: Date; forgivenSince: Date | null } {
   let start = now;
   const later = (iso: string) => {
     const d = new Date(iso);
     return d.getTime() > start.getTime() ? d : start;
   };
-  if (current.status === 'trial' && current.trialEndsAt) {
-    start = later(current.trialEndsAt);
-  } else if (current.plan === plan && current.periodEnd) {
+  if (current.status === 'trial') {
+    if (current.trialEndsAt && new Date(current.trialEndsAt) > now) {
+      start = new Date(current.waitStart ?? current.trialEndsAt);
+    }
+  } else if (
+    current.status === 'active' &&
+    current.periodPaid &&
+    current.periodEnd &&
+    new Date(current.periodEnd) <= now
+  ) {
+    start = new Date(current.periodEnd);
+  } else if (
+    current.plan === plan &&
+    current.periodEnd &&
+    (current.status === 'active' || current.status === 'past_due')
+  ) {
     start = later(current.periodEnd);
   }
+  const end = addMonths(start, months);
+  return end <= now
+    ? { start: now, end: addMonths(now, months), forgivenSince: start }
+    : { start, end, forgivenSince: null };
+}
+
+/** N mois plus tard, jour du mois conserve (31 -> dernier jour du mois). */
+function addMonths(start: Date, months: number): Date {
   const y = start.getUTCFullYear();
   const m = start.getUTCMonth() + months;
   const lastDay = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
-  const end = new Date(
+  return new Date(
     Date.UTC(
       y,
       m,
@@ -47,7 +76,6 @@ export function previewManualPeriod(
       start.getUTCSeconds(),
     ),
   );
-  return { start, end };
 }
 
 /**
