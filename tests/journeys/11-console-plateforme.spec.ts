@@ -158,6 +158,8 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
         await expect(l.getByRole('button', { name: 'Abonnement' })).toBeVisible();
         await expect(l.getByRole('button', { name: 'Réactiver' })).toHaveCount(0);
         const nom = `${largeur}-${sombre ? 'sombre' : 'clair'}`;
+        // Sur telephone, l'hotel est sous la ligne de flottaison: la capture le montre.
+        await l.scrollIntoViewIfNeeded();
         await capturer(page, info, `liste-${nom}`);
         await l.getByRole('button', { name: /Garder ouvert/ }).click();
         await expect(page.getByRole('dialog')).toBeVisible();

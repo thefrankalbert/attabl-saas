@@ -181,7 +181,7 @@ export function KeepOpenDialog({
                 {t('until', { date: day(new Date(target.openedAt + Number(days) * DAY_MS)) })}
               </p>
             )}
-            <DialogFooter>
+            <DialogFooter className="gap-2 sm:gap-0">
               <Button type="button" variant="outline" className="min-h-[44px]" onClick={onClose}>
                 {t('cancel')}
               </Button>
