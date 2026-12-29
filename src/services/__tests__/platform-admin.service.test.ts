@@ -107,21 +107,33 @@ describe('createPlatformAdminService', () => {
   });
 
   it('softDeleteTenant arrete l abonnement par carte avant de fermer', async () => {
-    const { client, updates } = makeAdmin({
+    const { client, updates, inserts } = makeAdmin({
       tenants: {
         row: { id: 't-1', name: 'Resto', slug: 'resto', stripe_subscription_id: 'sub_1' },
       },
     });
     cancel.mockImplementationOnce(async () => {
       expect(updates).toEqual([]);
+      expect(inserts).toHaveLength(1);
       return {};
     });
     await createPlatformAdminService(client, stripe).softDeleteTenant('t-1', actor);
     expect(cancel).toHaveBeenCalledWith('sub_1');
     expect(updates).toHaveLength(1);
+    // Sans attendre Stripe: une restauration ne doit pas rouvrir sans paiement.
+    expect(updates[0].payload).toMatchObject({
+      is_active: false,
+      subscription_status: 'frozen',
+      freeze_reason: 'subscription_deleted',
+      stripe_subscription_id: null,
+    });
+    expect(inserts.map((i) => i.payload.action)).toEqual([
+      'stop_card_billing',
+      'soft_delete_tenant',
+    ]);
   });
 
-  it('softDeleteTenant: Stripe injoignable, rien n est ferme ni journalise', async () => {
+  it('softDeleteTenant: Stripe injoignable, rien n est ferme', async () => {
     const { client, updates, inserts } = makeAdmin({
       tenants: {
         row: { id: 't-1', name: 'Resto', slug: 'resto', stripe_subscription_id: 'sub_1' },
@@ -132,7 +144,18 @@ describe('createPlatformAdminService', () => {
       createPlatformAdminService(client, stripe).softDeleteTenant('t-1', actor),
     ).rejects.toThrow(/Rien n'a été supprimé/);
     expect(updates).toEqual([]);
-    expect(inserts).toEqual([]);
+    expect(inserts.map((i) => i.payload.action)).toEqual(['stop_card_billing']);
+  });
+
+  it('softDeleteTenant sans carte: le statut paye autrement ne change pas', async () => {
+    const { client, updates, inserts } = makeAdmin({
+      tenants: {
+        row: { id: 't-1', name: 'Resto', slug: 'resto', subscription_status: 'active' },
+      },
+    });
+    await createPlatformAdminService(client, stripe).softDeleteTenant('t-1', actor);
+    expect(updates[0].payload).not.toHaveProperty('subscription_status');
+    expect(inserts).toHaveLength(1);
   });
 
   it('restoreTenant clears the lifecycle fields and audits restore_tenant', async () => {

@@ -3,7 +3,7 @@ import { logger } from '@/lib/logger';
 import { isSubscriptionUsable } from '@/lib/plans/features';
 import { RETENTION } from '@/lib/legal/retention';
 import type { SubscriptionStatus } from '@/types/billing';
-import { freezeReasonLabel } from '@/lib/billing/freeze-reason';
+import { FREEZE_REASONS, freezeReasonLabel } from '@/lib/billing/freeze-reason';
 import { ServiceError } from './errors';
 import { isSeatLimitError, SEAT_LIMIT_PLATFORM_MESSAGE } from './plan-enforcement.service';
 import { arreterFacturationStripe, type StripeSubscriptionApi } from './stop-card-billing.service';
@@ -37,6 +37,7 @@ export type PlatformAction =
   /** Journalise mais finalement pas ouvert (etat change entre-temps, erreur). */
   | 'keep_open_tenant_failed'
   | 'soft_delete_tenant'
+  | 'stop_card_billing'
   | 'restore_tenant'
   | 'ban_user'
   | 'unban_user'
@@ -331,7 +332,22 @@ export function createPlatformAdminService(
       if (cardError || !card) {
         throw new ServiceError('Échec de la suppression', 'INTERNAL', cardError);
       }
-      if (!card.deleted_at) await arreterFacturationStripe(stripe, card);
+      const hasCard = Boolean(card.stripe_subscription_id);
+      if (!card.deleted_at) {
+        // Trace AVANT l'appel: si la fermeture echoue ensuite, la carte est deja
+        // arretee et rien d'autre ne le dirait.
+        if (hasCard) {
+          await audit(actor, {
+            action: 'stop_card_billing',
+            targetType: 'tenant',
+            targetId: tenantId,
+            targetLabel: `${label.name} (${label.slug})`,
+            tenantId,
+            metadata: { stripe_subscription_id: card.stripe_subscription_id },
+          });
+        }
+        await arreterFacturationStripe(stripe, card);
+      }
       const { error, count } = await admin
         .from('tenants')
         .update(
@@ -339,6 +355,14 @@ export function createPlatformAdminService(
             deleted_at: new Date().toISOString(),
             deleted_by: actor.userId,
             is_active: false,
+            // La carte est arretee: le dire tout de suite, sans attendre Stripe.
+            // Sinon une restauration rouvrirait un restaurant que rien ne paie.
+            ...(hasCard &&
+              label.subscription_status !== 'frozen' && {
+                subscription_status: 'frozen',
+                freeze_reason: FREEZE_REASONS.SUBSCRIPTION_DELETED,
+                stripe_subscription_id: null,
+              }),
           },
           { count: 'exact' },
         )
