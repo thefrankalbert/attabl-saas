@@ -105,6 +105,7 @@ export function useOrderDetails({
   const {
     data: paymentSummary,
     isError: paymentSummaryFailed,
+    isFetching: paymentSummaryFetching,
     error: paymentSummaryError,
   } = useQuery<PaymentSummary | null>({
     queryKey: ['paymentSummary', order.tenant_id, order.id],
@@ -138,7 +139,15 @@ export function useOrderDetails({
   };
 
   const handlePrintInvoice = () => {
-    annoncerImpression(printInvoice(order, buildTenantForPrint(), timeZone), t('invoicePrinted'));
+    // Sans registre a jour, un remboursement partiel manquerait en silence.
+    if (!paymentSummary || paymentSummaryFailed || paymentSummaryFetching) {
+      toast({ title: t('receiptPaymentsUnavailable'), variant: 'destructive' });
+      return;
+    }
+    annoncerImpression(
+      printInvoice(order, buildTenantForPrint(), timeZone, paymentSummary),
+      t('invoicePrinted'),
+    );
   };
 
   const displayTotal = order.total || order.total_price || 0;

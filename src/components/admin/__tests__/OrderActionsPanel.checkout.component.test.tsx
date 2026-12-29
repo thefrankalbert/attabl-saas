@@ -112,13 +112,27 @@ describe('OrderActionsPanel - recu et facture', () => {
   const proofs = () =>
     [/Reçu client/, /Facture A4/].map((name) => screen.getByRole('button', { name }));
 
-  it.each(['paid', 'refunded'] as const)(
-    'commande encore en cuisine mais %s : les deux sont imprimables',
-    (payment_status) => {
-      renderPanel({ status: 'pending', payment_status });
-      proofs().forEach((b) => expect(b).toBeEnabled());
-    },
-  );
+  // Annulee ou remboursee en entier : il n'y a plus rien a facturer.
+  it.each([
+    ['cancelled', 'paid'],
+    ['cancelled', 'refunded'],
+    ['delivered', 'refunded'],
+    ['pending', 'refunded'],
+  ] as const)('commande %s et %s : le recu seul, pas de facture', (status, payment_status) => {
+    renderPanel({ status, payment_status });
+    const [receipt, invoice] = proofs();
+    expect(receipt).toBeEnabled();
+    expect(invoice).toBeDisabled();
+  });
+
+  it.each([
+    ['pending', 'paid'],
+    ['preparing', 'paid'],
+    ['delivered', 'paid'],
+  ] as const)('commande %s et %s : les deux sont imprimables', (status, payment_status) => {
+    renderPanel({ status, payment_status });
+    proofs().forEach((b) => expect(b).toBeEnabled());
+  });
 
   it('acompte en cuisine : le recu seul, la facture tairait le reste a payer', () => {
     renderPanel({ status: 'preparing', payment_status: 'partial' });

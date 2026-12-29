@@ -75,11 +75,13 @@ export function OrderActionsPanel({
   const showStatusButtons = open && (stepStatuses.length > 0 || canServe);
   // Recu et facture : commande prete, ou argent deja inscrit (qui paie d'avance
   // n'attend pas la cuisine). La facture n'ecrit pas de reste a payer : pour un
-  // simple acompte, elle attend que la commande soit prete.
+  // simple acompte, elle attend que la commande soit prete. Fermee
+  // aussi pour une commande annulee ou remboursee en entier : rien a facturer.
   const isReady = order.status === 'ready' || order.status === 'delivered';
   const settled = paymentStatus === 'paid' || paymentStatus === 'refunded';
-  const canPrintInvoice = isReady || settled;
-  const canPrintReceipt = canPrintInvoice || paymentStatus === 'partial';
+  const canPrintInvoice =
+    (isReady || settled) && order.status !== 'cancelled' && paymentStatus !== 'refunded';
+  const canPrintReceipt = isReady || settled || paymentStatus === 'partial';
   const showCheckout =
     !isComp && canPay && order.status !== 'cancelled' && paymentStatus === 'pending';
 
