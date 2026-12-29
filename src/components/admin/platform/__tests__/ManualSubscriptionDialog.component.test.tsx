@@ -73,7 +73,7 @@ describe('ManualSubscriptionDialog: numero de recu propose', () => {
     expect(champ().value).toBe('VIR-BOA-8841');
   });
 
-  it.each(['Virement', 'Mobile money', 'Autre'])(
+  it.each(['Virement', 'Chèque', 'Mobile money', 'Autre'])(
     '%s: le numero propose disparait, la vraie reference est exigee',
     async (moyen) => {
       render(vue(TARGET));
@@ -101,6 +101,9 @@ const PAID: ManualSubscriptionState = {
   plan: 'pro',
   periodEnd: '2027-02-01T09:00:00+00:00',
   trialEndsAt: null,
+  waitStart: null,
+  periodPaid: true,
+  anchorDay: 1,
   freezeReason: null,
   hasStripeSubscription: false,
   paidBy: 'manual',
@@ -111,6 +114,8 @@ const TRIAL: ManualSubscriptionState = {
   status: 'trial',
   plan: 'starter',
   periodEnd: null,
+  periodPaid: false,
+  anchorDay: null,
   trialEndsAt: '2027-02-01T09:00:00+00:00',
   paidBy: null,
 };

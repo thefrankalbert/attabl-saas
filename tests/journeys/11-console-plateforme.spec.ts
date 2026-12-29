@@ -306,7 +306,10 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
       const page = await console_(browser, largeur, sombre);
       await ligne(page, 'Le Baobab').getByRole('button', { name: 'Abonnement' }).click();
       const fenetre = page.getByRole('dialog');
+      await expect(fenetre.getByLabel('Formule', { exact: true })).toHaveText('Pro');
       await fenetre.getByLabel('Montant reçu').fill('79000');
+      await fenetre.getByLabel('Moyen de paiement').click();
+      await page.getByRole('option', { name: 'Virement' }).click();
       await fenetre.getByLabel('Référence du reçu').fill('VIR-RENOUVELLEMENT');
       await fenetre.getByRole('button', { name: "Vérifier avant d'activer" }).click();
       const averti = fenetre.getByText(/ne seront pas comptés/);
