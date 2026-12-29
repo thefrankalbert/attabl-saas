@@ -48,7 +48,7 @@ const RULES = [
   [/sandwich|panini|casse.?croute|street.?food|entre deux doigts/, 'sandwich'],
   [/charcuterie|jambon|saucisson|cold cuts/, 'charcuterie'],
   [/fromages?|cheese/, 'fromage'],
-  [/steak|boeuf|\bbeef\b/, 'steak'],
+  [/steak|entrecote|boeuf|\bbeef\b/, 'steak'],
   [/brochettes?|skewers?/, 'skewers'],
   [/poulet|volaille|chicken/, 'chicken'],
   [/grillades?|\bgrill\b|barbecue|\bbbq\b|viande|meat/, 'skewers'],
@@ -62,7 +62,7 @@ const RULES = [
   [/cocktail|aperitifs?/, 'cocktail'],
   // Aucune image de spiritueux: la bouteille et son verre en tiennent lieu.
   [
-    /spiritueux|\bspirits?\b|whisk(y|ey|ies)|vodka|\bgins?\b|cognacs?|\brhums?\b|\brums?\b|(a la|service) bouteille|bottle service|tequila|digestifs?|liqueurs?|(?<!sans )\balcools?\b|eaux?-de-vie/,
+    /spiritueux|\bspirits?\b|whisk(y|ey|ies)|vodka|\bgins?\b|cognacs?|\brhums?\b|\brums?\b|(a la|service) bouteille|bottle service|tequila|digestifs?|liqueurs?|(?<!sans )\balcools?\b(?![- ]free)|eaux?-de-vie/,
     'wine',
   ],
   [/chicha|shisha|narguile|hookah/, 'chicha'],
@@ -176,7 +176,7 @@ const ALTERNATES: Partial<Record<IllustrationKey, readonly IllustrationKey[]>> =
   steak: ['skewers'],
   pasta: ['pizza'],
   salad: ['starter'],
-  starter: ['charcuterie', 'skewers'],
+  starter: ['skewers'],
   sandwich: ['burger', 'chawarma', 'hotdog'],
   plantain: ['frites', 'sauce'],
   cake: ['crepes', 'icecream'],

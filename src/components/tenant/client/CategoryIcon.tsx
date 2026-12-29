@@ -91,7 +91,7 @@ export function getCategoryColors(key: string): { bg: string; fg: string } {
 
 export function deriveCategoryIconKey(categoryName: string): CategoryIconKey {
   const lower = categoryName.toLowerCase();
-  if (lower.includes('entr')) return 'starter';
+  if (/entr(?!ec[oô]te)/.test(lower)) return 'starter';
   if (lower.includes('dessert') || lower.includes('sucre')) return 'dessert';
   if (
     lower.includes('boisson') ||

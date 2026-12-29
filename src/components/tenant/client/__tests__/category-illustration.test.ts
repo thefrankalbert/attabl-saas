@@ -6,6 +6,7 @@ import {
   illustrationSrc,
   matchIllustration,
 } from '../category-illustration';
+import { deriveCategoryIconKey } from '../CategoryIcon';
 import fr from '@/messages/fr-FR.json';
 import en from '@/messages/en-US.json';
 
@@ -263,6 +264,8 @@ describe('illustrations de categorie', () => {
     ['Liqueurs', 'wine'],
     ['Alcools', 'wine'],
     ['Eau-de-vie', 'wine'],
+    ['Alcool-free drinks', 'boissons'],
+    ['Entrecôte', 'steak'],
   ])('garde le produit: %s -> %s', (name, key) => {
     expect(matchIllustration(name)).toBe(key);
   });
@@ -276,6 +279,11 @@ describe('illustrations de categorie', () => {
       ]),
     ).toEqual([illustrationSrc('starter'), null]);
     expect(keys('Entrées', 'Pour Commencer')).toEqual(srcs('salad', 'starter'));
+  });
+
+  it('ne prend pas une entrecote pour une entree', () => {
+    expect(deriveCategoryIconKey('Entrecôte')).toBe('main');
+    expect(deriveCategoryIconKey('Entrées')).toBe('starter');
   });
 
   it('garde l icone choisie pour un nom inconnu, jamais les couverts', () => {
