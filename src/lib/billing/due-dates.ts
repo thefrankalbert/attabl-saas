@@ -102,6 +102,7 @@ function daysUntil(end: string, now: number): number {
 
 /** Gels qui se reglent dans Stripe, jamais par un paiement saisi a la main. */
 const STRIPE_FREEZES: readonly string[] = [FREEZE_REASONS.DISPUTE, FREEZE_REASONS.STRIPE_UNPAID];
+const CARD_FREEZES: readonly string[] = [...STRIPE_FREEZES, FREEZE_REASONS.PAST_DUE_OVERDUE];
 
 function actionOf(
   row: DueTenantRow,
@@ -159,8 +160,12 @@ export function dueDateOf(row: DueTenantRow, context: DueContext, now: number): 
   else if (daysLeft <= notice) state = 'to_chase';
   else state = onTrial ? 'trial' : 'paid';
 
-  // En retard avec une fin a venir : cette date n'est pas une echeance.
-  const misleading = state === 'late' && !ended;
+  // Impaye par carte ou litige : la date enregistree n'est pas celle de l'impaye.
+  const misleading =
+    state === 'late' &&
+    (!ended ||
+      status === 'past_due' ||
+      (status === 'frozen' && CARD_FREEZES.includes(row.freeze_reason ?? '')));
 
   let urgency: DueUrgency = null;
   if (state === 'late') urgency = 'red';
