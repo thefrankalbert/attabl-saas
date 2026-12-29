@@ -184,7 +184,6 @@ describe('illustrations de categorie', () => {
     'Sodabi',
     'Noix de cola',
     'Chocolat chaud',
-    'Eau-de-vie',
     'Arachides grillées',
     'The Classics',
   ])('temoin negatif : %s ne recoit aucune image fausse', (name) => {
@@ -232,14 +231,67 @@ describe('illustrations de categorie', () => {
     expect(existsSync(`public${src}`)).toBe(true);
   });
 
+  const keys = (...names: string[]) => getRailIllustrations(names.map((section) => ({ section })));
+  const srcs = (...names: Parameters<typeof illustrationSrc>[0][]) => names.map(illustrationSrc);
+
+  it('sert la rangee du bar avec des images exactes', () => {
+    expect(
+      keys(
+        'Nos signatures',
+        'Mocktails & nectars (sans alcool)',
+        'Classiques premium',
+        'Whiskies & malts (4 cl)',
+        'Vodka & gin (4 cl)',
+        'Cognacs & rhums (4 cl)',
+        'Service à la bouteille',
+      ),
+    ).toEqual(srcs('formule', 'juice', 'formule', 'wine', 'wine', 'wine', 'wine'));
+    expect(keys('Cocktails', 'Cocktails Signature')).toEqual(srcs('cocktail', 'smoothie'));
+  });
+
+  it.each([
+    ['Vins italiens', 'wine'],
+    ['Italian wines', 'wine'],
+    ['Vins du boucher', 'wine'],
+    ['Café italien', 'coffee'],
+    ['Pizza italienne', 'pizza'],
+    ['Soupe du pêcheur', 'soup'],
+    ['Boissons & snacks', 'boissons'],
+    ['Boissons sans alcool', 'boissons'],
+    ['Tequilas', 'wine'],
+    ['Digestifs', 'wine'],
+    ['Liqueurs', 'wine'],
+    ['Alcools', 'wine'],
+    ['Eau-de-vie', 'wine'],
+  ])('garde le produit: %s -> %s', (name, key) => {
+    expect(matchIllustration(name)).toBe(key);
+  });
+
+  it('donne les samoussas aux entrees a cote des salades, meme avec photo', () => {
+    expect(keys('Entrées', 'Salades')).toEqual(srcs('starter', 'salad'));
+    expect(
+      getRailIllustrations([
+        { section: 'Entrées' },
+        { section: 'Salades', coverUrl: '/photo.jpg' },
+      ]),
+    ).toEqual([illustrationSrc('starter'), null]);
+    expect(keys('Entrées', 'Pour Commencer')).toEqual(srcs('salad', 'starter'));
+  });
+
+  it('garde l icone choisie pour un nom inconnu, jamais les couverts', () => {
+    const src = (icon: string) => getRailIllustrations([{ section: 'Divers', icon }])[0];
+    expect(src('Star')).toBeNull();
+    for (const icon of ['main', 'UtensilsCrossed', 'Utensils', 'inconnue']) {
+      expect(src(icon)).toBe(illustrationSrc('formule'));
+    }
+  });
+
   it.each([
     [['Plats', 'Plats Principaux', 'Plats Africains', 'Cocktails', 'Cocktails Signature']],
-    [['Spiritueux', 'Vins', 'Apéritifs & Mélanges', 'Cocktails']],
     [['Entrées', 'Salades', 'Pour Commencer', 'Snacks', 'Entre Deux Doigts', 'Douceurs']],
     [['Garnitures supplémentaires', 'Accompagnements', 'Desserts', 'Nos douceurs sucrées']],
   ])('ne repete aucune image sur la rangee %j', (names) => {
-    const images = getRailIllustrations(names.map((section) => ({ section })));
-    expect(new Set(images).size).toBe(names.length);
+    expect(new Set(keys(...names)).size).toBe(names.length);
   });
 
   it("sert d'abord le nom le plus precis, et respecte le choix du restaurant", () => {

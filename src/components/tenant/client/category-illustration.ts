@@ -1,3 +1,5 @@
+import { hasOwnIcon } from './CategoryIcon';
+
 /**
  * Bibliotheque d'illustrations isometriques d'ATTABL pour les categories
  * (public/category-icons/attabl). Le restaurant en choisit une (`icon` vaut
@@ -5,6 +7,8 @@
  * L'ordre compte: le plus precis d'abord ("Attieke poisson" avant "poisson").
  * Sur une meme rangee, il decide aussi qui est servi en premier.
  */
+const ENTREE = /entree|starter|pour commencer/;
+
 const RULES = [
   [/foutou|foufou|fufu/, 'foutou'],
   [/riz gras|riz au gras|riz rouge|jollof/, 'rizgras'],
@@ -14,7 +18,7 @@ const RULES = [
   [/kedjenou/, 'kedjenou'],
   [/degue|thiakry/, 'degue'],
   [/attieke|garba/, 'attieke'],
-  [/poisson|\bfish\b|pirogue|pecheurs?\b/, 'fish'],
+  [/poisson|\bfish\b/, 'fish'],
   [/fruits? de mer|crustace|crevette|seafood/, 'seafood'],
   [/sushi|\bmakis?\b|japonais|japanese|\bpoke\b/, 'sushi'],
   [/\bwok\b|asiatique|\basian\b|chinois|chinese|nouilles?|noodles?|thai/, 'wok'],
@@ -33,18 +37,18 @@ const RULES = [
   [/petit.?dej|breakfast|brunch/, 'breakfast'],
   [/samoussa|\bnems?\b/, 'starter'],
   [/salade|salad/, 'salad'],
-  [/entree|starter|pour commencer/, 'salad'],
+  [ENTREE, 'salad'],
   [/soupe|soup|potage/, 'soup'],
-  [/\bpates\b|pasta|spaghetti|dolce vita|italien|italian/, 'pasta'],
+  [/\bpates\b|pasta|spaghetti/, 'pasta'],
   [/pizza/, 'pizza'],
   [/burger/, 'burger'],
   [/hot.?dogs?/, 'hotdog'],
   [/tacos?|burrito|fajita|mexicain|mexican/, 'tacos'],
   [/chawarma|shawarma|kebab|doner|durum|\bwraps?\b/, 'chawarma'],
-  [/sandwich|panini|snacks?|casse.?croute|street.?food|entre deux doigts/, 'sandwich'],
+  [/sandwich|panini|casse.?croute|street.?food|entre deux doigts/, 'sandwich'],
   [/charcuterie|jambon|saucisson|cold cuts/, 'charcuterie'],
   [/fromages?|cheese/, 'fromage'],
-  [/steak|boeuf|\bbeef\b|boucher\b/, 'steak'],
+  [/steak|boeuf|\bbeef\b/, 'steak'],
   [/brochettes?|skewers?/, 'skewers'],
   [/poulet|volaille|chicken/, 'chicken'],
   [/grillades?|\bgrill\b|barbecue|\bbbq\b|viande|meat/, 'skewers'],
@@ -53,12 +57,12 @@ const RULES = [
   [/sauce/, 'sauce'],
   [/boissons? chaudes?|hot drinks?|\bcafe|coffee/, 'coffee'],
   [/\bthes\b|^\s*the\s*$|\bthe (vert|noir|a la|chaud|froid|menthe)|infusions?|\btea\b/, 'tea'],
-  [/\bvins?\b|champagne|\bwine\b/, 'wine'],
+  [/\bvins?\b|champagne|\bwines?\b/, 'wine'],
   [/biere|beer/, 'beer'],
   [/cocktail|aperitifs?/, 'cocktail'],
   // Aucune image de spiritueux: la bouteille et son verre en tiennent lieu.
   [
-    /spiritueux|\bspirits?\b|whisk(y|ey|ies)|vodka|\bgins?\b|cognacs?|\brhums?\b|\brums?\b|(a la|service) bouteille|bottle service/,
+    /spiritueux|\bspirits?\b|whisk(y|ey|ies)|vodka|\bgins?\b|cognacs?|\brhums?\b|\brums?\b|(a la|service) bouteille|bottle service|tequila|digestifs?|liqueurs?|(?<!sans )\balcools?\b|eaux?-de-vie/,
     'wine',
   ],
   [/chicha|shisha|narguile|hookah/, 'chicha'],
@@ -69,6 +73,11 @@ const RULES = [
   [/boissons?|drinks?|beverages?/, 'boissons'],
   [/tapas|a partager/, 'starter'],
   [/afrique|african|africain/, 'mafe'],
+  // Mots de contexte, apres tous les produits: "Vins italiens" reste du vin.
+  [/snacks?/, 'sandwich'],
+  [/boucher\b/, 'steak'],
+  [/pirogue|pecheurs?\b/, 'fish'],
+  [/dolce vita|italien|italian/, 'pasta'],
   [/\bplats?\b|\briz\b|thieb|\bmains?\b/, 'rice'],
 ] as const;
 
@@ -166,21 +175,20 @@ const ALTERNATES: Partial<Record<IllustrationKey, readonly IllustrationKey[]>> =
   fish: ['seafood'],
   steak: ['skewers'],
   pasta: ['pizza'],
-  salad: ['starter', 'vegetarien'],
+  salad: ['starter'],
   starter: ['charcuterie', 'skewers'],
   sandwich: ['burger', 'chawarma', 'hotdog'],
   plantain: ['frites', 'sauce'],
   cake: ['crepes', 'icecream'],
   juice: ['smoothie', 'gingembre'],
-  cocktail: ['juice', 'smoothie'],
-  wine: ['cocktail', 'soda'],
+  cocktail: ['smoothie'],
 };
 
 /** Nom indevinable: le plateau (entree, plat, dessert) est l'image la plus neutre. */
 const FALLBACK: IllustrationKey = 'formule';
 
 /**
- * Une image par carte de la rangee, dans le meme ordre. Choix du restaurant,
+ * Une image par carte de la rangee, dans le meme ordre (null: photo ou icone). Choix du restaurant,
  * sinon sa photo (null ici), sinon d'apres le nom: jamais deux fois la meme
  * tant qu'une autre convient.
  */
@@ -189,13 +197,23 @@ export function getRailIllustrations(
 ): (string | null)[] {
   const keys = categories.map((category) => pickedIllustration(category.icon));
   const used = new Set(keys);
+  // A cote de "Salades", les entrees prennent les samoussas.
+  const hasSalads = categories.some(
+    (category) =>
+      matchIllustration(category.section) === 'salad' &&
+      !ENTREE.test(normalizeName(category.section)),
+  );
   categories
     .map((category, index) => ({ category, index, rule: matchRule(category.section) }))
-    .filter(({ category, index }) => !keys[index] && !category.coverUrl)
+    .filter(
+      ({ category, index, rule }) =>
+        !keys[index] && !category.coverUrl && (rule >= 0 || !hasOwnIcon(category.icon)),
+    )
     // Le nom le plus precis d'abord; les noms inconnus (-1) en dernier.
     .sort((a, b) => (a.rule < 0 ? RULES.length : a.rule) - (b.rule < 0 ? RULES.length : b.rule))
     .forEach(({ index, rule }) => {
-      const primary = RULES[rule]?.[1] ?? FALLBACK;
+      const entree = hasSalads && ENTREE.test(normalizeName(categories[index]?.section ?? ''));
+      const primary = entree ? 'starter' : (RULES[rule]?.[1] ?? FALLBACK);
       const key =
         [primary, ...(ALTERNATES[primary] ?? [])].find((candidate) => !used.has(candidate)) ??
         primary;
