@@ -3004,6 +3004,7 @@
         "cronTitle": "Tâches planifiées",
         "cronIntro": "Chaque passage d'une tâche est noté ici. C'est la preuve qu'elle tourne en production.",
         "cronUnavailable": "Impossible de lire l'état des tâches pour le moment.",
+        "morningSummaryMissing": "Le résumé des échéances du matin ne part pas : aucune adresse n'est réglée (MOBILE_MONEY_ALERT_EMAIL sur Vercel).",
         "jobs": {
           "reminders": "Rappels (chaque minute)",
           "freeze-expired-trials": "Gel des essais expirés (chaque nuit)",

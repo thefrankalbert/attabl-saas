@@ -3004,6 +3004,7 @@
         "cronTitle": "Scheduled jobs",
         "cronIntro": "Every run of a job is recorded here. It proves the job runs in production.",
         "cronUnavailable": "Job status cannot be read right now.",
+        "morningSummaryMissing": "The morning due date summary is not sent: no address is set (MOBILE_MONEY_ALERT_EMAIL on Vercel).",
         "jobs": {
           "reminders": "Reminders (every minute)",
           "freeze-expired-trials": "Freeze expired trials (nightly)",

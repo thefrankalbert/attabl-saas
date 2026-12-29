@@ -115,6 +115,12 @@ export interface MobileMoneyAlertEmailData {
   consoleUrl: string;
 }
 
+/** Resume du matin pour ATTABL : echeances a regarder, par groupe. */
+export interface DueSummaryEmailData {
+  groups: { title: string; lines: string[] }[];
+  consoleUrl: string;
+}
+
 /** Alerte de connexion depuis un appareil inconnu (audit Q19). */
 export interface NewLoginEmailData {
   /** Date et heure deja formatees, fuseau compris. */
@@ -152,5 +158,6 @@ export interface EmailService {
   sendTrialEndReminderEmail(to: string, data: TrialEndReminderEmailData): Promise<EmailResult>;
   sendRenewalReminderEmail(to: string, data: RenewalReminderEmailData): Promise<EmailResult>;
   sendMobileMoneyAlertEmail(to: string, data: MobileMoneyAlertEmailData): Promise<EmailResult>;
+  sendDueSummaryEmail(to: string, data: DueSummaryEmailData): Promise<EmailResult>;
   sendNewLoginEmail(to: string, data: NewLoginEmailData): Promise<EmailResult>;
 }

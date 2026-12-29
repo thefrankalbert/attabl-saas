@@ -15,10 +15,16 @@ import type { CronHeartbeat } from '@/services/platform-settings.service';
 interface PlatformSettingsPanelProps {
   heartbeats: CronHeartbeat[];
   supportPhone: string;
+  /** Faux : aucune adresse, le resume du matin ne part pas. */
+  morningSummaryReady: boolean;
 }
 
 /** Reglages communs a tous les restaurants et preuve que les taches tournent. */
-export function PlatformSettingsPanel({ heartbeats, supportPhone }: PlatformSettingsPanelProps) {
+export function PlatformSettingsPanel({
+  heartbeats,
+  supportPhone,
+  morningSummaryReady,
+}: PlatformSettingsPanelProps) {
   const t = useTranslations('admin.platform.settings');
   const locale = useLocale();
   const router = useRouter();
@@ -45,6 +51,9 @@ export function PlatformSettingsPanel({ heartbeats, supportPhone }: PlatformSett
         <p className="text-sm text-app-text-muted">{t('cronIntro')}</p>
         {heartbeats.length === 0 && (
           <p className="text-sm font-medium text-status-error">{t('cronUnavailable')}</p>
+        )}
+        {!morningSummaryReady && (
+          <p className="text-sm font-medium text-status-error">{t('morningSummaryMissing')}</p>
         )}
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {heartbeats.map((h) => (
