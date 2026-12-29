@@ -24,7 +24,7 @@ create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 set local timezone = 'UTC';
 
-select plan(101);
+select plan(105);
 
 insert into auth.users (id, email) values
   ('dddd0000-0000-0000-0000-0000000000a1', 'super@attabl.test');
@@ -339,6 +339,27 @@ values ('dddd0000-0000-0000-0000-0000000000b3', 'dddd0000-0000-0000-0000-0000000
   'MP2702.0003', 'pro', 'monthly', 79000, 'XOF', '22670000000');
 select is(public.mm_apply_payment('dddd0000-0000-0000-0000-0000000000b3', 79000, true,
   '2027-02-20 10:00:00+00')->>'period_start', '2027-02-10T10:00:00+00:00', 'Orange Money : de la reouverture');
+-- La journee promise tient jusqu'au bout, et payer ne ferme jamais plus tot.
+insert into public.tenants (id, slug, name, is_active, currency, subscription_status,
+                            subscription_plan, trial_ends_at, subscription_current_period_end)
+values
+  ('dddd0000-0000-0000-0000-000000000015', 'ren-promis', 'P', true, 'XOF', 'trial', 'pro', '2027-01-01 09:00:00+00', null),
+  ('dddd0000-0000-0000-0000-000000000016', 'ren-sans-paiement', 'S', true, 'XOF', 'active', 'pro', null, '2027-02-01 09:00:00+00');
+select pg_temp.payer_ren('15', 'pro', 'REN-15-01', 1, '2026-12-30 10:00:00+00');
+select pg_temp.garder_ren(n, 30, '2027-02-17 19:30:00+00') from (values ('16')) v(n);
+select pg_temp.garder_ren('15', 15, '2027-02-03 10:00:00+00');
+select pg_temp.garder_ren('15', 30, '2027-02-17 19:30:00+00');
+select is(pg_temp.payer_ren('15', 'pro', 'REN-15-02', 1, '2027-02-27 10:00:00+00'),
+  '2027-02-01T09:00:00+00:00 > 2027-03-01T09:00:00+00:00', 'paye un mois : l argent suit la regle');
+select pg_temp.gel('2027-03-19 23:00:00+00');
+select is(pg_temp.etat('ren-promis') || ' ' || pg_temp.etat('ren-sans-paiement'),
+  'active/true/pro/- active/true/pro/-', 'ouverts toute la journee promise, paye ou non');
+select pg_temp.gel('2027-03-20 02:00:00+00');
+select is(pg_temp.etat('ren-promis') || ' ' || pg_temp.etat('ren-sans-paiement'),
+  'frozen/false/pro/mobile_money_unpaid frozen/false/pro/mobile_money_unpaid',
+  'geles la nuit suivante, meme sans paiement enregistre');
+select ok(not has_function_privilege('authenticated',
+  'public.subscription_wait_holds(public.tenants, timestamptz)', 'EXECUTE'), 'authenticated : pas subscription_wait_holds');
 select is(pg_temp.garder_ren('14', 15, '2027-02-10 10:00:00+00')->>'outcome', 'nothing_to_wait',
   'gel sans cause connue : jamais leve');
 

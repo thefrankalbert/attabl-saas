@@ -210,6 +210,10 @@ describe('dueDateOf', () => {
       closed: false,
     });
     expect(frozen('dispute', card)).toMatchObject({ ...late, closed: true });
+    // Le mois suivant : cette date est passee, mais ce n'est toujours pas celle de l'impaye.
+    const past = { ...card, subscription_current_period_end: inDays(-4) };
+    expect(due({ ...past, subscription_status: 'past_due' })).toMatchObject(late);
+    expect(frozen('past_due_overdue', past)).toMatchObject(late);
   });
 
   it('sans date : echeance inconnue ; resilie ou en pause : rien a suivre', () => {

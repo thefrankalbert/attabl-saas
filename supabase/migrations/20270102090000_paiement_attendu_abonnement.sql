@@ -556,6 +556,29 @@ BEGIN
 END;
 $$;
 
+-- Date promise par ATTABL : le restaurant reste ouvert toute cette journee et ne
+-- ferme que la nuit suivante, a 02:00 UTC (le gel passe toutes les heures : sans
+-- cela il tomberait a l'heure du clic, en plein service). Vaut pour l'attente en
+-- cours de CETTE periode, et pour une attente close par un paiement : payer ne
+-- fait jamais fermer plus tot que ne pas payer.
+CREATE OR REPLACE FUNCTION public.subscription_wait_holds(p_t public.tenants, p_now timestamptz)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SET search_path = ''
+AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.subscription_payment_waits w
+     WHERE w.tenant_id = p_t.id
+       AND ((w.closed_at IS NULL AND w.renews_period_end = p_t.subscription_current_period_end)
+            OR w.closed_by_payment IS NOT NULL)
+       AND p_now < (date_trunc('day', w.until AT TIME ZONE 'UTC') + interval '1 day 2 hours')
+                     AT TIME ZONE 'UTC'
+  );
+$$;
+REVOKE ALL ON FUNCTION public.subscription_wait_holds(public.tenants, timestamptz)
+  FROM PUBLIC, anon, authenticated;
+
 -- Corps repris de 20261213150000 ; le gel attend la date d'une attente en cours.
 CREATE OR REPLACE FUNCTION public.mm_freeze_overdue(
   p_now timestamptz,
@@ -570,26 +593,32 @@ SET search_path = ''
 AS $$
 DECLARE
   v_count integer;
+  v_ids uuid[];
 BEGIN
-  WITH due AS (
+  -- Deux temps : une attente ouverte pendant qu'on prenait les verrous n'est vue
+  -- que par un second ordre. En un seul, le gel l'ecrasait en silence.
+  SELECT array_agg(due.id) INTO v_ids FROM (
     SELECT t.id
       FROM public.tenants t
      WHERE t.subscription_status = 'active'
        AND t.deleted_at IS NULL
        AND t.stripe_subscription_id IS NULL
        AND t.subscription_current_period_end < p_now - p_grace
-       AND EXISTS (
-         SELECT 1 FROM public.subscription_mm_payments p
-          WHERE p.tenant_id = t.id
-            AND p.status = 'applied'
+       AND (
+         EXISTS (
+           SELECT 1 FROM public.subscription_mm_payments p
+            WHERE p.tenant_id = t.id
+              AND p.status = 'applied'
+         )
+         -- Sans paiement enregistre, une attente echue ferme aussi : la console
+         -- l'a annonce.
+         OR EXISTS (
+           SELECT 1 FROM public.subscription_payment_waits w
+            WHERE w.tenant_id = t.id AND w.closed_at IS NULL
+              AND w.renews_period_end = t.subscription_current_period_end
+         )
        )
-       -- Garde ouvert par ATTABL en attendant le paiement de CETTE periode.
-       AND NOT EXISTS (
-         SELECT 1 FROM public.subscription_payment_waits w
-          WHERE w.tenant_id = t.id AND w.closed_at IS NULL
-            AND w.renews_period_end = t.subscription_current_period_end
-            AND w.until > p_now
-       )
+       AND NOT public.subscription_wait_holds(t, p_now)
        -- L'argent est arrive (SMS rattache) et attend une personne : jamais de
        -- gel, quel que soit l'age de la declaration (contre-audit N2).
        AND (
@@ -624,11 +653,11 @@ BEGIN
      ORDER BY t.subscription_current_period_end
      LIMIT p_limit
        FOR UPDATE OF t SKIP LOCKED
-  )
+  ) due;
   UPDATE public.tenants t
      SET subscription_status = 'frozen', is_active = false, freeze_reason = 'mobile_money_unpaid'
-    FROM due
-   WHERE t.id = due.id;
+   WHERE t.id = ANY (v_ids)
+     AND NOT public.subscription_wait_holds(t, p_now);
   GET DIAGNOSTICS v_count = ROW_COUNT;
   RETURN v_count;
 END;

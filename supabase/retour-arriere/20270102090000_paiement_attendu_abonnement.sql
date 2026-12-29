@@ -4,8 +4,10 @@
 -- keep_subscription_open). Refuse de s'executer si un cheque ou un versement a
 -- ete enregistre : ces lignes sont des pieces comptables, a traiter d'abord.
 -- Les attentes ouvertes sont perdues ; le journal (platform_audit_log) les garde.
--- Un renouvellement garde ouvert sera donc gele la nuit suivante : noter ces
--- restaurants avant de lancer.
+-- Un renouvellement garde ouvert sera donc gele dans l'heure, et rejouer la
+-- migration ne recree pas son attente. Noter ces restaurants AVANT de lancer :
+--   SELECT * FROM public.subscription_payment_waits
+--    WHERE closed_at IS NULL AND renews_period_end IS NOT NULL;
 
 BEGIN;
 -- Verrou court : `tenants` est lue par toutes les pages, et chaque demande qui
@@ -440,6 +442,7 @@ GRANT EXECUTE ON FUNCTION public.manual_activate_subscription(uuid, text, intege
 
 DROP FUNCTION public.keep_subscription_open(uuid, integer, text, text, uuid, text, text, text, timestamptz);
 DROP FUNCTION public.record_subscription_instalment(uuid, bigint, text, text, text, text, uuid, text, text, text, timestamptz);
+DROP FUNCTION public.subscription_wait_holds(public.tenants, timestamptz);
 DROP FUNCTION public.subscription_period_start(public.tenants, text, integer, timestamptz);
 DROP TRIGGER trg_effacer_notes_abonnement ON public.tenants;
 DROP FUNCTION public.effacer_notes_abonnement();

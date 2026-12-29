@@ -99,6 +99,11 @@ describe('keepOpen', () => {
     ['supprime', { deleted_at: '2026-12-28T00:00:00Z' }, /corbeille/],
     ['suspendu', { suspended_at: '2026-12-28T00:00:00Z' }, /suspendu/],
     ['en essai mais ferme', { subscription_status: 'trial', freeze_reason: null }, /suspendu/],
+    [
+      'en essai avec une cause de gel',
+      { subscription_status: 'trial', is_active: true, freeze_reason: 'refund' },
+      /Abonnement/,
+    ],
     ['en litige', { freeze_reason: 'dispute' }, /litige/],
     ['facture carte impayee', { freeze_reason: 'stripe_unpaid' }, /impayée/],
     ['impaye carte depasse', { freeze_reason: 'past_due_overdue' }, /impayée/],

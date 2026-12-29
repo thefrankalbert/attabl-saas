@@ -53,6 +53,6 @@ export function keepOpenRefusal(row: KeepOpenRow, now: number): KeepOpenRefusal 
     return paidEnd && Date.parse(paidEnd) <= now + RENEWAL_NOTICE_MS ? null : 'already_paid';
   }
   if (frozenFor === 'mobile_money_unpaid' && paidEnd) return null;
-  if (status === 'trial' || frozenFor === 'trial_expired') return null;
+  if ((status === 'trial' && !row.freeze_reason) || frozenFor === 'trial_expired') return null;
   return 'nothing_to_wait';
 }
