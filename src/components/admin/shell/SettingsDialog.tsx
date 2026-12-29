@@ -102,7 +102,7 @@ export function SettingsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={cn(
-          'admin-shell gap-0 overflow-hidden rounded-xl border-[var(--border)] bg-[var(--popover)] p-0 text-[var(--popover-foreground)] shadow-[0_24px_60px_rgb(0_0_0/0.4)] sm:max-w-[660px] [&>button]:hidden',
+          'admin-shell max-h-[90dvh] gap-0 overflow-y-auto rounded-xl border-[var(--border)] bg-[var(--popover)] p-0 text-[var(--popover-foreground)] shadow-[0_24px_60px_rgb(0_0_0/0.4)] sm:max-w-[660px] [&>button]:hidden',
           isDark && 'dark',
         )}
       >
