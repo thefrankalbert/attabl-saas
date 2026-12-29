@@ -180,7 +180,7 @@ describe('createPlatformAdminService', () => {
     });
 
     await expect(createPlatformAdminService(client).unsuspendTenant('t-1', actor)).rejects.toThrow(
-      /stripe_unpaid/,
+      /carte impayée/,
     );
   });
 
@@ -309,7 +309,7 @@ describe('createPlatformAdminService', () => {
     });
 
     await expect(createPlatformAdminService(client).unsuspendTenant('t-1', actor)).rejects.toThrow(
-      /gelé \(cause: dispute\)/,
+      /gelé \(litige de paiement\)/,
     );
   });
 

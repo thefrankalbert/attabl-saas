@@ -1,0 +1,278 @@
+/**
+ * Parcours 11: un client gele reste ouvert pendant que son paiement arrive.
+ *
+ * Tout passe par le VRAI ecran de la console, avec un super administrateur en
+ * double authentification, sur la base locale: essai termine et gele ->
+ * commande refusee -> "Garder ouvert" -> commande acceptee -> gel de la nuit
+ * sans effet -> prolongation -> abonnement paye.
+ */
+import { createHmac } from 'node:crypto';
+import { test, expect, type Browser, type Page, type TestInfo } from '@playwright/test';
+import { hasSeedEnv, journeyEnv } from './fixtures/env';
+import { newApiContextForSlug } from './fixtures/personas';
+import {
+  getAdmin,
+  seedTenantWithMenu,
+  seedZoneAndTable,
+  teardownTenantBySlug,
+  type SeededMenu,
+} from './fixtures/seed';
+import type { SessionCookies } from './fixtures/session-cookies';
+import { sessionSuperAdmin } from './fixtures/super-admin';
+import { mesurerCasse, viewport } from './fixtures/visual';
+
+const JOUR = 24 * 60 * 60 * 1000;
+const HOTEL = 'console-hotel';
+const AUTRES = ['console-essai', 'console-paye', 'console-suspendu'];
+const dans = (jours: number) => new Date(Date.now() + jours * JOUR).toISOString();
+
+let session: SessionCookies;
+let hotel: SeededMenu;
+let jetonTable = '';
+
+async function etat() {
+  const { data, error } = await getAdmin()
+    .from('tenants')
+    .select('subscription_status, is_active, freeze_reason, trial_ends_at, subscription_plan')
+    .eq('id', hotel.tenantId)
+    .single();
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+async function commander(): Promise<number> {
+  const ctx = await newApiContextForSlug(HOTEL);
+  try {
+    const res = await ctx.post('/api/orders', {
+      data: {
+        items: [{ id: hotel.menuItemId, name: hotel.itemName, price: hotel.price, quantity: 1 }],
+        tableNumber: '1',
+        service_type: 'dine_in',
+        table_token: jetonTable,
+      },
+    });
+    return res.status();
+  } finally {
+    await ctx.dispose();
+  }
+}
+
+async function console_(browser: Browser, largeur = 1280, sombre = false): Promise<Page> {
+  const ctx = await browser.newContext({
+    baseURL: journeyEnv.baseURL,
+    viewport: viewport(largeur),
+    storageState: session as never,
+    locale: 'fr-FR',
+    colorScheme: sombre ? 'dark' : 'light',
+  });
+  await ctx.addInitScript(() => {
+    document.addEventListener('DOMContentLoaded', () => {
+      const style = document.createElement('style');
+      style.textContent =
+        'nextjs-portal, [data-agentation-portal], [data-feedback-toolbar] { display: none !important; }' +
+        ' *, *::before, *::after { transition: none !important; animation: none !important; }';
+      document.head.appendChild(style);
+    });
+  });
+  const page = await ctx.newPage();
+  await page.goto('/admin/platform');
+  await expect(page.getByRole('heading', { name: 'Console plateforme' })).toBeVisible();
+  // La console suit la classe `dark` de <html> (next-themes).
+  await page.evaluate((d) => document.documentElement.classList.toggle('dark', d), sombre);
+  return page;
+}
+
+const ligne = (page: Page, nom: string) =>
+  page.locator('main li').filter({ has: page.getByText(nom, { exact: true }) });
+
+async function capturer(page: Page, info: TestInfo, nom: string): Promise<void> {
+  const casse = await mesurerCasse(page);
+  expect.soft(casse.debordementX, `${nom}: debordement`).toBe(0);
+  expect.soft(casse.libellesCoupes, `${nom}: libelles coupes`).toEqual([]);
+  await info.attach(nom, { body: await page.screenshot(), contentType: 'image/png' });
+}
+
+test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () => {
+  test.setTimeout(180_000);
+
+  test.beforeAll(async () => {
+    test.skip(!hasSeedEnv() || !journeyEnv.supabaseAnonKey, 'Base locale des parcours requise.');
+    test.setTimeout(180_000);
+    session = await sessionSuperAdmin();
+    hotel = await seedTenantWithMenu({ slug: HOTEL });
+    const { tableId } = await seedZoneAndTable(hotel.tenantId);
+    jetonTable = createHmac('sha256', process.env.QR_TABLE_SIGNING_SECRET ?? '')
+      .update(`v1:${hotel.tenantId}:${tableId}:1`)
+      .digest('base64url')
+      .slice(0, 22);
+    const db = getAdmin();
+    const maj = async (slug: string, champs: Record<string, unknown>) => {
+      const { error } = await db.from('tenants').update(champs).eq('slug', slug);
+      if (error) throw new Error(`${slug}: ${error.message}`);
+    };
+    await maj(HOTEL, {
+      name: 'Hotel du Fleuve',
+      subscription_status: 'frozen',
+      freeze_reason: 'trial_expired',
+      is_active: false,
+      trial_ends_at: dans(-2),
+    });
+    for (const slug of AUTRES) await seedTenantWithMenu({ slug });
+    await maj('console-essai', {
+      name: 'Chez Awa',
+      subscription_status: 'trial',
+      trial_ends_at: dans(5),
+    });
+    await maj('console-paye', {
+      name: 'Le Baobab',
+      subscription_status: 'active',
+      subscription_plan: 'pro',
+      subscription_current_period_end: dans(20),
+    });
+    await maj('console-suspendu', {
+      name: 'La Terrasse',
+      subscription_status: 'active',
+      is_active: false,
+      suspended_at: dans(-1),
+    });
+  });
+
+  test.afterAll(async () => {
+    if (!hasSeedEnv()) return;
+    for (const slug of [HOTEL, ...AUTRES]) await teardownTenantBySlug(slug);
+  });
+
+  test('un essai termine se lit comme tel, avec les deux gestes qui marchent', async ({
+    browser,
+  }, info) => {
+    expect(await commander(), 'gele: commande refusee').toBeGreaterThanOrEqual(400);
+    for (const largeur of [375, 1280]) {
+      for (const sombre of [false, true]) {
+        const page = await console_(browser, largeur, sombre);
+        const l = ligne(page, 'Hotel du Fleuve');
+        await expect(l.getByText('Essai terminé', { exact: true })).toBeVisible();
+        await expect(l.getByRole('button', { name: /Garder ouvert/ })).toBeVisible();
+        await expect(l.getByRole('button', { name: 'Abonnement' })).toBeVisible();
+        await expect(l.getByRole('button', { name: 'Réactiver' })).toHaveCount(0);
+        const nom = `${largeur}-${sombre ? 'sombre' : 'clair'}`;
+        await capturer(page, info, `liste-${nom}`);
+        await l.getByRole('button', { name: /Garder ouvert/ }).click();
+        await expect(page.getByRole('dialog')).toBeVisible();
+        await capturer(page, info, `fenetre-${nom}`);
+        await page.context().close();
+      }
+    }
+    // Temoins: suspendu garde "Reactiver", paye n'a rien a attendre.
+    const page = await console_(browser);
+    await expect(
+      ligne(page, 'La Terrasse').getByRole('button', { name: 'Réactiver' }),
+    ).toBeVisible();
+    await expect(
+      ligne(page, 'Le Baobab').getByRole('button', { name: /Garder ouvert/ }),
+    ).toHaveCount(0);
+    await page.context().close();
+  });
+
+  test('garde ouvert: les commandes repartent et le gel de la nuit ne le referme pas', async ({
+    browser,
+    request,
+  }, info) => {
+    const page = await console_(browser);
+    await ligne(page, 'Hotel du Fleuve')
+      .getByRole('button', { name: /Garder ouvert/ })
+      .click();
+    const fenetre = page.getByRole('dialog');
+    const valider = fenetre.getByRole('button', { name: 'Garder ouvert', exact: true });
+
+    await valider.click();
+    await expect(fenetre.getByText('Choisissez le moyen de paiement attendu')).toBeVisible();
+    expect((await etat()).subscription_status, 'rien ecrit sans moyen').toBe('frozen');
+
+    await fenetre.getByLabel('Paiement attendu par').click();
+    await page.getByRole('option', { name: 'Virement' }).click();
+    await fenetre.getByLabel('Note interne (facultatif)').fill('Virement annonce par la direction');
+    await valider.click();
+    await expect(page.getByText(/Restaurant ouvert jusqu'au/)).toBeVisible();
+
+    const apres = await etat();
+    expect(apres).toMatchObject({
+      subscription_status: 'trial',
+      is_active: true,
+      freeze_reason: null,
+    });
+    const jours = (new Date(apres.trial_ends_at as string).getTime() - Date.now()) / JOUR;
+    expect(jours).toBeGreaterThan(14.9);
+    expect(jours).toBeLessThan(15.1);
+    await expect(ligne(page, 'Hotel du Fleuve').getByText('Essai', { exact: true })).toBeVisible();
+    await capturer(page, info, 'apres-1280-clair');
+    await page.context().close();
+
+    expect([200, 201], 'la commande repart').toContain(await commander());
+
+    const cron = await request.get('/api/cron/freeze-expired-trials', {
+      headers: { authorization: `Bearer ${process.env.JOURNEY_CRON_SECRET}` },
+    });
+    expect(cron.status(), await cron.text()).toBe(200);
+    expect((await etat()).subscription_status, 'le gel de la nuit').toBe('trial');
+  });
+
+  test('une prolongation repetee laisse une seconde ligne de journal', async ({ browser }) => {
+    const page = await console_(browser);
+    await ligne(page, 'Hotel du Fleuve')
+      .getByRole('button', { name: /Garder ouvert/ })
+      .click();
+    const fenetre = page.getByRole('dialog');
+    await expect(fenetre.getByText('Déjà gardé ouvert 1 fois.')).toBeVisible();
+    await fenetre.getByLabel("Durée, à partir d'aujourd'hui").click();
+    await page.getByRole('option', { name: '30 jours' }).click();
+    await fenetre.getByLabel('Paiement attendu par').click();
+    await page.getByRole('option', { name: 'Chèque' }).click();
+    await fenetre.getByRole('button', { name: 'Garder ouvert', exact: true }).click();
+    await expect(page.getByText(/Restaurant ouvert jusqu'au/)).toBeVisible();
+    await page.context().close();
+
+    const { data } = await getAdmin()
+      .from('platform_audit_log')
+      .select('reason, metadata')
+      .eq('tenant_id', hotel.tenantId)
+      .eq('action', 'keep_open_tenant')
+      .order('created_at');
+    expect(data).toHaveLength(2);
+    expect(data?.[0]).toMatchObject({
+      reason: 'Virement annonce par la direction',
+      metadata: {
+        expected_method: 'bank_transfer',
+        days: 15,
+        previous: { subscription_status: 'frozen', freeze_reason: 'trial_expired' },
+      },
+    });
+    expect(data?.[1]).toMatchObject({
+      metadata: {
+        expected_method: 'check',
+        days: 30,
+        previous: { subscription_status: 'trial' },
+      },
+    });
+  });
+
+  test('le paiement arrive: abonnement enregistre, le restaurant reste ouvert', async ({
+    browser,
+  }) => {
+    const page = await console_(browser);
+    await ligne(page, 'Hotel du Fleuve').getByRole('button', { name: 'Abonnement' }).click();
+    const fenetre = page.getByRole('dialog');
+    await fenetre.getByLabel('Montant reçu').fill('39000');
+    await fenetre.getByLabel('Référence du reçu').fill('VIR-2026-001');
+    await fenetre.getByRole('button', { name: "Vérifier avant d'activer" }).click();
+    await fenetre.getByRole('button', { name: "Confirmer l'activation" }).click();
+    await expect(page.getByText(/Abonnement activé jusqu'au/)).toBeVisible();
+    await expect(ligne(page, 'Hotel du Fleuve').getByText(/Payé jusqu'au/)).toBeVisible();
+    await expect(
+      ligne(page, 'Hotel du Fleuve').getByRole('button', { name: /Garder ouvert/ }),
+    ).toHaveCount(0);
+    await page.context().close();
+
+    expect(await etat()).toMatchObject({ subscription_status: 'active', is_active: true });
+    expect([200, 201]).toContain(await commander());
+  });
+});

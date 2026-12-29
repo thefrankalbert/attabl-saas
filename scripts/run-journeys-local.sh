@@ -88,6 +88,12 @@ if [ -f supabase/config.toml ]; then
     || sed -i 's/^enable_confirmations = true/enable_confirmations = false/' supabase/config.toml 2>/dev/null || true
 fi
 
+# Double authentification par code: coupee par defaut en local, obligatoire pour
+# le super administrateur (parcours 11).
+if [ -f supabase/config.toml ]; then
+  perl -pi -e '$totp = /^\[auth\.mfa\.totp\]/ if /^\[/; s/= false/= true/ if $totp && /^(enroll|verify)_enabled/' supabase/config.toml
+fi
+
 log "supabase start (stack local vierge)"
 # -x edge-runtime: le projet n'a aucune Edge Function, ce conteneur ne sert donc a
 # aucun parcours. Il est en revanche une cause frequente d'echec de `supabase start`
@@ -198,6 +204,10 @@ WEBHOOK_SECRET="${JOURNEY_STRIPE_WEBHOOK_SECRET:-whsec_journey_local_test}"
 # cote test (le parcours 04 signe le QR de sa table).
 QR_SIGNING="$(openssl rand -base64 48)"
 
+# Secret des taches planifiees, tire au hasard lui aussi: le parcours 11 lance le
+# vrai gel de la nuit et verifie qu'il ne referme pas un restaurant garde ouvert.
+CRON_LOCAL="$(openssl rand -hex 24)"
+
 log "dev server :$DEV_PORT sur le local (override inline, ne touche pas .env.local)"
 # Upstash vide: sinon le rate limiting partage la prod via .env.local, accumule
 # l'etat entre runs et fausse les assertions (429 parasites). Vide -> rate limiting
@@ -210,6 +220,7 @@ NEXT_PUBLIC_SUPABASE_URL="$API_URL" \
   STRIPE_SECRET_KEY="${JOURNEY_STRIPE_SECRET_KEY:-}" \
   STRIPE_WEBHOOK_SECRET="$WEBHOOK_SECRET" \
   QR_TABLE_SIGNING_SECRET="$QR_SIGNING" \
+  CRON_SECRET="$CRON_LOCAL" \
   NEXT_PUBLIC_STRIPE_PRICE_STARTER_MONTHLY="${NEXT_PUBLIC_STRIPE_PRICE_STARTER_MONTHLY:-}" \
   NEXT_PUBLIC_STRIPE_PRICE_STARTER_YEARLY="${NEXT_PUBLIC_STRIPE_PRICE_STARTER_YEARLY:-}" \
   NEXT_PUBLIC_STRIPE_PRICE_PRO_MONTHLY="${NEXT_PUBLIC_STRIPE_PRICE_PRO_MONTHLY:-}" \
@@ -247,6 +258,8 @@ JOURNEY_BASE_URL="http://localhost:$DEV_PORT" \
   JOURNEY_STRIPE_SECRET_KEY="${JOURNEY_STRIPE_SECRET_KEY:-}" \
   JOURNEY_STRIPE_WEBHOOK_SECRET="$WEBHOOK_SECRET" \
   QR_TABLE_SIGNING_SECRET="$QR_SIGNING" \
+  JOURNEY_SUPABASE_ANON_KEY="$ANON" JOURNEY_CRON_SECRET="$CRON_LOCAL" \
+  JOURNEY_LOCAL_DB="$LOCAL_DB" \
   JOURNEY_CONFIRM_TEST_DB=yes \
   npx playwright test --config tests/journeys/playwright.config.ts ${1:-}
 RUN_EXIT=$?
