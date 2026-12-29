@@ -12,6 +12,7 @@ import messages from '@/messages/fr-FR.json';
 const m = vi.hoisted(() => ({
   toast: vi.fn(),
   printReceipt: vi.fn<(o: unknown, t: unknown, s: unknown) => boolean>(() => true),
+  printInvoice: vi.fn<(o: unknown, t: unknown, z: unknown, s: unknown) => boolean>(() => true),
   getSummary: vi.fn(),
   logError: vi.fn(),
   updateStatus: vi.fn(),
@@ -30,7 +31,7 @@ vi.mock('@/app/actions/orders', () => ({
 }));
 vi.mock('@/components/ui/use-toast', () => ({ useToast: () => ({ toast: m.toast }) }));
 vi.mock('@/lib/printing/receipt', () => ({ printReceipt: m.printReceipt }));
-vi.mock('@/lib/printing/invoice-html', () => ({ printInvoice: vi.fn() }));
+vi.mock('@/lib/printing/invoice-html', () => ({ printInvoice: m.printInvoice }));
 vi.mock('@/lib/printing/kitchen-ticket', () => ({ printKitchenTicket: vi.fn() }));
 vi.mock('@/hooks/useSegmentTerms', () => ({ useSegmentTerms: () => ({}) }));
 vi.mock('@/hooks/usePermissions', () => ({ usePermissions: () => ({ can: () => true }) }));
@@ -47,9 +48,11 @@ function setup() {
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  return renderHook(() => useOrderDetails({ order, onClose, onUpdate: vi.fn(), currency: 'XAF' }), {
-    wrapper,
-  });
+  const hook = renderHook(
+    () => useOrderDetails({ order, onClose, onUpdate: vi.fn(), currency: 'XAF' }),
+    { wrapper },
+  );
+  return { ...hook, client };
 }
 
 describe('useOrderDetails: recu et registre des paiements', () => {
@@ -85,6 +88,71 @@ describe('useOrderDetails: recu et registre des paiements', () => {
       expect(m.printReceipt).toHaveBeenCalled();
     });
     expect(m.printReceipt.mock.calls[0]?.[2]).toEqual(summary);
+  });
+});
+
+// Un remboursement partiel ne se lit que dans le registre : sans lui, la facture
+// sortirait au total complet sans le dire.
+describe('useOrderDetails: facture et registre des paiements', () => {
+  beforeEach(() => vi.clearAllMocks());
+  const refus = () =>
+    expect(m.toast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'receiptPaymentsUnavailable', variant: 'destructive' }),
+    );
+
+  it('registre pas encore charge: message clair, aucune facture', () => {
+    m.getSummary.mockReturnValue(new Promise(() => {}));
+    const { result } = setup();
+    act(() => result.current.handlePrintInvoice());
+    expect(m.printInvoice).not.toHaveBeenCalled();
+    refus();
+  });
+
+  it('registre en echec: message clair, aucune facture', async () => {
+    m.getSummary.mockResolvedValue({ error: 'Erreur interne' });
+    const { result } = setup();
+    await waitFor(() => expect(m.logError).toHaveBeenCalled());
+    act(() => result.current.handlePrintInvoice());
+    expect(m.printInvoice).not.toHaveBeenCalled();
+    refus();
+  });
+
+  it('relecture en cours apres un remboursement: l ancien registre ne sert pas', async () => {
+    m.getSummary.mockResolvedValueOnce({ summary: { orderId: 'o1', refunded: 0, net: 8500 } });
+    const { result, client } = setup();
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    m.getSummary.mockReturnValue(new Promise(() => {}));
+    act(() => void client.invalidateQueries());
+    await waitFor(() => {
+      m.toast.mockClear();
+      m.printInvoice.mockClear();
+      act(() => result.current.handlePrintInvoice());
+      expect(m.printInvoice).not.toHaveBeenCalled();
+      refus();
+    });
+  });
+
+  it('relecture en echec apres un remboursement: l ancien registre ne sert pas', async () => {
+    m.getSummary.mockResolvedValueOnce({ summary: { orderId: 'o1', refunded: 0, net: 8500 } });
+    const { result, client } = setup();
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    m.getSummary.mockResolvedValue({ error: 'Erreur interne' });
+    await act(() => client.invalidateQueries());
+    await waitFor(() => expect(m.logError).toHaveBeenCalled());
+    act(() => result.current.handlePrintInvoice());
+    expect(m.printInvoice).not.toHaveBeenCalled();
+    refus();
+  });
+
+  it('temoin positif: registre charge, la facture recoit le resume', async () => {
+    const summary = { orderId: 'o1', refunded: 2000, net: 6500, tenders: [] };
+    m.getSummary.mockResolvedValue({ summary });
+    const { result } = setup();
+    await waitFor(() => {
+      act(() => result.current.handlePrintInvoice());
+      expect(m.printInvoice).toHaveBeenCalled();
+    });
+    expect(m.printInvoice.mock.calls[0]?.[3]).toEqual(summary);
   });
 });
 
