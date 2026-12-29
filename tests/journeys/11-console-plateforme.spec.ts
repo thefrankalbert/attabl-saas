@@ -270,14 +270,65 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
       const page = await console_(browser, largeur, sombre);
       await ligne(page, 'Hotel du Fleuve').getByRole('button', { name: 'Abonnement' }).click();
       const fenetre = page.getByRole('dialog');
+      // Jamais paye: rien n'est choisi d'avance, et rien ne passe sans ces choix.
       const reference = fenetre.getByLabel('Référence du reçu');
+      const formule = fenetre.getByLabel('Formule', { exact: true });
+      const moyen = fenetre.getByLabel('Moyen de paiement');
+      await expect(fenetre.getByText('Aucune pour l')).toBeVisible();
+      await expect(formule).toHaveText('Choisir');
+      await expect(moyen).toHaveText('Choisir');
+      await expect(reference).toHaveValue('');
+      await capturer(page, info, `abonnement-ouverture-${nom}`);
+      await fenetre.getByRole('button', { name: "Vérifier avant d'activer" }).click();
+      await expect(fenetre.getByText('Choisissez la formule payée')).toBeVisible();
+      await expect(fenetre.getByText('Choisissez le moyen de paiement reçu')).toBeVisible();
+
+      await moyen.click();
+      await page.getByRole('option', { name: 'Espèces' }).click();
       await expect(reference).toHaveValue(/^ATTABL-\d{8}-[A-Z0-9]{6}$/);
       await reference.evaluate((champ) => champ.scrollIntoView({ block: 'center' }));
       await expect(reference).toBeInViewport({ ratio: 1 });
       await capturer(page, info, `numero-recu-${nom}`);
-      await fenetre.getByLabel('Moyen de paiement').click();
+      await moyen.click();
       await page.getByRole('option', { name: 'Virement' }).click();
       await expect(reference).toHaveValue('');
+      await page.context().close();
+    }
+  });
+
+  test('client deja payant: sa formule est proposee, un changement est annonce', async ({
+    browser,
+  }, info) => {
+    for (const [largeur, sombre, nom] of [
+      [375, true, '375-sombre'],
+      [1280, false, '1280-clair'],
+    ] as const) {
+      const page = await console_(browser, largeur, sombre);
+      await ligne(page, 'Le Baobab').getByRole('button', { name: 'Abonnement' }).click();
+      const fenetre = page.getByRole('dialog');
+      const formule = fenetre.getByLabel('Formule', { exact: true });
+      const verifier = fenetre.getByRole('button', { name: "Vérifier avant d'activer" });
+      await expect(formule).toHaveText('Pro');
+      await formule.click();
+      await page.getByRole('option', { name: 'Starter' }).click();
+      await fenetre.getByLabel('Montant reçu').fill('79000');
+      await fenetre.getByLabel('Moyen de paiement').click();
+      await page.getByRole('option', { name: 'Virement' }).click();
+      await fenetre.getByLabel('Référence du reçu').fill('VIR-FORMULE-01');
+      await verifier.click();
+      const change = fenetre.getByText(/La formule change : Pro jusqu'ici, Starter/);
+      await change.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await expect(change).toBeInViewport({ ratio: 1 });
+      await expect(fenetre.getByText(/Le montant diffère du tarif Starter/)).toBeVisible();
+      await capturer(page, info, `formule-changee-${nom}`);
+
+      await fenetre.getByRole('button', { name: 'Modifier' }).click();
+      await formule.click();
+      await page.getByRole('option', { name: 'Pro' }).click();
+      await verifier.click();
+      await expect(fenetre.getByText('Pro - 1 mois')).toBeVisible();
+      await expect(change).toHaveCount(0);
+      await expect(fenetre.getByText(/Le montant diffère/)).toHaveCount(0);
       await page.context().close();
     }
   });
@@ -288,6 +339,10 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
     const page = await console_(browser);
     await ligne(page, 'Hotel du Fleuve').getByRole('button', { name: 'Abonnement' }).click();
     const fenetre = page.getByRole('dialog');
+    await fenetre.getByLabel('Formule', { exact: true }).click();
+    await page.getByRole('option', { name: 'Starter' }).click();
+    await fenetre.getByLabel('Moyen de paiement').click();
+    await page.getByRole('option', { name: 'Virement' }).click();
     await fenetre.getByLabel('Montant reçu').fill('39000');
     await fenetre.getByLabel('Référence du reçu').fill('VIR-2026-001');
     await fenetre.getByRole('button', { name: "Vérifier avant d'activer" }).click();
