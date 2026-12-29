@@ -42,6 +42,19 @@ const LEGACY_MAP: Record<CategoryIconKey, React.ComponentType<IconProps>> = {
   bakery: Croissant,
 };
 
+function iconComponent(name: string) {
+  return (
+    LEGACY_MAP[name as CategoryIconKey] ?? (getLucideIcon(name) as React.ComponentType<IconProps>)
+  );
+}
+
+/** Faux quand l'icone est absente ou dessine des couverts (le repli par defaut). */
+export function hasOwnIcon(name: string | null | undefined): boolean {
+  if (!name) return false;
+  const Cmp = iconComponent(name);
+  return Cmp !== UtensilsCrossed && Cmp !== getLucideIcon('Utensils');
+}
+
 export function CategoryIcon({
   name,
   size = 28,
@@ -51,8 +64,7 @@ export function CategoryIcon({
   size?: number;
   className?: string;
 }) {
-  const Cmp =
-    LEGACY_MAP[name as CategoryIconKey] ?? (getLucideIcon(name) as React.ComponentType<IconProps>);
+  const Cmp = iconComponent(name);
   return <Cmp width={size} height={size} strokeWidth={1.6} className={className} />;
 }
 
@@ -79,7 +91,7 @@ export function getCategoryColors(key: string): { bg: string; fg: string } {
 
 export function deriveCategoryIconKey(categoryName: string): CategoryIconKey {
   const lower = categoryName.toLowerCase();
-  if (lower.includes('entr')) return 'starter';
+  if (/entr(?!ec[oô]te)/.test(lower)) return 'starter';
   if (lower.includes('dessert') || lower.includes('sucre')) return 'dessert';
   if (
     lower.includes('boisson') ||
