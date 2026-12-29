@@ -304,6 +304,10 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
       ] as const) {
         await ligne(page, 'Le Baobab').getByRole('button', { name: bouton, exact: true }).click();
         await expect(page.getByText(texte)).toBeInViewport({ ratio: 1 });
+        // La fenetre tient entre les deux bords de l'ecran.
+        const cadre = await page.getByRole('dialog').boundingBox();
+        expect(cadre?.x).toBeGreaterThanOrEqual(0);
+        expect((cadre?.x ?? 0) + (cadre?.width ?? Infinity)).toBeLessThanOrEqual(largeur);
         await capturer(page, info, `${image}-${nom}`);
         await page.keyboard.press('Escape');
         await expect(page.getByText(texte)).toHaveCount(0);
