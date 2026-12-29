@@ -32,7 +32,7 @@ const gele = {
 function makeAdmin(
   row: Record<string, unknown> | null,
   {
-    outcome = { outcome: 'kept_open', until: '2027-01-13T10:00:00+00:00' } as unknown,
+    outcome = { outcome: 'kept_open', until: '2027-01-13T23:59:00+00:00' } as unknown,
     rpcError = null as unknown,
   } = {},
 ) {
@@ -50,7 +50,7 @@ describe('keepOpen', () => {
   it('demande a la base de garder le restaurant ouvert', async () => {
     const { client, rpc } = makeAdmin(gele);
     const res = await createKeepOpenService(client).keepOpen(input, actor, NOW);
-    expect(res).toEqual({ until: '2027-01-13T10:00:00.000Z' });
+    expect(res).toEqual({ until: '2027-01-13T23:59:00.000Z' });
     expect(rpc).toHaveBeenCalledExactlyOnceWith('keep_subscription_open', {
       p_tenant_id: ID,
       p_days: 15,
@@ -150,20 +150,6 @@ describe('keepOpen', () => {
     });
     await createKeepOpenService(client).keepOpen(input, actor, NOW);
     expect(rpc).toHaveBeenCalledOnce();
-  });
-
-  it('refuse une date choisie avant la fin de la periode payee', async () => {
-    const { client, rpc } = makeAdmin({
-      ...gele,
-      subscription_status: 'active',
-      is_active: true,
-      freeze_reason: null,
-      subscription_current_period_end: '2027-01-05T10:00:00.000Z',
-    });
-    await expect(
-      createKeepOpenService(client).keepOpen({ ...input, days: 7 }, actor, NOW),
-    ).rejects.toThrow(/période payée .* plus tard/);
-    expect(rpc).not.toHaveBeenCalled();
   });
 
   it('ne raccourcit jamais un essai en cours', async () => {

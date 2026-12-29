@@ -52,16 +52,18 @@ export function createKeepOpenService(admin: SupabaseClient) {
       const refusal = keepOpenRefusal(row, now.getTime());
       if (refusal) throw new ServiceError(REFUSALS[refusal], 'VALIDATION');
 
+      // Fin du jour annonce, comme en base (keep_subscription_open).
       const until = new Date(now.getTime() + input.days * DAY_MS);
-      // Le geste ne raccourcit jamais ce qui court deja.
-      const paid =
-        row.subscription_status === 'active' || row.freeze_reason === 'mobile_money_unpaid';
-      const end = paid ? row.subscription_current_period_end : row.trial_ends_at;
-      if (end && new Date(end) >= until) {
+      until.setUTCHours(23, 59, 0, 0);
+      // Le geste ne raccourcit jamais un essai en cours. Une periode payee, elle,
+      // finit toujours avant : la garde n'accepte que 7 jours ou moins.
+      if (
+        row.subscription_status === 'trial' &&
+        row.trial_ends_at &&
+        new Date(row.trial_ends_at) >= until
+      ) {
         throw new ServiceError(
-          paid
-            ? 'La période payée de ce restaurant se termine déjà plus tard que la date choisie.'
-            : "L'essai de ce restaurant se termine déjà plus tard que la date choisie.",
+          "L'essai de ce restaurant se termine déjà plus tard que la date choisie.",
           'VALIDATION',
         );
       }

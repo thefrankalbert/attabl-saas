@@ -205,9 +205,10 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
       is_active: true,
       freeze_reason: null,
     });
-    const jours = (new Date(apres.trial_ends_at as string).getTime() - Date.now()) / JOUR;
-    expect(jours).toBeGreaterThan(14.9);
-    expect(jours).toBeLessThan(15.1);
+    // Toute la journee annoncee, pas l'heure du clic.
+    expect(new Date(apres.trial_ends_at as string).toISOString()).toBe(
+      `${dans(15).slice(0, 10)}T23:59:00.000Z`,
+    );
     await expect(ligne(page, 'Hotel du Fleuve').getByText('Essai', { exact: true })).toBeVisible();
     await capturer(page, info, 'apres-1280-clair');
     await page.context().close();
@@ -219,6 +220,108 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
     });
     expect(cron.status(), await cron.text()).toBe(200);
     expect((await etat()).subscription_status, 'le gel de la nuit').toBe('trial');
+  });
+
+  test('renouvellement: garde ouvert avec sa formule, puis averti avant de confirmer', async ({
+    browser,
+  }, info) => {
+    const db = getAdmin();
+    const lire = async () => {
+      const { data, error } = await db
+        .from('tenants')
+        .select(
+          'id, subscription_status, subscription_plan, is_active, trial_ends_at, subscription_current_period_start, subscription_current_period_end',
+        )
+        .eq('slug', 'console-paye')
+        .single();
+      if (error) throw new Error(error.message);
+      return data;
+    };
+    const { data: compte } = await db
+      .from('admin_users')
+      .select('user_id')
+      .eq('is_super_admin', true)
+      .limit(1)
+      .single();
+    const { id, trial_ends_at } = await lire();
+    // Un mois paye il y a 33 jours: la periode vient de finir.
+    await db.from('tenants').update({ subscription_current_period_end: null }).eq('id', id);
+    const paye = await db.rpc('manual_activate_subscription', {
+      p_tenant_id: id,
+      p_plan: 'pro',
+      p_months: 1,
+      p_amount: 79000,
+      p_currency: 'XOF',
+      p_method: 'bank_transfer',
+      p_ref: 'VIR-PRECEDENT',
+      p_note: null,
+      p_actor: compte?.user_id,
+      p_actor_email: null,
+      p_ip: null,
+      p_user_agent: null,
+      p_now: dans(-33),
+    });
+    expect(paye.data, JSON.stringify(paye.error)).toMatchObject({ outcome: 'applied' });
+    const avant = await lire();
+
+    for (const [largeur, sombre, nom] of [
+      [375, true, '375-sombre'],
+      [1280, false, '1280-clair'],
+    ] as const) {
+      const page = await console_(browser, largeur, sombre);
+      const l = ligne(page, 'Le Baobab');
+      await l.getByRole('button', { name: /Garder ouvert/ }).click();
+      const fenetre = page.getByRole('dialog');
+      await fenetre.getByLabel('Paiement attendu par').click();
+      await page.getByRole('option', { name: 'Virement' }).click();
+      await fenetre.getByRole('button', { name: 'Garder ouvert', exact: true }).click();
+      await expect(page.getByText(/Restaurant ouvert jusqu'au/)).toBeVisible();
+      await expect(l.getByText(/Gardé ouvert jusqu'au .*, paiement attendu/)).toBeVisible();
+      await expect(l.getByText('Actif', { exact: true })).toBeVisible();
+      await l.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await capturer(page, info, `renouvellement-attente-${nom}`);
+      await page.context().close();
+    }
+    expect(await lire(), 'formule et dates payees inchangees').toEqual({ ...avant, trial_ends_at });
+    const gel = await db.rpc('mm_freeze_overdue', {
+      p_now: dans(5),
+      p_grace: '3 days',
+      p_pending_grace: '72 hours',
+      p_limit: 100,
+    });
+    expect(gel.error).toBeNull();
+    expect((await lire()).subscription_status, 'le gel respecte l attente').toBe('active');
+
+    // Attente plus longue que le mois paye: la fenetre le dit avant de confirmer.
+    const { error } = await db
+      .from('subscription_payment_waits')
+      .update({ period_start: dans(-40) })
+      .eq('tenant_id', id)
+      .is('closed_at', null);
+    expect(error).toBeNull();
+    for (const [largeur, sombre, nom] of [
+      [375, true, '375-sombre'],
+      [1280, false, '1280-clair'],
+    ] as const) {
+      const page = await console_(browser, largeur, sombre);
+      await ligne(page, 'Le Baobab').getByRole('button', { name: 'Abonnement' }).click();
+      const fenetre = page.getByRole('dialog');
+      await fenetre.getByLabel('Montant reçu').fill('79000');
+      await fenetre.getByLabel('Référence du reçu').fill('VIR-RENOUVELLEMENT');
+      await fenetre.getByRole('button', { name: "Vérifier avant d'activer" }).click();
+      const averti = fenetre.getByText(/ne seront pas comptés/);
+      await averti.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await expect(averti).toBeInViewport({ ratio: 1 });
+      await capturer(page, info, `renouvellement-avertissement-${nom}`);
+      if (largeur === 1280) {
+        await fenetre.getByRole('button', { name: "Confirmer l'activation" }).click();
+        await expect(page.getByText(/Abonnement activé jusqu'au/)).toBeVisible();
+      }
+      await page.context().close();
+    }
+    const apres = await lire();
+    expect(apres).toMatchObject({ subscription_status: 'active', subscription_plan: 'pro' });
+    expect(apres.subscription_current_period_start?.slice(0, 10)).toBe(dans(0).slice(0, 10));
   });
 
   test('une prolongation repetee laisse une seconde ligne de journal', async ({ browser }) => {

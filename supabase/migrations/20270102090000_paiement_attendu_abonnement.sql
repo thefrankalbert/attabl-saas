@@ -733,7 +733,10 @@ BEGIN
   -- le paiement arrivait maintenant (une seconde prolongation le garde).
   v_start := CASE WHEN v_cut THEN p_now
                   ELSE public.subscription_period_start(v_t, v_t.subscription_plan, NULL, p_now) END;
-  v_until := p_now + make_interval(days => p_days);
+  -- 23:59 UTC du jour annonce : jamais une coupure a l'heure du clic, en plein
+  -- service. Pas minuit, qui s'afficherait comme le lendemain.
+  v_until := (date_trunc('day', (p_now + make_interval(days => p_days)) AT TIME ZONE 'UTC')
+              + interval '23 hours 59 minutes') AT TIME ZONE 'UTC';
   IF v_renewal THEN
     v_until := greatest(v_until, v_t.subscription_current_period_end,
       (SELECT w.until FROM public.subscription_payment_waits w

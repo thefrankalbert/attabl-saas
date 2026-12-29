@@ -24,7 +24,7 @@ create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 set local timezone = 'UTC';
 
-select plan(105);
+select plan(108);
 
 insert into auth.users (id, email) values
   ('dddd0000-0000-0000-0000-0000000000a1', 'super@attabl.test');
@@ -104,7 +104,7 @@ reset role;
 -- Coupe, rouvert, paye 6 mois
 -- ===========================================================================
 select is(pg_temp.garder('1', 15, '2026-12-30 10:00:00+00') - 'period_start',
-  '{"outcome": "kept_open", "until": "2027-01-14T10:00:00+00:00"}'::jsonb, 'coupe : rouvert 15 jours');
+  '{"outcome": "kept_open", "until": "2027-01-14T23:59:00+00:00"}'::jsonb, 'coupe : rouvert 15 jours');
 select is((select subscription_status || '/' || is_active || '/' || (freeze_reason is null)
              from public.tenants where slug = 'att-coupe'), 'trial/true/true', 'coupe : de nouveau ouvert');
 select is((select metadata #>> '{previous,freeze_reason}' || '|' || (metadata ->> 'ip_address') || '|' || reason
@@ -139,7 +139,7 @@ select is(pg_temp.garder('2', 15, '2026-12-30 10:00:00+00')->>'period_start',
 select is(pg_temp.garder('2', 30, '2027-01-10 10:00:00+00')->>'period_start',
   '2027-01-03T09:00:00+00:00', 'seconde prolongation : meme debut');
 select is(pg_temp.garder('2', 7, '2027-01-11 10:00:00+00')->>'until',
-  '2027-02-09T10:00:00+00:00', 'une prolongation ne raccourcit jamais');
+  '2027-02-09T23:59:00+00:00', 'une prolongation ne raccourcit jamais');
 select is((select count(*) filter (where closed_at is null) || '/' || count(*)
              from public.subscription_payment_waits where tenant_id = pg_temp.t('2')),
   '1/3', 'une seule attente ouverte, les autres gardees');
@@ -290,7 +290,7 @@ select is(pg_temp.payer_ren(n, 'pro', 'REN-' || n || '-01', 1, '2026-12-30 10:00
 select is(pg_temp.garder_ren('10', 30, '2027-01-20 10:00:00+00')->>'outcome', 'nothing_to_wait',
   'plus de 7 jours avant la fin : rien a attendre');
 select is(pg_temp.garder_ren('10', 15, '2027-01-28 10:00:00+00') - 'outcome',
-  '{"until": "2027-02-12T10:00:00+00:00", "period_start": "2027-02-01T09:00:00+00:00"}'::jsonb,
+  '{"until": "2027-02-12T23:59:00+00:00", "period_start": "2027-02-01T09:00:00+00:00"}'::jsonb,
   'periode qui finit : attente notee, la suite partira de la fin');
 select is(pg_temp.garder_ren('13', 7, '2027-02-02 10:00:00+00')->>'period_start',
   '2027-02-01T09:00:00+00:00', 'periode qui vient de finir : meme debut');
@@ -303,7 +303,7 @@ select is(public.subscription_period_start(t, 'business', 1, '2027-01-29 10:00:0
 select pg_temp.gel('2027-02-05 02:00:00+00');
 select is(pg_temp.etat('ren-ouvert'), 'active/true/pro/-', 'le gel de la nuit respecte l attente');
 select is(pg_temp.etat('ren-temoin'), 'frozen/false/pro/mobile_money_unpaid', 'sans attente : gele (temoin)');
-select is(pg_temp.garder_ren('10', 7, '2027-02-04 10:00:00+00')->>'until', '2027-02-12T10:00:00+00:00',
+select is(pg_temp.garder_ren('10', 7, '2027-02-04 10:00:00+00')->>'until', '2027-02-12T23:59:00+00:00',
   'renouvellement : une prolongation ne raccourcit jamais');
 select is(pg_temp.garder_ren('10', 15, '2027-02-10 10:00:00+00')->>'period_start',
   '2027-02-01T09:00:00+00:00', 'renouvellement : seconde prolongation, meme debut');
@@ -318,7 +318,7 @@ select is(pg_temp.etat('ren-ouvert'), 'frozen/false/pro/mobile_money_unpaid',
 -- Attente finie sans paiement : gele, puis rouvert.
 select is(pg_temp.etat('ren-long'), 'frozen/false/pro/mobile_money_unpaid', 'attente finie sans paiement : gele');
 select is(pg_temp.garder_ren('12', 15, '2027-02-10 10:00:00+00') - 'outcome',
-  '{"until": "2027-02-25T10:00:00+00:00", "period_start": "2027-02-10T10:00:00+00:00"}'::jsonb,
+  '{"until": "2027-02-25T23:59:00+00:00", "period_start": "2027-02-10T10:00:00+00:00"}'::jsonb,
   'gele puis rouvert : la periode partira de la reouverture');
 select is(pg_temp.etat('ren-temoin'), 'active/true/pro/-', 'rouvert avec sa formule, sans passer par un essai');
 select pg_temp.gel('2027-02-24 02:00:00+00');
@@ -362,6 +362,21 @@ select ok(not has_function_privilege('authenticated',
   'public.subscription_wait_holds(public.tenants, timestamptz)', 'EXECUTE'), 'authenticated : pas subscription_wait_holds');
 select is(pg_temp.garder_ren('14', 15, '2027-02-10 10:00:00+00')->>'outcome', 'nothing_to_wait',
   'gel sans cause connue : jamais leve');
+
+-- Essai rouvert a 19:30 : la derniere journee est entiere, et l'attente vaut
+-- toujours (sa fin et celle de l'essai sont la meme valeur).
+insert into public.tenants (id, slug, name, is_active, currency, subscription_status,
+                            subscription_plan, trial_ends_at, freeze_reason)
+values ('dddd0000-0000-0000-0000-000000000017', 'soir', 'Hotel du Soir', false, 'XOF', 'frozen',
+  'starter', '2026-12-28 09:00:00+00', 'trial_expired');
+select is(pg_temp.garder_ren('17', 15, '2026-12-30 19:30:00+00')->>'until', '2027-01-14T23:59:00+00:00',
+  'rouvert a 19:30 : ouvert jusqu a la fin de la journee annoncee');
+select is((select count(*)::int from public.tenants t join public.subscription_payment_waits w
+             on w.tenant_id = t.id and w.closed_at is null and w.until = t.trial_ends_at
+            where t.slug = 'soir'), 1, 'attente et essai finissent au meme instant');
+select is(public.subscription_period_start(t, 'starter', 1, '2027-01-14 21:00:00+00'),
+  '2026-12-30 19:30:00+00'::timestamptz, 'dernier soir, encore ouvert : la periode part de la reouverture')
+  from public.tenants t where slug = 'soir';
 
 -- ===========================================================================
 -- Versements
