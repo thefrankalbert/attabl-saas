@@ -2973,6 +2973,7 @@
       "domainLabel": "Domain",
       "actionSuspend": "Suspend",
       "actionUnsuspend": "Reactivate",
+      "actionLiftSuspension": "Lift suspension",
       "actionDelete": "Delete",
       "actionRestore": "Restore",
       "manageUsers": "Accounts",
@@ -2999,6 +3000,7 @@
       "cancel": "Cancel",
       "working": "Working...",
       "done": "Done",
+      "doneStillClosed": "Done, but the restaurant stays closed: its subscription or its suspension keeps it from opening.",
       "settings": {
         "tab": "Settings",
         "cronTitle": "Scheduled jobs",

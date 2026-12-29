@@ -29,6 +29,8 @@ import { logger } from '@/lib/logger';
 
 /** `code` = `reverification_requise` quand le dernier code TOTP est trop ancien. */
 type ActionResponse = { success?: boolean; error?: string; code?: string };
+/** `stillClosed`: geste fait, mais l'abonnement ou la suspension le garde ferme. */
+type ReopenResponse = ActionResponse & { stillClosed?: boolean };
 type ImpersonateResponse = ActionResponse & { slug?: string };
 
 /**
@@ -120,16 +122,19 @@ export async function actionSetTenantCustomDomain(
   }
 }
 
-export async function actionUnsuspendTenant(tenantId: string): Promise<ActionResponse> {
+export async function actionUnsuspendTenant(tenantId: string): Promise<ReopenResponse> {
   try {
     const { user } = await requireSuperAdmin(SENSIBLE);
     const parsed = tenantActionSchema.safeParse({ tenantId });
     if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Donnees invalides' };
 
     const service = createPlatformAdminService(createAdminClient());
-    await service.unsuspendTenant(parsed.data.tenantId, { userId: user.id, email: user.email });
+    const { open } = await service.unsuspendTenant(parsed.data.tenantId, {
+      userId: user.id,
+      email: user.email,
+    });
     bustTenantCaches();
-    return { success: true };
+    return { success: true, stillClosed: !open };
   } catch (err) {
     return toFailure(err, 'Échec de la réactivation');
   }
@@ -180,16 +185,19 @@ export async function actionSoftDeleteTenant(
   }
 }
 
-export async function actionRestoreTenant(tenantId: string): Promise<ActionResponse> {
+export async function actionRestoreTenant(tenantId: string): Promise<ReopenResponse> {
   try {
     const { user } = await requireSuperAdmin(SENSIBLE);
     const parsed = tenantActionSchema.safeParse({ tenantId });
     if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Donnees invalides' };
 
     const service = createPlatformAdminService(createAdminClient());
-    await service.restoreTenant(parsed.data.tenantId, { userId: user.id, email: user.email });
+    const { open } = await service.restoreTenant(parsed.data.tenantId, {
+      userId: user.id,
+      email: user.email,
+    });
     bustTenantCaches();
-    return { success: true };
+    return { success: true, stillClosed: !open };
   } catch (err) {
     return toFailure(err, 'Échec de la restauration');
   }

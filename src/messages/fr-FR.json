@@ -2973,6 +2973,7 @@
       "domainLabel": "Domaine",
       "actionSuspend": "Suspendre",
       "actionUnsuspend": "Réactiver",
+      "actionLiftSuspension": "Lever la suspension",
       "actionDelete": "Supprimer",
       "actionRestore": "Restaurer",
       "manageUsers": "Comptes",
@@ -2999,6 +3000,7 @@
       "cancel": "Annuler",
       "working": "En cours...",
       "done": "Action effectuée",
+      "doneStillClosed": "C'est fait, mais le restaurant reste fermé : son abonnement ou sa suspension l'empêche d'ouvrir.",
       "settings": {
         "tab": "Réglages",
         "cronTitle": "Tâches planifiées",

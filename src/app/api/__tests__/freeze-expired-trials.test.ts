@@ -128,6 +128,16 @@ describe('GET /api/cron/freeze-expired-trials', () => {
     expect(builder.is).toHaveBeenCalledWith('stripe_subscription_id', null);
   });
 
+  // Gele a la corbeille, un restaurant ne pouvait plus en sortir.
+  it('ne gele jamais un restaurant a la corbeille (essai, choix et gel des impayes)', async () => {
+    const { GET } = await import('@/app/api/cron/freeze-expired-trials/route');
+    await GET(createRequest('Bearer test-cron-secret'));
+    const surCorbeille = vi
+      .mocked(builder.is as () => unknown)
+      .mock.calls.filter((c: unknown[]) => c[0] === 'deleted_at' && c[1] === null);
+    expect(surCorbeille).toHaveLength(3);
+  });
+
   // Decision produit du 2026-11-09: la cuisine finit les commandes d'avant la
   // fin d'essai. Le gel ferme la cuisine (proxy), donc il attend 12 h.
   it('ne gele un essai expire que 12 h apres trial_ends_at', async () => {
