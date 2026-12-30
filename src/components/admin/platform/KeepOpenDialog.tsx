@@ -49,13 +49,28 @@ export interface KeepOpenTarget {
   openedAt: number;
   /** Nombre de fois ou il a deja ete garde ouvert (null si illisible). */
   already: number | null;
+  /** Fin actuelle (echeances) : les durees qui ne la depassent pas sont retirees. */
+  currentEnd?: string | null;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** Les durees qui repoussent la fin actuelle ; la plus longue reste si aucune ne le fait. */
+function daysFor(target: KeepOpenTarget | null) {
+  const end = target?.currentEnd ? Date.parse(target.currentEnd) : 0;
+  const longer = KEEP_OPEN_DAYS.filter((d) => (target?.openedAt ?? 0) + d * DAY_MS > end);
+  return longer.length > 0 ? longer : KEEP_OPEN_DAYS.slice(-1);
+}
+
 function defaultsFor(target: KeepOpenTarget | null): Partial<KeepOpenFormValues> {
   // Moyen attendu volontairement vide: il doit etre choisi, pas devine.
-  return { tenantId: target?.id ?? '', days: 15, method: undefined, note: '' };
+  const days = daysFor(target);
+  return {
+    tenantId: target?.id ?? '',
+    days: days.includes(15) ? 15 : days[0],
+    method: undefined,
+    note: '',
+  };
 }
 
 /** "Garder ouvert en attendant le paiement": aucune somme, aucune reference. */
@@ -120,7 +135,7 @@ export function KeepOpenDialog({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {KEEP_OPEN_DAYS.map((d) => (
+                        {daysFor(target).map((d) => (
                           <SelectItem key={d} value={String(d)}>
                             {t('daysOption', { count: d })}
                           </SelectItem>
@@ -174,6 +189,13 @@ export function KeepOpenDialog({
                 {target.already === null
                   ? t('alreadyUnknown')
                   : t('already', { count: target.already })}
+              </p>
+            )}
+            {target?.currentEnd && (
+              <p className="text-sm text-app-text-secondary">
+                {t(Date.parse(target.currentEnd) > target.openedAt ? 'currentEnd' : 'endedSince', {
+                  date: day(new Date(target.currentEnd)),
+                })}
               </p>
             )}
             {target && (

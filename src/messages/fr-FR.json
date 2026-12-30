@@ -3360,8 +3360,196 @@
         "done": "Restaurant ouvert jusqu'au {date}.",
         "genericError": "L'opération n'a pas abouti. Réessayez.",
         "already": "Déjà gardé ouvert {count} fois.",
-        "alreadyUnknown": "Nombre de prolongations déjà faites : illisible pour le moment."
-      }
+        "alreadyUnknown": "Nombre de prolongations déjà faites : illisible pour le moment.",
+        "currentEnd": "Fin actuelle : {date}.",
+        "endedSince": "Fini depuis le {date}."
+      },
+      "dueDates": {
+        "tab": "Échéances",
+        "filterLabel": "Filtrer par urgence",
+        "groups": {
+          "late": {
+            "title": "En retard ou fermés",
+            "short": "Retard, fermé",
+            "help": "Impayé, carte refusée ou restaurant fermé."
+          },
+          "today": {
+            "title": "À traiter aujourd'hui",
+            "short": "Aujourd'hui",
+            "help": "3 jours ou moins, ou Orange Money à confirmer."
+          },
+          "week": {
+            "title": "7 jours ou moins",
+            "short": "7 jours",
+            "help": "À relancer ou à surveiller cette semaine."
+          },
+          "prepare": {
+            "title": "À préparer",
+            "short": "À préparer",
+            "help": "Ils paient 3 mois ou plus à la fois : prévenez-les tôt."
+          }
+        },
+        "headline": {
+          "group": "{title} : {count, plural, one {# restaurant} other {# restaurants}}",
+          "none": "Rien d'urgent ce matin",
+          "follow": "{total} à suivre, dont {urgent, plural, one {# urgent} other {# urgents}}"
+        },
+        "showAll": "Tout voir ({count, plural, one {# restaurant} other {# restaurants}})",
+        "others": "Les autres restaurants ({count})",
+        "summary": {
+          "unknown": "{count, plural, one {# échéance inconnue} other {# échéances inconnues}}",
+          "awaiting_payment": "{count, plural, one {# paiement attendu} other {# paiements attendus}}",
+          "trial": "{count} en essai",
+          "paid": "{count} à jour",
+          "suspended": "{count, plural, one {# suspendu} other {# suspendus}}"
+        },
+        "nothing": {
+          "title": "Personne à relancer ce matin",
+          "detail": "Aucun retard, aucune fin dans les 7 jours.",
+          "unknown": "Reste à vérifier plus bas : {count, plural, one {# échéance inconnue} other {# échéances inconnues}}."
+        },
+        "failed": {
+          "title": "Les échéances n'ont pas pu être lues",
+          "detail": "Vos restaurants sont toujours là. C'est la lecture qui a échoué : des retards peuvent exister sans apparaître ici.",
+          "retry": "Réessayer"
+        },
+        "email": {
+          "ready": "E-mail du matin réglé : il part dès qu'un restaurant est à relancer.",
+          "missingTitle": "E-mail du matin non réglé",
+          "missing": "Si vous n'ouvrez pas cette page, personne ne vous prévient d'un retard."
+        },
+        "days": {
+          "left": "Reste",
+          "late": "Retard",
+          "ended": "Fini",
+          "unit": "{count, plural, one {jour} other {jours}}",
+          "closed": "Fermé",
+          "refused": "Refusée",
+          "unpaid": "Impayé",
+          "inProgress": "En cours",
+          "toCheck": "À vérifier",
+          "today": "Ce jour"
+        },
+        "status": {
+          "suspendedFrozen": "Fermé : suspendu et gelé",
+          "suspended": "Fermé : suspendu par vous",
+          "closedDeclared": "Fermé, paiement déclaré",
+          "omToConfirm": "Orange Money à confirmer",
+          "closed": "Fermé : {reason}",
+          "cardRefused": "Carte refusée, encore ouvert",
+          "unpaidOpen": "Impayé, encore ouvert",
+          "toWarn": "À prévenir",
+          "toRenew": "À renouveler",
+          "trialEnding": "Essai bientôt fini",
+          "unknown": "Échéance inconnue",
+          "trial": "En essai",
+          "cardInProgress": "Prélèvement en cours",
+          "upToDate": "À jour"
+        },
+        "awaited": {
+          "cash": "Attendu en espèces",
+          "bank_transfer": "Attendu par virement",
+          "mobile_money": "Attendu par mobile money",
+          "orange_money": "Attendu par Orange Money",
+          "check": "Attendu par chèque",
+          "card": "Attendu par carte",
+          "other": "Attendu par autre moyen"
+        },
+        "freezes": {
+          "dispute": "litige de paiement",
+          "subscription_deleted": "abonnement carte supprimé",
+          "stripe_unpaid": "carte impayée",
+          "trial_expired": "essai terminé",
+          "past_due_overdue": "impayé carte",
+          "refund": "paiement remboursé",
+          "mobile_money_unpaid": "non renouvelé",
+          "unknown": "cause inconnue"
+        },
+        "answer": {
+          "disputed": "Payé, mais contesté",
+          "toCheck": "Payé ou non : à vérifier",
+          "notPaid": "Pas encore payé",
+          "paidUntil": "Payé jusqu'au {date}",
+          "trialEnded": "Essai terminé",
+          "freeTrial": "Essai gratuit"
+        },
+        "rest": {
+          "bankHold": "argent bloqué par la banque",
+          "expectedOn": "paiement attendu le {date}",
+          "debitOn": "prélèvement prévu le {date}",
+          "on": "le {date}",
+          "ends": "finit le {date}",
+          "ended": "fini le {date}"
+        },
+        "actions": {
+          "liftSuspension": "Lever la suspension",
+          "reactivate": "Réactiver",
+          "recordPayment": "Enregistrer le paiement",
+          "renew": "Renouveler",
+          "keep_open": "Garder ouvert",
+          "reopen": "Rouvrir",
+          "confirm_payment": "Confirmer le paiement"
+        },
+        "why": {
+          "cardDebit": "Stripe prélève la carte",
+          "dispute": "Litige à régler dans Stripe",
+          "card": "Carte à régler dans Stripe",
+          "check": "Cause à vérifier"
+        },
+        "planUnknown": "Formule inconnue",
+        "planMonths": "{plan}, {count} mois",
+        "planTrial": "{plan}, essai gratuit",
+        "planNoDuration": "{plan}, durée inconnue",
+        "lastReminder": "Dernier rappel automatique le {date}",
+        "noReminder": "Aucun rappel automatique envoyé",
+        "noPayment": "Aucun paiement enregistré",
+        "lastCardPayment": "Dernier paiement le {date} : carte, voir Stripe",
+        "lastPayment": "Dernier paiement le {date} : {amount}, {method}",
+        "methods": {
+          "cash": "espèces",
+          "bank_transfer": "virement",
+          "mobile_money": "mobile money",
+          "orange_money": "Orange Money",
+          "check": "chèque",
+          "other": "autre moyen"
+        },
+        "staysClosed": "Restera fermé après : {reason}",
+        "callName": "Appeler {name}",
+        "writeName": "Écrire à {name}",
+        "menu": {
+          "open": "Autres actions pour {name}",
+          "call": "Appeler le {phone}",
+          "whatsapp": "Écrire sur WhatsApp",
+          "email": "Envoyer un e-mail",
+          "noContact": "Aucun contact enregistré",
+          "recordPayment": "Enregistrer un paiement",
+          "keepLonger": "Garder ouvert plus longtemps",
+          "team": "Voir son équipe",
+          "domain": "Adresse du menu",
+          "view": "Voir son menu",
+          "delete": "Supprimer...",
+          "suspendOrDelete": "Suspendre ou supprimer..."
+        },
+        "close": {
+          "title": "Suspendre ou supprimer : {name}",
+          "deleteTitle": "Supprimer : {name}",
+          "desc": "Rien ne se passe avant une deuxième confirmation.",
+          "suspendHelp": "Suspendre ferme le menu et le tableau de bord. Les données restent, vous pouvez rouvrir quand vous voulez.",
+          "deleteHelp": "Supprimer met le restaurant à la corbeille. Après 30 jours, il ne peut plus être restauré et ses données personnelles sont anonymisées. Les commandes et paiements sont conservés."
+        },
+        "lift": {
+          "title": "{action} : {name}",
+          "staysClosed": "Attention : il restera fermé après ({reason}). L'action suivante, comme le paiement, apparaîtra une fois la suspension levée.",
+          "late": "La suspension est levée, mais son paiement est en retard : vérifiez ensuite qu'il est bien ouvert.",
+          "reopens": "Le menu et le tableau de bord sont de nouveau ouverts. L'abonnement et sa date de fin ne changent pas."
+        },
+        "tenantsFailed": {
+          "title": "Les restaurants n'ont pas pu être lus",
+          "detail": "C'est la lecture qui a échoué : rien n'est supprimé."
+        },
+        "usersFailed": "Les comptes n'ont pas pu être lus. Rechargez la page."
+      },
+      "toggleTheme": "Changer de thème"
     },
     "tenants": {
       "commandCenter": {

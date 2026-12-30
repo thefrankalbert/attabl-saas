@@ -4,10 +4,10 @@ import { join } from 'node:path';
 
 // Verification visuelle du lot B2b-2 (defaut 3): en sombre, les badges de la
 // console plateforme ("Bloque", "Desactive par le restaurant", "Actif")
-// gardaient la couleur de TEXTE du theme clair: 2 a 2,4:1. La console vit hors
-// du shell admin; elle reprend en sombre les couleurs de texte du shell.
-// Calcul WCAG sur les fonds reels: fond de statut a 15 % (globals.css, bloc
-// `:root` sombre) pose sur app-bg (#0a0a0a) ou app-elevated (#161616).
+// gardaient la couleur de TEXTE du theme clair: 2 a 2,4:1. La console porte
+// maintenant le theme du tableau de bord (`admin-shell`) : on controle que les
+// couleurs de texte de son bloc sombre restent lisibles sur ses propres fonds.
+// Calcul WCAG: fond de statut translucide (globals.css) pose sur app-bg ou app-card.
 
 const lin = (c: number) => {
   const v = c / 255;
@@ -34,46 +34,57 @@ function oklch(L: number, C: number, h: number): number[] {
     return Math.round((c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055) * 255);
   });
 }
-const color = (v: string) => {
-  const o = /^oklch\(([\d.]+)_([\d.]+)_([\d.]+)\)$/.exec(v);
-  return o ? oklch(Number(o[1]), Number(o[2]), Number(o[3])) : hex(v);
-};
 const over = (fg: number[], alpha: number, bg: number[]) =>
   fg.map((v, i) => v * alpha + bg[i] * (1 - alpha));
 
-const src = readFileSync(
-  join(process.cwd(), 'src/components/admin/platform/PlatformConsole.tsx'),
-  'utf8',
+const css = readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8');
+const block = css.slice(css.indexOf('.admin-shell.dark,'));
+const dark = block.slice(0, block.indexOf('\n}'));
+const vars = new Map(
+  Array.from(dark.matchAll(/^\s*(--[\w-]+):\s*([^;]+);/gm), (m) => [m[1], m[2]]),
 );
-const darkText: Record<string, string> = {};
-for (const m of src.matchAll(/dark:\[--color-status-(\w+):([^\]\s]+)\]/g)) darkText[m[1]] = m[2];
 
-// Fonds de statut du bloc `:root` sombre de globals.css (rgba(..., 0.15)).
-const statusBg: Record<string, number[]> = {
-  success: [5, 150, 105],
-  warning: [217, 119, 6],
-  error: [220, 38, 38],
-  info: [37, 99, 235],
-};
-const surfaces = { 'app-bg': hex('#0a0a0a'), 'app-elevated': hex('#161616') };
+/** Valeur d'une variable du bloc sombre, `var(--x)` suivi une fois. */
+function color(name: string): number[] {
+  const v = vars.get(name);
+  if (!v) throw new Error(`${name} absent`);
+  const ref = /^var\((--[\w-]+)\)$/.exec(v);
+  if (ref) return color(ref[1]);
+  const o = /^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/.exec(v);
+  return o ? oklch(Number(o[1]), Number(o[2]), Number(o[3])) : hex(v);
+}
+
+/** `color-mix(in oklch, var(--x) 14%, transparent)` = la couleur a 14 %. */
+function statusBg(status: string) {
+  const m = /^color-mix\(in oklch, var\((--[\w-]+)\) (\d+)%/.exec(
+    vars.get(`--app-status-${status}-bg`) ?? '',
+  );
+  if (!m) throw new Error(`fond ${status} absent`);
+  return { rgb: color(m[1]), alpha: Number(m[2]) / 100 };
+}
+
+const surfaces = () => [color('--app-bg'), color('--app-card')];
 
 describe('console plateforme: badges de statut lisibles en sombre', () => {
-  it.each(Object.keys(statusBg))('%s: au moins 4,5:1 sur les deux surfaces', (k) => {
-    expect(darkText[k]).toBeDefined();
-    for (const surface of Object.values(surfaces)) {
-      expect(ratio(color(darkText[k]), over(statusBg[k], 0.15, surface))).toBeGreaterThanOrEqual(
+  it.each(['success', 'warning', 'error', 'info'])('%s: au moins 4,5:1', (k) => {
+    const { rgb, alpha } = statusBg(k);
+    for (const surface of surfaces()) {
+      expect(ratio(color(`--color-status-${k}`), over(rgb, alpha, surface))).toBeGreaterThanOrEqual(
         4.5,
       );
     }
   });
 
   it('temoin negatif: la couleur claire (#92400e) sur fond sombre reste sous 4,5:1', () => {
-    expect(ratio(hex('#92400e'), over(statusBg.warning, 0.15, surfaces['app-bg']))).toBeLessThan(
-      4.5,
-    );
+    const { rgb, alpha } = statusBg('warning');
+    expect(ratio(hex('#92400e'), over(rgb, alpha, surfaces()[0]))).toBeLessThan(4.5);
   });
 
-  it('les surcharges ne valent qu en sombre (prefixe dark:)', () => {
-    expect(src).not.toMatch(/[\s"]\[--color-status-/);
+  it('la console porte bien le theme du tableau de bord', () => {
+    const src = readFileSync(
+      join(process.cwd(), 'src/components/admin/platform/PlatformConsole.tsx'),
+      'utf8',
+    );
+    expect(src).toContain('<CommandCenterShell isDark={isDark}>');
   });
 });
