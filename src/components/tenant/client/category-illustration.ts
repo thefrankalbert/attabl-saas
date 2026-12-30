@@ -1,9 +1,14 @@
+import { hasOwnIcon } from './CategoryIcon';
+
 /**
  * Bibliotheque d'illustrations isometriques d'ATTABL pour les categories
  * (public/category-icons/attabl). Le restaurant en choisit une (`icon` vaut
  * alors "art:<cle>"), ou envoie sa photo; sans choix ni photo, le nom decide.
  * L'ordre compte: le plus precis d'abord ("Attieke poisson" avant "poisson").
+ * Sur une meme rangee, il decide aussi qui est servi en premier.
  */
+const ENTREE = /entree|starter|pour commencer/;
+
 const RULES = [
   [/foutou|foufou|fufu/, 'foutou'],
   [/riz gras|riz au gras|riz rouge|jollof/, 'rizgras'],
@@ -19,8 +24,8 @@ const RULES = [
   [/\bwok\b|asiatique|\basian\b|chinois|chinese|nouilles?|noodles?|thai/, 'wok'],
   [/vegetarien|vegetarian|vegan|veggie|vegetal/, 'vegetarien'],
   [/enfants?|\bkids?\b|junior|children/, 'enfant'],
-  [/formules?|menu du jour|plat du jour|combos?|set menus?|lunch/, 'formule'],
-  [/bissap|bouye|tamarin/, 'juice'],
+  [/formules?|menu du jour|plat du jour|combos?|set menus?|menu express|lunch/, 'formule'],
+  [/bissap|bouye|tamarin|mocktails?|nectars?/, 'juice'],
   [/gingembre|gnamakoudji|ginger/, 'gingembre'],
   [/\bthes?\s+glace|iced tea|ice tea/, 'tea'],
   [/\bcafes?\s+glace|iced coffee/, 'coffee'],
@@ -28,10 +33,11 @@ const RULES = [
   [/glace|sorbet|ice.?cream/, 'icecream'],
   [/crepes?|gaufres?|waffles?|pancakes?/, 'crepes'],
   [/viennoiseries?|croissant|boulangerie|pain au chocolat|bakery/, 'viennoiserie'],
-  [/dessert|^\s*(le |les |du )?sucre(e|es|s)?\s*$|patisserie|gateau|cake/, 'cake'],
+  [/dessert|douceurs?|^\s*(le |les |du )?sucre(e|es|s)?\s*$|patisserie|gateau|cake/, 'cake'],
   [/petit.?dej|breakfast|brunch/, 'breakfast'],
-  [/entree|starter|samoussa|\bnems?\b/, 'starter'],
+  [/samoussa|\bnems?\b/, 'starter'],
   [/salade|salad/, 'salad'],
+  [ENTREE, 'salad'],
   [/soupe|soup|potage/, 'soup'],
   [/\bpates\b|pasta|spaghetti/, 'pasta'],
   [/pizza/, 'pizza'],
@@ -39,28 +45,40 @@ const RULES = [
   [/hot.?dogs?/, 'hotdog'],
   [/tacos?|burrito|fajita|mexicain|mexican/, 'tacos'],
   [/chawarma|shawarma|kebab|doner|durum|\bwraps?\b/, 'chawarma'],
-  [/sandwich|panini/, 'sandwich'],
+  [/sandwich|panini|casse.?croute|street.?food|entre deux doigts/, 'sandwich'],
   [/charcuterie|jambon|saucisson|cold cuts/, 'charcuterie'],
   [/fromages?|cheese/, 'fromage'],
-  [/steak|boeuf|\bbeef\b/, 'steak'],
+  [/steak|entrecote|boeuf|\bbeef\b/, 'steak'],
   [/brochettes?|skewers?/, 'skewers'],
   [/poulet|volaille|chicken/, 'chicken'],
   [/grillades?|\bgrill\b|barbecue|\bbbq\b|viande|meat/, 'skewers'],
   [/frites?|\bfries\b/, 'frites'],
-  [/alloco|aloko|plantain|accompagnement|\bsides?\b/, 'plantain'],
+  [/alloco|aloko|plantain|accompagnement|garnitures?|\bsides?\b/, 'plantain'],
   [/sauce/, 'sauce'],
   [/boissons? chaudes?|hot drinks?|\bcafe|coffee/, 'coffee'],
   [/\bthes\b|^\s*the\s*$|\bthe (vert|noir|a la|chaud|froid|menthe)|infusions?|\btea\b/, 'tea'],
-  [/\bvins?\b|champagne|\bwine\b/, 'wine'],
+  [/\bvins?\b|champagne|\bwines?\b/, 'wine'],
   [/biere|beer/, 'beer'],
-  [/cocktail/, 'cocktail'],
+  [/cocktail|aperitifs?/, 'cocktail'],
+  // Aucune image de spiritueux: la bouteille et son verre en tiennent lieu.
+  [
+    /spiritueux|\bspirits?\b|whisk(y|ey|ies)|vodka|\bgins?\b|cognacs?|\brhums?\b|\brums?\b|(a la|service) bouteille|bottle service|tequila|digestifs?|liqueurs?|(?<!sans )\balcools?\b(?![- ]free)|eaux?-de-vie/,
+    'wine',
+  ],
   [/chicha|shisha|narguile|hookah/, 'chicha'],
   [/smoothie|milk.?shake/, 'smoothie'],
   [/\bjus\b|juice|boissons? fraiches?|fresh drinks?/, 'juice'],
   [/\beaux?\b(?!-de-vie)|\bwater\b|minerale/, 'eau'],
   [/\bsodas?\b|(?<!noix de )\bcola\b|limonade|gazeuses?|soft drinks?|\bsofts?\b/, 'soda'],
   [/boissons?|drinks?|beverages?/, 'boissons'],
-  [/\bplats?\b|\briz\b|thieb|africain|\bmains?\b/, 'rice'],
+  [/tapas|a partager/, 'starter'],
+  [/afrique|african|africain/, 'mafe'],
+  // Mots de contexte, apres tous les produits: "Vins italiens" reste du vin.
+  [/snacks?/, 'sandwich'],
+  [/boucher\b/, 'steak'],
+  [/pirogue|pecheurs?\b/, 'fish'],
+  [/dolce vita|italien|italian/, 'pasta'],
+  [/\bplats?\b|\briz\b|thieb|\bmains?\b/, 'rice'],
 ] as const;
 
 export type IllustrationKey = (typeof RULES)[number][1];
@@ -141,19 +159,66 @@ function normalizeName(name: string): string {
     .replace(/[\u0300-\u036f]/g, '');
 }
 
-export function matchIllustration(name: string): IllustrationKey | null {
+function matchRule(name: string): number {
   const normalized = normalizeName(name);
-  return RULES.find(([pattern]) => pattern.test(normalized))?.[1] ?? null;
+  return RULES.findIndex(([pattern]) => pattern.test(normalized));
 }
 
-/** Choix du restaurant, sinon sa photo (null ici), sinon d'apres le nom. */
-export function getCategoryIllustration(category: {
-  icon?: string | null;
-  section: string;
-  coverUrl?: string | null;
-}): string | null {
-  const key =
-    pickedIllustration(category.icon) ??
-    (category.coverUrl ? null : matchIllustration(category.section));
-  return key ? illustrationSrc(key) : null;
+export function matchIllustration(name: string): IllustrationKey | null {
+  return RULES[matchRule(name)]?.[1] ?? null;
+}
+
+/** Images qui conviennent aussi, quand la premiere est deja sur la rangee. */
+const ALTERNATES: Partial<Record<IllustrationKey, readonly IllustrationKey[]>> = {
+  rice: ['yassa', 'rizgras', 'chicken'],
+  mafe: ['yassa', 'rizgras', 'foutou'],
+  fish: ['seafood'],
+  steak: ['skewers'],
+  salad: ['starter'],
+  starter: ['skewers'],
+  sandwich: ['burger', 'chawarma', 'hotdog'],
+  plantain: ['frites', 'sauce'],
+  cake: ['crepes', 'icecream'],
+  juice: ['smoothie', 'gingembre'],
+  cocktail: ['smoothie'],
+};
+
+/** Nom indevinable: le plateau (entree, plat, dessert) est l'image la plus neutre. */
+const FALLBACK: IllustrationKey = 'formule';
+
+/**
+ * Une image par carte de la rangee, dans le meme ordre (null: photo ou icone).
+ * Choix du restaurant,
+ * sinon sa photo (null ici), sinon d'apres le nom: jamais deux fois la meme
+ * tant qu'une autre convient.
+ */
+export function getRailIllustrations(
+  categories: readonly { icon?: string | null; section: string; coverUrl?: string | null }[],
+): (string | null)[] {
+  const keys = categories.map((category) => pickedIllustration(category.icon));
+  const used = new Set(keys);
+  // A cote de "Salades", les entrees prennent les samoussas.
+  const hasSalads = categories.some(
+    (category) =>
+      matchIllustration(category.section) === 'salad' &&
+      !ENTREE.test(normalizeName(category.section)),
+  );
+  categories
+    .map((category, index) => ({ category, index, rule: matchRule(category.section) }))
+    .filter(
+      ({ category, index, rule }) =>
+        !keys[index] && !category.coverUrl && (rule >= 0 || !hasOwnIcon(category.icon)),
+    )
+    // Le nom le plus precis d'abord; les noms inconnus (-1) en dernier.
+    .sort((a, b) => (a.rule < 0 ? RULES.length : a.rule) - (b.rule < 0 ? RULES.length : b.rule))
+    .forEach(({ index, rule }) => {
+      const entree = hasSalads && ENTREE.test(normalizeName(categories[index]?.section ?? ''));
+      const primary = entree ? 'starter' : (RULES[rule]?.[1] ?? FALLBACK);
+      const key =
+        [primary, ...(ALTERNATES[primary] ?? [])].find((candidate) => !used.has(candidate)) ??
+        primary;
+      keys[index] = key;
+      used.add(key);
+    });
+  return keys.map((key) => (key ? illustrationSrc(key) : null));
 }
