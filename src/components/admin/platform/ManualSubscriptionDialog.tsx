@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch, type DefaultValues } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useFormatter, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
@@ -54,6 +54,7 @@ import {
   manualAmountMajor,
   previewManualPeriod,
 } from '@/lib/billing/manual-period';
+import { proposeReceiptNumber } from '@/lib/billing/receipt-number';
 
 type Reverifiable = <T extends { code?: string }>(fn: () => Promise<T>) => Promise<T>;
 
@@ -69,15 +70,30 @@ export interface ManualSubscriptionTarget {
   currency: string | null;
 }
 
-function defaultsFor(target: ManualSubscriptionTarget | null): ManualActivationFormValues {
+/**
+ * Formule du client s'il a deja paye une periode (a la main, Orange Money ou
+ * carte), sinon null : la formule notee pendant un essai n'est pas un choix.
+ */
+function paidPlan(state: ManualSubscriptionState): string | null {
+  const hasPaid = state.paidBy !== null || (state.status !== 'trial' && state.periodEnd !== null);
+  return hasPaid ? state.plan : null;
+}
+
+/**
+ * Ni formule ni moyen de paiement choisis d'avance : un client Pro repartait en
+ * Starter, et un virement etait note en especes, sans que rien ne le montre.
+ */
+function defaultsFor(
+  target: ManualSubscriptionTarget | null,
+): DefaultValues<ManualActivationFormValues> {
   const currency = MANUAL_CURRENCIES.find((c) => c === target?.currency) ?? 'XOF';
   return {
     tenantId: target?.id ?? '',
-    plan: 'starter',
+    plan: undefined,
     months: 1,
     amount: '',
     currency,
-    method: 'cash',
+    method: undefined,
     reference: '',
     note: '',
   };
@@ -111,6 +127,8 @@ export function ManualSubscriptionDialog({
     defaultValues: defaultsFor(target),
   });
 
+  const method = useWatch({ control: form.control, name: 'method' });
+
   const targetId = target?.id ?? null;
   useEffect(() => {
     if (!targetId) return;
@@ -119,18 +137,32 @@ export function ManualSubscriptionDialog({
     setLoadError(null);
     void reverifiable(() => actionGetManualSubscriptionState(targetId)).then((res) => {
       if (cancelled) return;
-      if (res.state) setState(res.state);
-      else setLoadError(res.error ?? t('loadError'));
+      if (res.state) {
+        setState(res.state);
+        const current = MANUAL_PLANS.find((p) => p === paidPlan(res.state!));
+        if (current && !form.getValues('plan')) form.setValue('plan', current);
+      } else setLoadError(res.error ?? t('loadError'));
     });
     return () => {
       cancelled = true;
     };
-  }, [targetId, reverifiable, t]);
+  }, [targetId, reverifiable, t, form]);
 
+  // Numero propose, un seul par ouverture (`target` ne change pas entre-temps).
+  // Especes seulement : ailleurs, la vraie reference est ce qui empeche
+  // d'enregistrer deux fois le meme paiement.
+  const proposed = useRef('');
   useEffect(() => {
+    proposed.current = target ? proposeReceiptNumber() : '';
     form.reset(defaultsFor(target));
     setPending(null);
   }, [target, form]);
+
+  function onMethodChange(method: string) {
+    const current = form.getValues('reference');
+    if (method === 'cash' && current === '') form.setValue('reference', proposed.current);
+    if (method !== 'cash' && current === proposed.current) form.setValue('reference', '');
+  }
 
   function date(iso: string | Date | null): string {
     return iso ? format.dateTime(new Date(iso), { dateStyle: 'medium' }) : '-';
@@ -175,6 +207,7 @@ export function ManualSubscriptionDialog({
     const period = state
       ? previewManualPeriod(state, values.plan, values.months, new Date())
       : null;
+    const previousPlan = state ? paidPlan(state) : null;
     const expected = expectedManualAmount(values.plan, values.months, values.currency);
     const rows: [string, string][] = [
       [
@@ -202,6 +235,13 @@ export function ManualSubscriptionDialog({
             </div>
           ))}
         </dl>
+        {previousPlan && previousPlan !== values.plan && (
+          <Alert variant="destructive">
+            <AlertDescription className="text-sm">
+              {t('planChange', { from: planLabel(previousPlan), to: PLAN_LABELS[values.plan] })}
+            </AlertDescription>
+          </Alert>
+        )}
         {expected === null ? (
           <Alert>
             <AlertDescription className="text-sm">
@@ -319,10 +359,14 @@ export function ManualSubscriptionDialog({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>{t('plan')}</FormLabel>
-                      <Select value={field.value} onValueChange={field.onChange}>
+                      {/* Radix peut renvoyer '' quand la valeur est posee par le code. */}
+                      <Select
+                        value={field.value ?? ''}
+                        onValueChange={(v) => v && field.onChange(v)}
+                      >
                         <FormControl>
                           <SelectTrigger className="w-full">
-                            <SelectValue />
+                            <SelectValue placeholder={t('choose')} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
@@ -417,10 +461,17 @@ export function ManualSubscriptionDialog({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>{t('method')}</FormLabel>
-                      <Select value={field.value} onValueChange={field.onChange}>
+                      <Select
+                        value={field.value ?? ''}
+                        onValueChange={(m) => {
+                          if (!m) return;
+                          field.onChange(m);
+                          onMethodChange(m);
+                        }}
+                      >
                         <FormControl>
                           <SelectTrigger className="w-full">
-                            <SelectValue />
+                            <SelectValue placeholder={t('choose')} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
@@ -444,6 +495,11 @@ export function ManualSubscriptionDialog({
                       <FormControl>
                         <Input autoComplete="off" placeholder="RECU-2026-001" {...field} />
                       </FormControl>
+                      {method && (
+                        <FormDescription>
+                          {t(method === 'cash' ? 'referenceHelpCash' : 'referenceHelp')}
+                        </FormDescription>
+                      )}
                       <FormMessage />
                     </FormItem>
                   )}
