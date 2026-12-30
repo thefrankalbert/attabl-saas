@@ -61,7 +61,7 @@ export function ConfirmActionDialog({ state, onClose, pending }: ConfirmActionDi
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-md mx-4 sm:mx-auto">
+      <DialogContent>
         {state && (
           <>
             <DialogHeader>

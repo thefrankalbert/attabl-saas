@@ -358,6 +358,46 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
     expect([200, 201]).toContain(await commander());
   });
 
+  test('paye par carte: supprimer arrete la carte, suspendre previent qu elle continue', async ({
+    browser,
+  }, info) => {
+    const db = getAdmin();
+    const carte = async (stripe_subscription_id: string | null) => {
+      const { error } = await db
+        .from('tenants')
+        .update({ stripe_subscription_id })
+        .eq('slug', 'console-paye');
+      expect(error).toBeNull();
+    };
+    await carte('sub_parcours_console');
+    for (const [largeur, sombre, nom] of [
+      [375, true, '375-sombre'],
+      [1280, false, '1280-clair'],
+    ] as const) {
+      const page = await console_(browser, largeur, sombre);
+      for (const [bouton, texte, image] of [
+        ['Suspendre', /abonnement par carte continue d'être prélevé/, 'carte-suspendre'],
+        ['Supprimer', /abonnement par carte sera arrêté tout de suite/, 'carte-supprimer'],
+      ] as const) {
+        await ligne(page, 'Le Baobab').getByRole('button', { name: bouton, exact: true }).click();
+        await expect(page.getByText(texte)).toBeInViewport({ ratio: 1 });
+        // La fenetre tient entre les deux bords de l'ecran.
+        const cadre = await page.getByRole('dialog').boundingBox();
+        expect(cadre?.x).toBeGreaterThanOrEqual(0);
+        expect((cadre?.x ?? 0) + (cadre?.width ?? Infinity)).toBeLessThanOrEqual(largeur);
+        await capturer(page, info, `${image}-${nom}`);
+        await page.keyboard.press('Escape');
+        await expect(page.getByText(texte)).toHaveCount(0);
+      }
+      // Temoin: sans carte, aucun de ces messages.
+      await ligne(page, 'Chez Awa').getByRole('button', { name: 'Supprimer', exact: true }).click();
+      await expect(page.getByText('Supprimer ce restaurant ?')).toBeVisible();
+      await expect(page.getByText(/abonnement par carte/)).toHaveCount(0);
+      await page.context().close();
+    }
+    await carte(null);
+  });
+
   test('suspendu et gele: la suspension se leve, le restaurant reste ferme et l ecran le dit', async ({
     browser,
   }, info) => {
