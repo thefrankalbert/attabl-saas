@@ -103,7 +103,7 @@ describe('dueDateOf', () => {
       'garde ouvert en attendant le paiement',
       due(
         { subscription_status: 'trial', trial_ends_at: inDays(9) },
-        { keptOpen: { method: 'check', until: inDays(9) } },
+        { keptOpen: { method: 'check', until: inDays(9), renewsPeriodEnd: null } },
       ),
       'renew',
     ],
@@ -169,7 +169,7 @@ describe('dueDateOf', () => {
 
   it('garde ouvert : paiement attendu, tant que la date est bien celle de la prolongation', () => {
     const row = { subscription_status: 'trial', trial_ends_at: inDays(15) };
-    const keptOpen = { method: 'bank_transfer', until: inDays(15) };
+    const keptOpen = { method: 'bank_transfer', until: inDays(15), renewsPeriodEnd: null };
     expect(due(row, { keptOpen })).toMatchObject({
       state: 'awaiting_payment',
       urgency: null,
@@ -183,6 +183,25 @@ describe('dueDateOf', () => {
     expect(
       due({ ...row, trial_ends_at: inDays(-1) }, { keptOpen: { ...keptOpen, until: inDays(-1) } }),
     ).toMatchObject({ state: 'late', expectedMethod: null });
+  });
+
+  it('renouvellement garde ouvert : paiement attendu jusqu a la date choisie', () => {
+    const keptOpen = { method: 'bank_transfer', until: inDays(10), renewsPeriodEnd: inDays(-5) };
+    expect(active(-5, { keptOpen })).toMatchObject({
+      state: 'awaiting_payment',
+      urgency: null,
+      daysLeft: 10,
+      expectedMethod: 'bank_transfer',
+      action: 'renew',
+    });
+    // Attente finie, ou d'une periode precedente : un retard comme un autre.
+    for (const autre of [{ until: inDays(-1) }, { renewsPeriodEnd: inDays(-36) }]) {
+      expect(active(-5, { keptOpen: { ...keptOpen, ...autre } })).toMatchObject({
+        state: 'late',
+        daysLeft: -5,
+        expectedMethod: null,
+      });
+    }
   });
 
   it('Orange Money declare : paiement attendu, meme gele', () => {

@@ -4036,6 +4036,26 @@ $$;
 ALTER FUNCTION "public"."effacer_code_membre"("p_tenant" "uuid", "p_admin_user_id" "uuid") OWNER TO "postgres";
 
 --
+-- Name: effacer_notes_abonnement(); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION "public"."effacer_notes_abonnement"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  UPDATE public.subscription_payment_waits SET note = NULL WHERE tenant_id = NEW.id;
+  UPDATE public.subscription_instalments SET note = NULL WHERE tenant_id = NEW.id;
+  UPDATE public.subscription_mm_payments SET note = NULL
+   WHERE tenant_id = NEW.id AND note IS NOT NULL;
+  RETURN NULL;
+END;
+$$;
+
+
+ALTER FUNCTION "public"."effacer_notes_abonnement"() OWNER TO "postgres";
+
+--
 -- Name: encaisser_commande("uuid", "uuid", "text", bigint, "uuid", "uuid", "text", bigint); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -6804,6 +6824,123 @@ $$;
 ALTER FUNCTION "public"."item_suggestions_modifiee_devient_manuelle"() OWNER TO "postgres";
 
 --
+-- Name: keep_subscription_open("uuid", integer, "text", "text", "uuid", "text", "text", "text", timestamp with time zone); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION "public"."keep_subscription_open"("p_tenant_id" "uuid", "p_days" integer, "p_method" "text", "p_note" "text", "p_actor" "uuid", "p_actor_email" "text", "p_ip" "text", "p_user_agent" "text", "p_now" timestamp with time zone DEFAULT "now"()) RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  v_t public.tenants%ROWTYPE;
+  v_cut boolean;
+  v_renewal boolean;
+  v_start timestamptz;
+  v_until timestamptz;
+  v_note text := nullif(btrim(coalesce(p_note, '')), '');
+BEGIN
+  IF p_actor IS NULL THEN
+    RETURN jsonb_build_object('outcome', 'actor_required');
+  END IF;
+  IF p_days IS NULL OR p_days NOT IN (7, 15, 30) THEN
+    RAISE EXCEPTION 'duree inconnue' USING ERRCODE = 'invalid_parameter_value';
+  END IF;
+
+  SELECT * INTO v_t FROM public.tenants WHERE id = p_tenant_id FOR UPDATE;
+  IF NOT FOUND OR v_t.deleted_at IS NOT NULL THEN
+    RETURN jsonb_build_object('outcome', 'tenant_not_found');
+  END IF;
+  IF v_t.suspended_at IS NOT NULL
+     OR (v_t.subscription_status = 'trial' AND v_t.is_active IS NOT TRUE) THEN
+    RETURN jsonb_build_object('outcome', 'tenant_suspended');
+  END IF;
+  IF v_t.stripe_subscription_id IS NOT NULL THEN
+    RETURN jsonb_build_object('outcome', 'stripe_still_active');
+  END IF;
+  -- Periode payee qui finit dans 7 jours au plus, ou deja finie. Meme regle que
+  -- keepOpenRefusal (src/lib/billing/keep-open.ts).
+  v_renewal := coalesce(v_t.subscription_current_period_end IS NOT NULL AND (
+    (v_t.subscription_status = 'active' AND v_t.is_active
+      AND v_t.subscription_current_period_end <= p_now + interval '7 days')
+    OR (v_t.subscription_status = 'frozen' AND v_t.freeze_reason = 'mobile_money_unpaid')
+  ), false);
+  -- IS NOT TRUE : un gel sans cause connue ne se leve pas.
+  IF NOT v_renewal AND (
+    (v_t.subscription_status = 'trial' AND v_t.freeze_reason IS NULL)
+    OR (v_t.subscription_status = 'frozen' AND v_t.freeze_reason = 'trial_expired')
+  ) IS NOT TRUE THEN
+    RETURN jsonb_build_object('outcome', 'nothing_to_wait');
+  END IF;
+
+  v_cut := v_t.subscription_status = 'frozen'
+    OR (NOT v_renewal AND (v_t.trial_ends_at IS NULL OR v_t.trial_ends_at <= p_now));
+  -- Coupe : la periode partira d'aujourd'hui. Encore ouvert : meme debut que si
+  -- le paiement arrivait maintenant (une seconde prolongation le garde).
+  v_start := CASE WHEN v_cut THEN p_now
+                  ELSE public.subscription_period_start(v_t, v_t.subscription_plan, NULL, p_now) END;
+  -- 23:59 UTC du jour annonce : jamais une coupure a l'heure du clic, en plein
+  -- service. Pas minuit, qui s'afficherait comme le lendemain.
+  v_until := (date_trunc('day', (p_now + make_interval(days => p_days)) AT TIME ZONE 'UTC')
+              + interval '23 hours 59 minutes') AT TIME ZONE 'UTC';
+  IF v_renewal THEN
+    v_until := greatest(v_until, v_t.subscription_current_period_end,
+      (SELECT w.until FROM public.subscription_payment_waits w
+        WHERE w.tenant_id = v_t.id AND w.closed_at IS NULL AND NOT v_cut
+          AND w.renews_period_end = v_t.subscription_current_period_end));
+  ELSIF NOT v_cut THEN
+    v_until := greatest(v_until, v_t.trial_ends_at);
+  END IF;
+
+  UPDATE public.subscription_payment_waits SET closed_at = p_now
+   WHERE tenant_id = v_t.id AND closed_at IS NULL;
+  INSERT INTO public.subscription_payment_waits (
+    tenant_id, period_start, until, renews_period_end, expected_method, note, opened_by, opened_at
+  ) VALUES (
+    v_t.id, v_start, v_until,
+    CASE WHEN v_renewal THEN v_t.subscription_current_period_end END,
+    p_method, v_note, p_actor, p_now
+  );
+
+  UPDATE public.tenants
+     SET subscription_status = CASE WHEN v_renewal THEN 'active' ELSE 'trial' END,
+         is_active = true, freeze_reason = NULL,
+         trial_ends_at = CASE WHEN v_renewal THEN trial_ends_at ELSE v_until END
+   WHERE id = v_t.id;
+
+  INSERT INTO public.platform_audit_log (
+    actor_user_id, actor_email, action, target_type, target_id, target_label, tenant_id,
+    reason, metadata
+  ) VALUES (
+    p_actor, p_actor_email, 'keep_open_tenant', 'tenant', v_t.id,
+    v_t.name || ' (' || v_t.slug || ')', v_t.id, v_note,
+    jsonb_build_object(
+      'expected_method', p_method,
+      'days', p_days,
+      'reopened_at', p_now,
+      'period_start', v_start,
+      'previous', jsonb_build_object(
+        'subscription_status', v_t.subscription_status,
+        'is_active', v_t.is_active,
+        'freeze_reason', v_t.freeze_reason,
+        'trial_ends_at', v_t.trial_ends_at,
+        'subscription_current_period_end', v_t.subscription_current_period_end
+      ),
+      'next', CASE WHEN v_renewal
+        THEN jsonb_build_object('subscription_status', 'active', 'kept_open_until', v_until)
+        ELSE jsonb_build_object('subscription_status', 'trial', 'trial_ends_at', v_until) END,
+      'ip_address', p_ip,
+      'user_agent', left(p_user_agent, 500)
+    )
+  );
+
+  RETURN jsonb_build_object('outcome', 'kept_open', 'until', v_until, 'period_start', v_start);
+END;
+$$;
+
+
+ALTER FUNCTION "public"."keep_subscription_open"("p_tenant_id" "uuid", "p_days" integer, "p_method" "text", "p_note" "text", "p_actor" "uuid", "p_actor_email" "text", "p_ip" "text", "p_user_agent" "text", "p_now" timestamp with time zone) OWNER TO "postgres";
+
+--
 -- Name: ma_caisse("uuid"); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
@@ -6840,10 +6977,10 @@ $$;
 ALTER FUNCTION "public"."ma_caisse"("p_tenant" "uuid") OWNER TO "postgres";
 
 --
--- Name: manual_activate_subscription("uuid", "text", integer, bigint, "text", "text", "text", "text", "uuid", "text", "text", "text", timestamp with time zone); Type: FUNCTION; Schema: public; Owner: postgres
+-- Name: manual_activate_subscription("uuid", "text", integer, bigint, "text", "text", "text", "text", "uuid", "text", "text", "text", timestamp with time zone, "uuid"[]); Type: FUNCTION; Schema: public; Owner: postgres
 --
 
-CREATE FUNCTION "public"."manual_activate_subscription"("p_tenant_id" "uuid", "p_plan" "text", "p_months" integer, "p_amount" bigint, "p_currency" "text", "p_method" "text", "p_ref" "text", "p_note" "text", "p_actor" "uuid", "p_actor_email" "text", "p_ip" "text", "p_user_agent" "text", "p_now" timestamp with time zone DEFAULT "now"()) RETURNS "jsonb"
+CREATE FUNCTION "public"."manual_activate_subscription"("p_tenant_id" "uuid", "p_plan" "text", "p_months" integer, "p_amount" bigint, "p_currency" "text", "p_method" "text", "p_ref" "text", "p_note" "text", "p_actor" "uuid", "p_actor_email" "text", "p_ip" "text", "p_user_agent" "text", "p_now" timestamp with time zone DEFAULT "now"(), "p_instalments" "uuid"[] DEFAULT NULL::"uuid"[]) RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''
     AS $$
@@ -6858,11 +6995,16 @@ DECLARE
   v_first timestamp;
   v_last integer;
   v_interval text;
+  v_count integer;
+  v_sum numeric;
 BEGIN
   IF p_actor IS NULL THEN
     RETURN jsonb_build_object('outcome', 'actor_required');
   END IF;
 
+  -- Une reference a la fois : un paiement et un versement simultanes, pour deux
+  -- restaurants, ne la prennent pas tous les deux.
+  PERFORM pg_advisory_xact_lock(hashtextextended('subscription_ref:' || p_ref, 0));
   SELECT * INTO v_t FROM public.tenants WHERE id = p_tenant_id FOR UPDATE;
   IF NOT FOUND OR v_t.deleted_at IS NOT NULL THEN
     RETURN jsonb_build_object('outcome', 'tenant_not_found');
@@ -6877,6 +7019,11 @@ BEGIN
     IF v_prev.tenant_id = p_tenant_id
        AND (v_prev.plan, v_prev.months, v_prev.amount, v_prev.currency, v_prev.payment_method)
          IS NOT DISTINCT FROM (p_plan, p_months::smallint, p_amount, p_currency, p_method) THEN
+      -- Versements encore libres : ils n'ont pas paye cette periode.
+      IF EXISTS (SELECT 1 FROM public.subscription_instalments i
+                  WHERE i.id = ANY (p_instalments) AND i.payment_id IS DISTINCT FROM v_prev.id) THEN
+        RETURN jsonb_build_object('outcome', 'instalments_mismatch');
+      END IF;
       RETURN jsonb_build_object(
         'outcome', 'already_applied',
         'tenant_id', p_tenant_id,
@@ -6905,19 +7052,28 @@ BEGIN
     RETURN jsonb_build_object('outcome', 'stripe_still_active');
   END IF;
 
-  -- Debut de la periode, meme regle que mm_apply_payment :
-  --   - essai en cours : a la fin de l'essai (les jours d'essai ne sont pas
-  --     perdus). La formule payee s'applique TOUT DE SUITE : le statut passe a
-  --     'active' et getEffectivePlan ne donne Business que pendant 'trial' ;
-  --   - meme formule : a la fin de la periode en cours (prolonger, jamais
-  --     raccourcir) ;
-  --   - autre formule : maintenant (la nouvelle formule commence aujourd'hui).
-  v_base := p_now;
-  IF v_t.subscription_status = 'trial' AND v_t.trial_ends_at IS NOT NULL THEN
-    v_base := greatest(v_base, v_t.trial_ends_at);
-  ELSIF v_t.subscription_plan = p_plan AND v_t.subscription_current_period_end IS NOT NULL THEN
-    v_base := greatest(v_base, v_t.subscription_current_period_end);
+  -- Reference deja donnee a un versement : d'un autre restaurant, ou de
+  -- celui-ci sans le compter ici (le meme argent paierait deux periodes).
+  IF EXISTS (SELECT 1 FROM public.subscription_instalments i
+              WHERE i.reference = p_ref
+                AND (i.tenant_id <> p_tenant_id
+                     OR NOT (i.id = ANY (coalesce(p_instalments, '{}'))))) THEN
+    RETURN jsonb_build_object('outcome', 'ref_used');
   END IF;
+  -- Payee en plusieurs versements : ceux de CE restaurant, libres, dans la meme
+  -- devise, dont la somme fait exactement le montant enregistre.
+  IF cardinality(p_instalments) > 0 THEN
+    PERFORM 1 FROM public.subscription_instalments i WHERE i.id = ANY (p_instalments) FOR UPDATE;
+    SELECT count(*), sum(i.amount) INTO v_count, v_sum
+      FROM public.subscription_instalments i
+     WHERE i.id = ANY (p_instalments) AND i.tenant_id = p_tenant_id
+       AND i.payment_id IS NULL AND i.currency = p_currency;
+    IF v_count <> cardinality(p_instalments) OR v_sum <> p_amount THEN
+      RETURN jsonb_build_object('outcome', 'instalments_mismatch');
+    END IF;
+  END IF;
+
+  v_base := public.subscription_period_start(v_t, p_plan, p_months, p_now);
 
   -- Fin ANCREE sur le jour du mois (meme calcul que mm_apply_payment).
   v_anchor := coalesce(
@@ -6957,6 +7113,11 @@ BEGIN
     freeze_reason = NULL
   WHERE id = v_t.id;
 
+  UPDATE public.subscription_payment_waits SET closed_at = p_now, closed_by_payment = v_id
+   WHERE tenant_id = v_t.id AND closed_at IS NULL;
+  UPDATE public.subscription_instalments SET payment_id = v_id
+   WHERE id = ANY (coalesce(p_instalments, '{}'));
+
   INSERT INTO public.platform_audit_log (
     actor_user_id, actor_email, action, target_type, target_id, target_label, tenant_id,
     reason, metadata
@@ -6970,6 +7131,7 @@ BEGIN
       'currency', p_currency,
       'payment_method', p_method,
       'reference', p_ref,
+      'instalments', to_jsonb(p_instalments),
       'period_start', v_base,
       'period_end', v_end,
       'previous_status', v_t.subscription_status,
@@ -6993,7 +7155,7 @@ END;
 $$;
 
 
-ALTER FUNCTION "public"."manual_activate_subscription"("p_tenant_id" "uuid", "p_plan" "text", "p_months" integer, "p_amount" bigint, "p_currency" "text", "p_method" "text", "p_ref" "text", "p_note" "text", "p_actor" "uuid", "p_actor_email" "text", "p_ip" "text", "p_user_agent" "text", "p_now" timestamp with time zone) OWNER TO "postgres";
+ALTER FUNCTION "public"."manual_activate_subscription"("p_tenant_id" "uuid", "p_plan" "text", "p_months" integer, "p_amount" bigint, "p_currency" "text", "p_method" "text", "p_ref" "text", "p_note" "text", "p_actor" "uuid", "p_actor_email" "text", "p_ip" "text", "p_user_agent" "text", "p_now" timestamp with time zone, "p_instalments" "uuid"[]) OWNER TO "postgres";
 
 --
 -- Name: marquer_geste_caisse(); Type: FUNCTION; Schema: public; Owner: postgres
@@ -7477,14 +7639,8 @@ BEGIN
     END IF;
   END IF;
 
-  -- Debut de periode : essai en cours = ses jours restants sont conserves ; meme
-  -- plan = fin de periode en cours (aucun jour perdu) ; sinon = maintenant.
-  v_base := p_now;
-  IF v_t.subscription_status = 'trial' AND v_t.trial_ends_at IS NOT NULL THEN
-    v_base := greatest(v_base, v_t.trial_ends_at);
-  ELSIF v_t.subscription_plan = v_pay.plan AND v_t.subscription_current_period_end IS NOT NULL THEN
-    v_base := greatest(v_base, v_t.subscription_current_period_end);
-  END IF;
+  v_base := public.subscription_period_start(
+    v_t, v_pay.plan, CASE v_pay.billing_interval WHEN 'yearly' THEN 12 ELSE 1 END, p_now);
 
   -- Fin de periode ANCREE sur le jour du premier mois (31 jan -> 28 fev -> 31 mars).
   v_anchor := coalesce(
@@ -7514,6 +7670,8 @@ BEGIN
      SET status = 'applied', received_amount = p_received,
          period_start = v_base, period_end = v_end, anchor_day = v_anchor
    WHERE id = p_payment_id;
+  UPDATE public.subscription_payment_waits SET closed_at = p_now, closed_by_payment = p_payment_id
+   WHERE tenant_id = v_t.id AND closed_at IS NULL;
   -- Le SMS rapproche est consomme : il ne paiera jamais une autre declaration.
   UPDATE public.subscription_mm_sms SET consumed_by = p_payment_id
    WHERE id = v_pay.sms_id AND consumed_by IS NULL;
@@ -7576,19 +7734,32 @@ CREATE FUNCTION "public"."mm_freeze_overdue"("p_now" timestamp with time zone, "
     AS $$
 DECLARE
   v_count integer;
+  v_ids uuid[];
 BEGIN
-  WITH due AS (
+  -- Deux temps : une attente ouverte pendant qu'on prenait les verrous n'est vue
+  -- que par un second ordre. En un seul, le gel l'ecrasait en silence.
+  SELECT array_agg(due.id) INTO v_ids FROM (
     SELECT t.id
       FROM public.tenants t
      WHERE t.subscription_status = 'active'
        AND t.deleted_at IS NULL
        AND t.stripe_subscription_id IS NULL
        AND t.subscription_current_period_end < p_now - p_grace
-       AND EXISTS (
-         SELECT 1 FROM public.subscription_mm_payments p
-          WHERE p.tenant_id = t.id
-            AND p.status = 'applied'
+       AND (
+         EXISTS (
+           SELECT 1 FROM public.subscription_mm_payments p
+            WHERE p.tenant_id = t.id
+              AND p.status = 'applied'
+         )
+         -- Sans paiement enregistre, une attente echue ferme aussi : la console
+         -- l'a annonce.
+         OR EXISTS (
+           SELECT 1 FROM public.subscription_payment_waits w
+            WHERE w.tenant_id = t.id AND w.closed_at IS NULL
+              AND w.renews_period_end = t.subscription_current_period_end
+         )
        )
+       AND NOT public.subscription_wait_holds(t, p_now)
        -- L'argent est arrive (SMS rattache) et attend une personne : jamais de
        -- gel, quel que soit l'age de la declaration (contre-audit N2).
        AND (
@@ -7623,11 +7794,11 @@ BEGIN
      ORDER BY t.subscription_current_period_end
      LIMIT p_limit
        FOR UPDATE OF t SKIP LOCKED
-  )
+  ) due;
   UPDATE public.tenants t
      SET subscription_status = 'frozen', is_active = false, freeze_reason = 'mobile_money_unpaid'
-    FROM due
-   WHERE t.id = due.id;
+   WHERE t.id = ANY (v_ids)
+     AND NOT public.subscription_wait_holds(t, p_now);
   GET DIAGNOSTICS v_count = ROW_COUNT;
   RETURN v_count;
 END;
@@ -8697,6 +8868,72 @@ $$;
 
 
 ALTER FUNCTION "public"."record_refund"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_amount" numeric, "p_method" "text", "p_created_by" "uuid", "p_client_request_id" "uuid", "p_autorisation" "uuid") OWNER TO "postgres";
+
+--
+-- Name: record_subscription_instalment("uuid", bigint, "text", "text", "text", "text", "uuid", "text", "text", "text", timestamp with time zone); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION "public"."record_subscription_instalment"("p_tenant_id" "uuid", "p_amount" bigint, "p_currency" "text", "p_method" "text", "p_ref" "text", "p_note" "text", "p_actor" "uuid", "p_actor_email" "text", "p_ip" "text", "p_user_agent" "text", "p_now" timestamp with time zone DEFAULT "now"()) RETURNS "jsonb"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  v_t public.tenants%ROWTYPE;
+  v_prev public.subscription_instalments%ROWTYPE;
+  v_id uuid;
+  v_note text := nullif(btrim(coalesce(p_note, '')), '');
+BEGIN
+  IF p_actor IS NULL THEN
+    RETURN jsonb_build_object('outcome', 'actor_required');
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('subscription_ref:' || p_ref, 0));
+  SELECT * INTO v_t FROM public.tenants WHERE id = p_tenant_id FOR UPDATE;
+  IF NOT FOUND OR v_t.deleted_at IS NOT NULL THEN
+    RETURN jsonb_build_object('outcome', 'tenant_not_found');
+  END IF;
+
+  -- Meme reference rejouee a l'identique : rien ne change (double clic).
+  SELECT * INTO v_prev FROM public.subscription_instalments WHERE reference = p_ref;
+  IF FOUND THEN
+    IF v_prev.tenant_id = p_tenant_id
+       AND (v_prev.amount, v_prev.currency, v_prev.payment_method)
+         IS NOT DISTINCT FROM (p_amount, p_currency, p_method) THEN
+      RETURN jsonb_build_object('outcome', 'already_recorded', 'instalment_id', v_prev.id);
+    END IF;
+    RETURN jsonb_build_object('outcome', 'ref_used');
+  END IF;
+  -- Deja enregistree comme paiement d'une periode entiere.
+  IF EXISTS (SELECT 1 FROM public.subscription_mm_payments p
+              WHERE p.operator = 'manual' AND p.transaction_ref = p_ref) THEN
+    RETURN jsonb_build_object('outcome', 'ref_used');
+  END IF;
+
+  BEGIN
+    INSERT INTO public.subscription_instalments (
+      tenant_id, amount, currency, payment_method, reference, note, recorded_by, received_at
+    ) VALUES (v_t.id, p_amount, p_currency, p_method, p_ref, v_note, p_actor, p_now)
+    RETURNING id INTO v_id;
+  EXCEPTION WHEN unique_violation THEN
+    RETURN jsonb_build_object('outcome', 'ref_used');
+  END;
+
+  INSERT INTO public.platform_audit_log (
+    actor_user_id, actor_email, action, target_type, target_id, target_label, tenant_id,
+    reason, metadata
+  ) VALUES (
+    p_actor, p_actor_email, 'subscription_instalment', 'subscription_instalment', v_id,
+    v_t.name, v_t.id, v_note,
+    jsonb_build_object(
+      'amount', p_amount, 'currency', p_currency, 'payment_method', p_method,
+      'reference', p_ref, 'ip_address', p_ip, 'user_agent', left(p_user_agent, 500)
+    )
+  );
+  RETURN jsonb_build_object('outcome', 'recorded', 'instalment_id', v_id);
+END;
+$$;
+
+
+ALTER FUNCTION "public"."record_subscription_instalment"("p_tenant_id" "uuid", "p_amount" bigint, "p_currency" "text", "p_method" "text", "p_ref" "text", "p_note" "text", "p_actor" "uuid", "p_actor_email" "text", "p_ip" "text", "p_user_agent" "text", "p_now" timestamp with time zone) OWNER TO "postgres";
 
 --
 -- Name: record_tender("uuid", "uuid", bigint, "text", "uuid", "uuid", boolean, bigint, "text", bigint); Type: FUNCTION; Schema: public; Owner: postgres
@@ -10460,6 +10697,250 @@ $$;
 
 ALTER FUNCTION "public"."stamp_order_ready_at"() OWNER TO "postgres";
 
+SET default_tablespace = '';
+
+SET default_table_access_method = "heap";
+
+--
+-- Name: tenants; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE "public"."tenants" (
+    "id" "uuid" DEFAULT "extensions"."uuid_generate_v4"() NOT NULL,
+    "slug" "text" NOT NULL,
+    "name" "text" NOT NULL,
+    "subscription_plan" "text" DEFAULT 'starter'::"text" NOT NULL,
+    "subscription_status" "text" DEFAULT 'trial'::"text" NOT NULL,
+    "subscription_current_period_start" timestamp with time zone,
+    "subscription_current_period_end" timestamp with time zone,
+    "stripe_customer_id" "text",
+    "stripe_subscription_id" "text",
+    "max_admins" integer DEFAULT 2 NOT NULL,
+    "max_venues" integer DEFAULT 1 NOT NULL,
+    "max_menu_items" integer DEFAULT 100 NOT NULL,
+    "logo_url" "text",
+    "primary_color" "text" DEFAULT '#C5A065'::"text",
+    "is_active" boolean DEFAULT true NOT NULL,
+    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "onboarding_completed" boolean DEFAULT false,
+    "onboarding_completed_at" timestamp with time zone,
+    "trial_ends_at" timestamp with time zone,
+    "billing_interval" "text" DEFAULT 'monthly'::"text",
+    "secondary_color" "text" DEFAULT '#000000'::"text",
+    "description" "text",
+    "establishment_type" "text" DEFAULT 'restaurant'::"text",
+    "address" "text",
+    "city" "text",
+    "country" "text" DEFAULT 'Cameroun'::"text",
+    "phone" "text",
+    "table_count" integer DEFAULT 10,
+    "notification_sound_id" character varying(50) DEFAULT 'classic-bell'::character varying,
+    "currency" character varying(3) DEFAULT 'XAF'::character varying,
+    "tax_rate" numeric(5,2) DEFAULT 0,
+    "service_charge_rate" numeric(5,2) DEFAULT 0,
+    "enable_tax" boolean DEFAULT false,
+    "enable_service_charge" boolean DEFAULT false,
+    "idle_timeout_minutes" integer DEFAULT 30,
+    "screen_lock_mode" "text" DEFAULT 'overlay'::"text",
+    "default_locale" "text" DEFAULT 'fr-FR'::"text",
+    "supported_currencies" "text"[] DEFAULT '{XAF}'::"text"[] NOT NULL,
+    "enable_coupons" boolean DEFAULT false,
+    "bar_display_enabled" boolean DEFAULT false NOT NULL,
+    "opening_hours" "jsonb" DEFAULT '{}'::"jsonb" NOT NULL,
+    "enabled_payment_methods" "text"[] DEFAULT ARRAY['cash'::"text", 'card'::"text", 'wave'::"text", 'orange_money'::"text", 'moov_money'::"text", 'mtn_momo'::"text", 'free_money'::"text"] NOT NULL,
+    "activation_events" "jsonb" DEFAULT '{}'::"jsonb" NOT NULL,
+    "last_active_at" timestamp with time zone,
+    "at_food_enabled" boolean DEFAULT true,
+    "group_id" "uuid",
+    "custom_domain" character varying(255),
+    "deleted_at" timestamp with time zone,
+    "deleted_by" "uuid",
+    "suspended_at" timestamp with time zone,
+    "suspended_by" "uuid",
+    "suspend_reason" "text",
+    "banner_url" "text",
+    "past_due_since" timestamp with time zone,
+    "freeze_reason" "text",
+    "establishment_details" "jsonb" DEFAULT '{}'::"jsonb" NOT NULL,
+    "anonymized_at" timestamp with time zone,
+    "refund_frozen_at" timestamp with time zone,
+    "timezone" "text" DEFAULT 'Africa/Douala'::"text" NOT NULL,
+    "service_day_start_hour" smallint DEFAULT 6 NOT NULL,
+    "qr_orders_require_validation" boolean DEFAULT false NOT NULL,
+    "qr_reimpression_requise" boolean DEFAULT false NOT NULL,
+    "takeaway_orders_direct_to_kitchen" boolean DEFAULT false NOT NULL,
+    "taille_equipe" "text",
+    "category_illustrations" boolean DEFAULT true NOT NULL,
+    CONSTRAINT "tenants_abonnement_inutilisable_implique_inactif" CHECK ((("subscription_status" = ANY (ARRAY['trial'::"text", 'active'::"text", 'past_due'::"text"])) OR ("is_active" = false))),
+    CONSTRAINT "tenants_billing_interval_check" CHECK (("billing_interval" = ANY (ARRAY['monthly'::"text", 'yearly'::"text"]))),
+    CONSTRAINT "tenants_currency_check" CHECK ((("currency")::"text" = ANY (ARRAY[('XAF'::character varying)::"text", ('XOF'::character varying)::"text", ('EUR'::character varying)::"text", ('USD'::character varying)::"text"]))),
+    CONSTRAINT "tenants_establishment_details_is_object" CHECK (("jsonb_typeof"("establishment_details") = 'object'::"text")),
+    CONSTRAINT "tenants_screen_lock_mode_check" CHECK (("screen_lock_mode" = ANY (ARRAY['overlay'::"text", 'password'::"text"]))),
+    CONSTRAINT "tenants_service_charge_rate_check" CHECK ((("service_charge_rate" >= (0)::numeric) AND ("service_charge_rate" <= (100)::numeric))),
+    CONSTRAINT "tenants_service_day_start_hour_check" CHECK ((("service_day_start_hour" >= 0) AND ("service_day_start_hour" <= 23))),
+    CONSTRAINT "tenants_subscription_status_check" CHECK (("subscription_status" = ANY (ARRAY['trial'::"text", 'active'::"text", 'past_due'::"text", 'cancelled'::"text", 'paused'::"text", 'frozen'::"text"]))),
+    CONSTRAINT "tenants_taille_equipe_check" CHECK ((("taille_equipe" IS NULL) OR ("taille_equipe" = ANY (ARRAY['1-2'::"text", '3-7'::"text", '8+'::"text"])))),
+    CONSTRAINT "tenants_tax_rate_check" CHECK ((("tax_rate" >= (0)::numeric) AND ("tax_rate" <= (100)::numeric)))
+);
+
+
+ALTER TABLE "public"."tenants" OWNER TO "postgres";
+
+--
+-- Name: COLUMN "tenants"."idle_timeout_minutes"; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON COLUMN "public"."tenants"."idle_timeout_minutes" IS 'Minutes of inactivity before lock screen. NULL = disabled. Range: 5-120.';
+
+
+--
+-- Name: COLUMN "tenants"."screen_lock_mode"; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON COLUMN "public"."tenants"."screen_lock_mode" IS 'overlay = simple click-to-unlock, password = requires re-authentication';
+
+
+--
+-- Name: COLUMN "tenants"."default_locale"; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON COLUMN "public"."tenants"."default_locale" IS 'Default locale for the tenant dashboard and client-facing pages. One of: fr-FR, fr-CA, en-US, en-GB, en-AU, en-CA, en-IE, es-ES.';
+
+
+--
+-- Name: COLUMN "tenants"."opening_hours"; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON COLUMN "public"."tenants"."opening_hours" IS 'Weekly opening hours as { mon: {open,close}, ... }. Empty object = always open.';
+
+
+--
+-- Name: COLUMN "tenants"."past_due_since"; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON COLUMN "public"."tenants"."past_due_since" IS 'Instant de la premiere transition vers past_due. NULL des que le statut redevient sain. Lu par le cron de gel pour borner l''impaye dans le temps (F3).';
+
+
+--
+-- Name: COLUMN "tenants"."freeze_reason"; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON COLUMN "public"."tenants"."freeze_reason" IS 'Cause du gel: dispute, subscription_deleted, stripe_unpaid, trial_expired, past_due_overdue. Non nulle SI ET SEULEMENT SI subscription_status = ''frozen''. Lue par charge.dispute.closed, qui ne leve que le gel dont la cause est un litige. service_role uniquement.';
+
+
+--
+-- Name: COLUMN "tenants"."refund_frozen_at"; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON COLUMN "public"."tenants"."refund_frozen_at" IS 'Date du gel pour remboursement. Une facture payee avant cette date ne leve pas le gel.';
+
+
+--
+-- Name: COLUMN "tenants"."takeaway_orders_direct_to_kitchen"; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON COLUMN "public"."tenants"."takeaway_orders_direct_to_kitchen" IS 'Audit S2: false = une commande sans table prouvee (a emporter, livraison, chambre) attend la validation d''un serveur.';
+
+
+--
+-- Name: COLUMN "tenants"."taille_equipe"; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON COLUMN "public"."tenants"."taille_equipe" IS 'Taille de l equipe, proprietaire compris, en tranche (1-2, 3-7, 8+). NULL = non renseignee. Sert seulement a proposer des postes de depart dans l ecran Equipe (lot 4 des roles, PR B). Ne donne aucun droit.';
+
+
+--
+-- Name: COLUMN "tenants"."category_illustrations"; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON COLUMN "public"."tenants"."category_illustrations" IS 'false = le menu client n''affiche aucune illustration de categorie, seulement photos et icones.';
+
+
+--
+-- Name: CONSTRAINT "tenants_abonnement_inutilisable_implique_inactif" ON "tenants"; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON CONSTRAINT "tenants_abonnement_inutilisable_implique_inactif" ON "public"."tenants" IS 'Un restaurant dont l abonnement n est pas utilisable (ni trial, ni active, ni past_due) ne peut pas rester actif. is_active est le verrou lu par isTenantAccessLocked (proxy) et le filtre de get_tenant_by_slug (vitrine): laisser is_active=true sur un statut non entitlant rouvre le tableau de bord ET la vitrine d un restaurant qui ne paie plus. Remplace tenants_gel_implique_inactif, qui ne couvrait que le gel.';
+
+
+--
+-- Name: subscription_period_start("public"."tenants", "text", integer, timestamp with time zone); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION "public"."subscription_period_start"("p_t" "public"."tenants", "p_plan" "text", "p_months" integer, "p_now" timestamp with time zone) RETURNS timestamp with time zone
+    LANGUAGE "sql" STABLE
+    SET "search_path" TO ''
+    AS $$
+  WITH regle AS (SELECT CASE
+    -- Essai qui court : le jour ou il devait finir. S'il a ete prolonge en
+    -- attendant le paiement, l'attente garde ce jour (ou celui de la
+    -- reouverture). Une attente dont la date n'est plus celle de l'essai ne vaut
+    -- plus.
+    WHEN p_t.subscription_status = 'trial' AND p_t.trial_ends_at > p_now THEN
+      coalesce(
+        (SELECT w.period_start FROM public.subscription_payment_waits w
+          WHERE w.tenant_id = p_t.id AND w.closed_at IS NULL
+            AND w.renews_period_end IS NULL AND w.until = p_t.trial_ends_at),
+        p_t.trial_ends_at)
+    -- Essai fini : le service est deja coupe, elle commence maintenant.
+    WHEN p_t.subscription_status = 'trial' THEN p_now
+    -- Periode payee finie et service ouvert : gardee ouverte en attendant le
+    -- paiement, le debut que l'attente a note.
+    WHEN p_t.subscription_status = 'active'
+     AND p_t.subscription_current_period_end <= p_now
+     AND EXISTS (SELECT 1 FROM public.subscription_payment_waits w
+                  WHERE w.tenant_id = p_t.id AND w.closed_at IS NULL
+                    AND w.renews_period_end = p_t.subscription_current_period_end) THEN
+      (SELECT w.period_start FROM public.subscription_payment_waits w
+        WHERE w.tenant_id = p_t.id AND w.closed_at IS NULL)
+    -- Sans attente, mais jamais coupee (delai de grace) : elle repart du jour de
+    -- fin, quelle que soit la formule. Seulement si cette fin vient d'un
+    -- paiement enregistre : une date ancienne posee autrement ne ferait pas
+    -- payer des mois passes.
+    WHEN p_t.subscription_status = 'active'
+     AND p_t.subscription_current_period_end <= p_now
+     AND EXISTS (SELECT 1 FROM public.subscription_mm_payments p
+                  WHERE p.tenant_id = p_t.id AND p.status = 'applied'
+                    AND p.period_end = p_t.subscription_current_period_end) THEN
+      p_t.subscription_current_period_end
+    -- Meme formule, periode en cours et service ouvert : a la suite. Autre
+    -- formule, ou service coupe (gel, pause, resiliation) : maintenant.
+    WHEN p_t.subscription_plan = p_plan AND p_t.subscription_status IN ('active', 'past_due') THEN
+      greatest(p_now, p_t.subscription_current_period_end)
+    ELSE p_now
+  END AS debut)
+  SELECT CASE
+    WHEN ((debut AT TIME ZONE 'UTC') + make_interval(months => p_months)) AT TIME ZONE 'UTC' <= p_now
+      THEN p_now
+    ELSE debut
+  END FROM regle;
+$$;
+
+
+ALTER FUNCTION "public"."subscription_period_start"("p_t" "public"."tenants", "p_plan" "text", "p_months" integer, "p_now" timestamp with time zone) OWNER TO "postgres";
+
+--
+-- Name: subscription_wait_holds("public"."tenants", timestamp with time zone); Type: FUNCTION; Schema: public; Owner: postgres
+--
+
+CREATE FUNCTION "public"."subscription_wait_holds"("p_t" "public"."tenants", "p_now" timestamp with time zone) RETURNS boolean
+    LANGUAGE "sql" STABLE
+    SET "search_path" TO ''
+    AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM public.subscription_payment_waits w
+     WHERE w.tenant_id = p_t.id
+       AND ((w.closed_at IS NULL AND w.renews_period_end = p_t.subscription_current_period_end)
+            OR w.closed_by_payment IS NOT NULL)
+       AND p_now < (date_trunc('day', w.until AT TIME ZONE 'UTC') + interval '1 day 2 hours')
+                     AT TIME ZONE 'UTC'
+  );
+$$;
+
+
+ALTER FUNCTION "public"."subscription_wait_holds"("p_t" "public"."tenants", "p_now" timestamp with time zone) OWNER TO "postgres";
+
 --
 -- Name: sync_menu_availability("uuid", "uuid", numeric, numeric); Type: FUNCTION; Schema: public; Owner: postgres
 --
@@ -11035,10 +11516,6 @@ $$;
 
 
 ALTER FUNCTION "public"."verify_stock_ledger"("p_tenant_id" "uuid") OWNER TO "postgres";
-
-SET default_tablespace = '';
-
-SET default_table_access_method = "heap";
 
 --
 -- Name: autorisations; Type: TABLE; Schema: private; Owner: postgres
@@ -12563,6 +13040,38 @@ COMMENT ON COLUMN "public"."stripe_events"."completed_at" IS 'Date a laquelle le
 
 
 --
+-- Name: subscription_instalments; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE "public"."subscription_instalments" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "tenant_id" "uuid" NOT NULL,
+    "amount" bigint NOT NULL,
+    "currency" "text" NOT NULL,
+    "payment_method" "text" NOT NULL,
+    "reference" "text" NOT NULL,
+    "note" "text",
+    "recorded_by" "uuid" NOT NULL,
+    "received_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "payment_id" "uuid",
+    CONSTRAINT "subscription_instalments_amount_check" CHECK (("amount" > 0)),
+    CONSTRAINT "subscription_instalments_currency_check" CHECK (("currency" = ANY (ARRAY['XOF'::"text", 'XAF'::"text", 'EUR'::"text", 'USD'::"text"]))),
+    CONSTRAINT "subscription_instalments_method_check" CHECK (("payment_method" = ANY (ARRAY['cash'::"text", 'bank_transfer'::"text", 'mobile_money'::"text", 'check'::"text", 'other'::"text"]))),
+    CONSTRAINT "subscription_instalments_note_check" CHECK ((("note" IS NULL) OR ("length"("note") <= 500))),
+    CONSTRAINT "subscription_instalments_ref_check" CHECK (("reference" ~ '^[A-Z0-9._-]{6,40}$'::"text"))
+);
+
+
+ALTER TABLE "public"."subscription_instalments" OWNER TO "postgres";
+
+--
+-- Name: TABLE "subscription_instalments"; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON TABLE "public"."subscription_instalments" IS 'Versements recus pour une periode pas encore entierement payee. Lu et ecrit UNIQUEMENT par service_role.';
+
+
+--
 -- Name: subscription_mm_devices; Type: TABLE; Schema: public; Owner: postgres
 --
 
@@ -12623,7 +13132,7 @@ CREATE TABLE "public"."subscription_mm_payments" (
     CONSTRAINT "subscription_mm_payments_currency_check" CHECK ((("currency" = ANY (ARRAY['XOF'::"text", 'XAF'::"text"])) OR (("operator" = 'manual'::"text") AND ("currency" = ANY (ARRAY['EUR'::"text", 'USD'::"text"]))))),
     CONSTRAINT "subscription_mm_payments_etat_complet" CHECK (((("status" = 'applied'::"text") AND ("period_start" IS NOT NULL) AND ("period_end" IS NOT NULL)) OR (("status" <> 'applied'::"text") AND ("period_start" IS NULL) AND ("period_end" IS NULL)))),
     CONSTRAINT "subscription_mm_payments_interval_check" CHECK (("billing_interval" = ANY (ARRAY['monthly'::"text", 'yearly'::"text"]))),
-    CONSTRAINT "subscription_mm_payments_manual_check" CHECK (((("operator" <> 'manual'::"text") AND ("payment_method" IS NULL) AND ("months" IS NULL) AND ("note" IS NULL)) OR (("operator" = 'manual'::"text") AND ("status" = 'applied'::"text") AND ("payment_method" = ANY (ARRAY['cash'::"text", 'bank_transfer'::"text", 'mobile_money'::"text", 'other'::"text"])) AND ("months" = ANY (ARRAY[1, 3, 6, 12])) AND ("decided_by" IS NOT NULL) AND (("note" IS NULL) OR ("length"("note") <= 500))))),
+    CONSTRAINT "subscription_mm_payments_manual_check" CHECK (((("operator" <> 'manual'::"text") AND ("payment_method" IS NULL) AND ("months" IS NULL) AND ("note" IS NULL)) OR (("operator" = 'manual'::"text") AND ("status" = 'applied'::"text") AND ("payment_method" = ANY (ARRAY['cash'::"text", 'bank_transfer'::"text", 'mobile_money'::"text", 'check'::"text", 'other'::"text"])) AND ("months" = ANY (ARRAY[1, 3, 6, 12])) AND ("decided_by" IS NOT NULL) AND (("note" IS NULL) OR ("length"("note") <= 500))))),
     CONSTRAINT "subscription_mm_payments_operator_check" CHECK (("operator" = ANY (ARRAY['orange_money'::"text", 'manual'::"text"]))),
     CONSTRAINT "subscription_mm_payments_payer_check" CHECK (((("operator" = 'orange_money'::"text") AND ("payer_msisdn" IS NOT NULL) AND ("payer_msisdn" ~ '^[0-9]{8,15}$'::"text")) OR (("operator" = 'manual'::"text") AND ("payer_msisdn" IS NULL)))),
     CONSTRAINT "subscription_mm_payments_plan_check" CHECK (("plan" = ANY (ARRAY['starter'::"text", 'pro'::"text", 'business'::"text"]))),
@@ -12645,7 +13154,7 @@ COMMENT ON TABLE "public"."subscription_mm_payments" IS 'Declarations de paiemen
 -- Name: COLUMN "subscription_mm_payments"."payment_method"; Type: COMMENT; Schema: public; Owner: postgres
 --
 
-COMMENT ON COLUMN "public"."subscription_mm_payments"."payment_method" IS 'Paiement enregistre a la main (operator = manual) : cash, bank_transfer, mobile_money, other.';
+COMMENT ON COLUMN "public"."subscription_mm_payments"."payment_method" IS 'Paiement enregistre a la main (operator = manual) : cash, bank_transfer, mobile_money, check, other.';
 
 
 --
@@ -12695,6 +13204,36 @@ ALTER TABLE "public"."subscription_mm_sms" OWNER TO "postgres";
 --
 
 COMMENT ON TABLE "public"."subscription_mm_sms" IS 'SMS de reception Orange Money lus sur le telephone ATTABL (solde retire). Ecrit UNIQUEMENT par service_role.';
+
+
+--
+-- Name: subscription_payment_waits; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE "public"."subscription_payment_waits" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "tenant_id" "uuid" NOT NULL,
+    "period_start" timestamp with time zone NOT NULL,
+    "until" timestamp with time zone NOT NULL,
+    "renews_period_end" timestamp with time zone,
+    "expected_method" "text" NOT NULL,
+    "note" "text",
+    "opened_by" "uuid",
+    "opened_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    "closed_at" timestamp with time zone,
+    "closed_by_payment" "uuid",
+    CONSTRAINT "subscription_payment_waits_method_check" CHECK (("expected_method" = ANY (ARRAY['bank_transfer'::"text", 'check'::"text", 'cash'::"text", 'card'::"text", 'mobile_money'::"text"]))),
+    CONSTRAINT "subscription_payment_waits_note_check" CHECK ((("note" IS NULL) OR ("length"("note") <= 500)))
+);
+
+
+ALTER TABLE "public"."subscription_payment_waits" OWNER TO "postgres";
+
+--
+-- Name: TABLE "subscription_payment_waits"; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON TABLE "public"."subscription_payment_waits" IS 'Restaurants gardes ouverts en attendant leur paiement. Lu et ecrit UNIQUEMENT par service_role.';
 
 
 --
@@ -12826,169 +13365,6 @@ ALTER TABLE "public"."tenant_tables_initialisees" OWNER TO "postgres";
 --
 
 COMMENT ON TABLE "public"."tenant_tables_initialisees" IS 'Restaurants dont les tables de depart existent deja. Ecrit par un trigger, illisible par les clients.';
-
-
---
--- Name: tenants; Type: TABLE; Schema: public; Owner: postgres
---
-
-CREATE TABLE "public"."tenants" (
-    "id" "uuid" DEFAULT "extensions"."uuid_generate_v4"() NOT NULL,
-    "slug" "text" NOT NULL,
-    "name" "text" NOT NULL,
-    "subscription_plan" "text" DEFAULT 'starter'::"text" NOT NULL,
-    "subscription_status" "text" DEFAULT 'trial'::"text" NOT NULL,
-    "subscription_current_period_start" timestamp with time zone,
-    "subscription_current_period_end" timestamp with time zone,
-    "stripe_customer_id" "text",
-    "stripe_subscription_id" "text",
-    "max_admins" integer DEFAULT 2 NOT NULL,
-    "max_venues" integer DEFAULT 1 NOT NULL,
-    "max_menu_items" integer DEFAULT 100 NOT NULL,
-    "logo_url" "text",
-    "primary_color" "text" DEFAULT '#C5A065'::"text",
-    "is_active" boolean DEFAULT true NOT NULL,
-    "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,
-    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
-    "onboarding_completed" boolean DEFAULT false,
-    "onboarding_completed_at" timestamp with time zone,
-    "trial_ends_at" timestamp with time zone,
-    "billing_interval" "text" DEFAULT 'monthly'::"text",
-    "secondary_color" "text" DEFAULT '#000000'::"text",
-    "description" "text",
-    "establishment_type" "text" DEFAULT 'restaurant'::"text",
-    "address" "text",
-    "city" "text",
-    "country" "text" DEFAULT 'Cameroun'::"text",
-    "phone" "text",
-    "table_count" integer DEFAULT 10,
-    "notification_sound_id" character varying(50) DEFAULT 'classic-bell'::character varying,
-    "currency" character varying(3) DEFAULT 'XAF'::character varying,
-    "tax_rate" numeric(5,2) DEFAULT 0,
-    "service_charge_rate" numeric(5,2) DEFAULT 0,
-    "enable_tax" boolean DEFAULT false,
-    "enable_service_charge" boolean DEFAULT false,
-    "idle_timeout_minutes" integer DEFAULT 30,
-    "screen_lock_mode" "text" DEFAULT 'overlay'::"text",
-    "default_locale" "text" DEFAULT 'fr-FR'::"text",
-    "supported_currencies" "text"[] DEFAULT '{XAF}'::"text"[] NOT NULL,
-    "enable_coupons" boolean DEFAULT false,
-    "bar_display_enabled" boolean DEFAULT false NOT NULL,
-    "opening_hours" "jsonb" DEFAULT '{}'::"jsonb" NOT NULL,
-    "enabled_payment_methods" "text"[] DEFAULT ARRAY['cash'::"text", 'card'::"text", 'wave'::"text", 'orange_money'::"text", 'moov_money'::"text", 'mtn_momo'::"text", 'free_money'::"text"] NOT NULL,
-    "activation_events" "jsonb" DEFAULT '{}'::"jsonb" NOT NULL,
-    "last_active_at" timestamp with time zone,
-    "at_food_enabled" boolean DEFAULT true,
-    "group_id" "uuid",
-    "custom_domain" character varying(255),
-    "deleted_at" timestamp with time zone,
-    "deleted_by" "uuid",
-    "suspended_at" timestamp with time zone,
-    "suspended_by" "uuid",
-    "suspend_reason" "text",
-    "banner_url" "text",
-    "past_due_since" timestamp with time zone,
-    "freeze_reason" "text",
-    "establishment_details" "jsonb" DEFAULT '{}'::"jsonb" NOT NULL,
-    "anonymized_at" timestamp with time zone,
-    "refund_frozen_at" timestamp with time zone,
-    "timezone" "text" DEFAULT 'Africa/Douala'::"text" NOT NULL,
-    "service_day_start_hour" smallint DEFAULT 6 NOT NULL,
-    "qr_orders_require_validation" boolean DEFAULT false NOT NULL,
-    "qr_reimpression_requise" boolean DEFAULT false NOT NULL,
-    "takeaway_orders_direct_to_kitchen" boolean DEFAULT false NOT NULL,
-    "taille_equipe" "text",
-    "category_illustrations" boolean DEFAULT true NOT NULL,
-    CONSTRAINT "tenants_abonnement_inutilisable_implique_inactif" CHECK ((("subscription_status" = ANY (ARRAY['trial'::"text", 'active'::"text", 'past_due'::"text"])) OR ("is_active" = false))),
-    CONSTRAINT "tenants_billing_interval_check" CHECK (("billing_interval" = ANY (ARRAY['monthly'::"text", 'yearly'::"text"]))),
-    CONSTRAINT "tenants_currency_check" CHECK ((("currency")::"text" = ANY (ARRAY[('XAF'::character varying)::"text", ('XOF'::character varying)::"text", ('EUR'::character varying)::"text", ('USD'::character varying)::"text"]))),
-    CONSTRAINT "tenants_establishment_details_is_object" CHECK (("jsonb_typeof"("establishment_details") = 'object'::"text")),
-    CONSTRAINT "tenants_screen_lock_mode_check" CHECK (("screen_lock_mode" = ANY (ARRAY['overlay'::"text", 'password'::"text"]))),
-    CONSTRAINT "tenants_service_charge_rate_check" CHECK ((("service_charge_rate" >= (0)::numeric) AND ("service_charge_rate" <= (100)::numeric))),
-    CONSTRAINT "tenants_service_day_start_hour_check" CHECK ((("service_day_start_hour" >= 0) AND ("service_day_start_hour" <= 23))),
-    CONSTRAINT "tenants_subscription_status_check" CHECK (("subscription_status" = ANY (ARRAY['trial'::"text", 'active'::"text", 'past_due'::"text", 'cancelled'::"text", 'paused'::"text", 'frozen'::"text"]))),
-    CONSTRAINT "tenants_taille_equipe_check" CHECK ((("taille_equipe" IS NULL) OR ("taille_equipe" = ANY (ARRAY['1-2'::"text", '3-7'::"text", '8+'::"text"])))),
-    CONSTRAINT "tenants_tax_rate_check" CHECK ((("tax_rate" >= (0)::numeric) AND ("tax_rate" <= (100)::numeric)))
-);
-
-
-ALTER TABLE "public"."tenants" OWNER TO "postgres";
-
---
--- Name: COLUMN "tenants"."idle_timeout_minutes"; Type: COMMENT; Schema: public; Owner: postgres
---
-
-COMMENT ON COLUMN "public"."tenants"."idle_timeout_minutes" IS 'Minutes of inactivity before lock screen. NULL = disabled. Range: 5-120.';
-
-
---
--- Name: COLUMN "tenants"."screen_lock_mode"; Type: COMMENT; Schema: public; Owner: postgres
---
-
-COMMENT ON COLUMN "public"."tenants"."screen_lock_mode" IS 'overlay = simple click-to-unlock, password = requires re-authentication';
-
-
---
--- Name: COLUMN "tenants"."default_locale"; Type: COMMENT; Schema: public; Owner: postgres
---
-
-COMMENT ON COLUMN "public"."tenants"."default_locale" IS 'Default locale for the tenant dashboard and client-facing pages. One of: fr-FR, fr-CA, en-US, en-GB, en-AU, en-CA, en-IE, es-ES.';
-
-
---
--- Name: COLUMN "tenants"."opening_hours"; Type: COMMENT; Schema: public; Owner: postgres
---
-
-COMMENT ON COLUMN "public"."tenants"."opening_hours" IS 'Weekly opening hours as { mon: {open,close}, ... }. Empty object = always open.';
-
-
---
--- Name: COLUMN "tenants"."past_due_since"; Type: COMMENT; Schema: public; Owner: postgres
---
-
-COMMENT ON COLUMN "public"."tenants"."past_due_since" IS 'Instant de la premiere transition vers past_due. NULL des que le statut redevient sain. Lu par le cron de gel pour borner l''impaye dans le temps (F3).';
-
-
---
--- Name: COLUMN "tenants"."freeze_reason"; Type: COMMENT; Schema: public; Owner: postgres
---
-
-COMMENT ON COLUMN "public"."tenants"."freeze_reason" IS 'Cause du gel: dispute, subscription_deleted, stripe_unpaid, trial_expired, past_due_overdue. Non nulle SI ET SEULEMENT SI subscription_status = ''frozen''. Lue par charge.dispute.closed, qui ne leve que le gel dont la cause est un litige. service_role uniquement.';
-
-
---
--- Name: COLUMN "tenants"."refund_frozen_at"; Type: COMMENT; Schema: public; Owner: postgres
---
-
-COMMENT ON COLUMN "public"."tenants"."refund_frozen_at" IS 'Date du gel pour remboursement. Une facture payee avant cette date ne leve pas le gel.';
-
-
---
--- Name: COLUMN "tenants"."takeaway_orders_direct_to_kitchen"; Type: COMMENT; Schema: public; Owner: postgres
---
-
-COMMENT ON COLUMN "public"."tenants"."takeaway_orders_direct_to_kitchen" IS 'Audit S2: false = une commande sans table prouvee (a emporter, livraison, chambre) attend la validation d''un serveur.';
-
-
---
--- Name: COLUMN "tenants"."taille_equipe"; Type: COMMENT; Schema: public; Owner: postgres
---
-
-COMMENT ON COLUMN "public"."tenants"."taille_equipe" IS 'Taille de l equipe, proprietaire compris, en tranche (1-2, 3-7, 8+). NULL = non renseignee. Sert seulement a proposer des postes de depart dans l ecran Equipe (lot 4 des roles, PR B). Ne donne aucun droit.';
-
-
---
--- Name: COLUMN "tenants"."category_illustrations"; Type: COMMENT; Schema: public; Owner: postgres
---
-
-COMMENT ON COLUMN "public"."tenants"."category_illustrations" IS 'false = le menu client n''affiche aucune illustration de categorie, seulement photos et icones.';
-
-
---
--- Name: CONSTRAINT "tenants_abonnement_inutilisable_implique_inactif" ON "tenants"; Type: COMMENT; Schema: public; Owner: postgres
---
-
-COMMENT ON CONSTRAINT "tenants_abonnement_inutilisable_implique_inactif" ON "public"."tenants" IS 'Un restaurant dont l abonnement n est pas utilisable (ni trial, ni active, ni past_due) ne peut pas rester actif. is_active est le verrou lu par isTenantAccessLocked (proxy) et le filtre de get_tenant_by_slug (vitrine): laisser is_active=true sur un statut non entitlant rouvre le tableau de bord ET la vitrine d un restaurant qui ne paie plus. Remplace tenants_gel_implique_inactif, qui ne couvrait que le gel.';
 
 
 --
@@ -13679,6 +14055,22 @@ ALTER TABLE ONLY "public"."stripe_events"
 
 
 --
+-- Name: subscription_instalments subscription_instalments_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY "public"."subscription_instalments"
+    ADD CONSTRAINT "subscription_instalments_pkey" PRIMARY KEY ("id");
+
+
+--
+-- Name: subscription_instalments subscription_instalments_ref_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY "public"."subscription_instalments"
+    ADD CONSTRAINT "subscription_instalments_ref_key" UNIQUE ("reference");
+
+
+--
 -- Name: subscription_mm_devices subscription_mm_devices_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -13708,6 +14100,14 @@ ALTER TABLE ONLY "public"."subscription_mm_sms"
 
 ALTER TABLE ONLY "public"."subscription_mm_sms"
     ADD CONSTRAINT "subscription_mm_sms_ref_key" UNIQUE ("operator", "transaction_ref");
+
+
+--
+-- Name: subscription_payment_waits subscription_payment_waits_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY "public"."subscription_payment_waits"
+    ADD CONSTRAINT "subscription_payment_waits_pkey" PRIMARY KEY ("id");
 
 
 --
@@ -15298,6 +15698,20 @@ CREATE INDEX "stripe_events_processed_at_idx" ON "public"."stripe_events" USING 
 
 
 --
+-- Name: subscription_instalments_payment_idx; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX "subscription_instalments_payment_idx" ON "public"."subscription_instalments" USING "btree" ("payment_id");
+
+
+--
+-- Name: subscription_instalments_tenant_idx; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX "subscription_instalments_tenant_idx" ON "public"."subscription_instalments" USING "btree" ("tenant_id");
+
+
+--
 -- Name: subscription_mm_payments_open_uniq; Type: INDEX; Schema: public; Owner: postgres
 --
 
@@ -15330,6 +15744,27 @@ CREATE INDEX "subscription_mm_payments_tenant_status_idx" ON "public"."subscript
 --
 
 CREATE INDEX "subscription_mm_sms_consumed_by_idx" ON "public"."subscription_mm_sms" USING "btree" ("consumed_by");
+
+
+--
+-- Name: subscription_payment_waits_open_key; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE UNIQUE INDEX "subscription_payment_waits_open_key" ON "public"."subscription_payment_waits" USING "btree" ("tenant_id") WHERE ("closed_at" IS NULL);
+
+
+--
+-- Name: subscription_payment_waits_payment_idx; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX "subscription_payment_waits_payment_idx" ON "public"."subscription_payment_waits" USING "btree" ("closed_by_payment");
+
+
+--
+-- Name: subscription_payment_waits_tenant_idx; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX "subscription_payment_waits_tenant_idx" ON "public"."subscription_payment_waits" USING "btree" ("tenant_id");
 
 
 --
@@ -15610,6 +16045,13 @@ CREATE TRIGGER "trg_diffuser_commande_cuisine" AFTER INSERT OR DELETE OR UPDATE 
 --
 
 CREATE TRIGGER "trg_diffuser_ligne_cuisine" AFTER INSERT OR UPDATE OF "item_status", "held", "quantity" ON "public"."order_items" FOR EACH ROW EXECUTE FUNCTION "public"."diffuser_commande_cuisine"();
+
+
+--
+-- Name: tenants trg_effacer_notes_abonnement; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER "trg_effacer_notes_abonnement" AFTER UPDATE OF "anonymized_at" ON "public"."tenants" FOR EACH ROW WHEN ((("old"."anonymized_at" IS NULL) AND ("new"."anonymized_at" IS NOT NULL))) EXECUTE FUNCTION "public"."effacer_notes_abonnement"();
 
 
 --
@@ -16995,6 +17437,22 @@ ALTER TABLE ONLY "public"."stock_movements"
 
 
 --
+-- Name: subscription_instalments subscription_instalments_payment_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY "public"."subscription_instalments"
+    ADD CONSTRAINT "subscription_instalments_payment_id_fkey" FOREIGN KEY ("payment_id") REFERENCES "public"."subscription_mm_payments"("id") ON DELETE RESTRICT;
+
+
+--
+-- Name: subscription_instalments subscription_instalments_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY "public"."subscription_instalments"
+    ADD CONSTRAINT "subscription_instalments_tenant_id_fkey" FOREIGN KEY ("tenant_id") REFERENCES "public"."tenants"("id") ON DELETE RESTRICT;
+
+
+--
 -- Name: subscription_mm_payments subscription_mm_payments_sms_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
@@ -17016,6 +17474,22 @@ ALTER TABLE ONLY "public"."subscription_mm_payments"
 
 ALTER TABLE ONLY "public"."subscription_mm_sms"
     ADD CONSTRAINT "subscription_mm_sms_consumed_by_fkey" FOREIGN KEY ("consumed_by") REFERENCES "public"."subscription_mm_payments"("id") ON DELETE RESTRICT;
+
+
+--
+-- Name: subscription_payment_waits subscription_payment_waits_closed_by_payment_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY "public"."subscription_payment_waits"
+    ADD CONSTRAINT "subscription_payment_waits_closed_by_payment_fkey" FOREIGN KEY ("closed_by_payment") REFERENCES "public"."subscription_mm_payments"("id") ON DELETE SET NULL;
+
+
+--
+-- Name: subscription_payment_waits subscription_payment_waits_tenant_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY "public"."subscription_payment_waits"
+    ADD CONSTRAINT "subscription_payment_waits_tenant_id_fkey" FOREIGN KEY ("tenant_id") REFERENCES "public"."tenants"("id") ON DELETE CASCADE;
 
 
 --
@@ -18960,6 +19434,12 @@ ALTER TABLE "public"."stock_movements" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."stripe_events" ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: subscription_instalments; Type: ROW SECURITY; Schema: public; Owner: postgres
+--
+
+ALTER TABLE "public"."subscription_instalments" ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: subscription_mm_devices; Type: ROW SECURITY; Schema: public; Owner: postgres
 --
 
@@ -18976,6 +19456,12 @@ ALTER TABLE "public"."subscription_mm_payments" ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE "public"."subscription_mm_sms" ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: subscription_payment_waits; Type: ROW SECURITY; Schema: public; Owner: postgres
+--
+
+ALTER TABLE "public"."subscription_payment_waits" ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: suppliers; Type: ROW SECURITY; Schema: public; Owner: postgres
@@ -19895,6 +20381,14 @@ GRANT ALL ON FUNCTION "public"."effacer_code_membre"("p_tenant" "uuid", "p_admin
 
 
 --
+-- Name: FUNCTION "effacer_notes_abonnement"(); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "public"."effacer_notes_abonnement"() FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."effacer_notes_abonnement"() TO "service_role";
+
+
+--
 -- Name: FUNCTION "encaisser_commande"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_method" "text", "p_tip_ajout" bigint, "p_client_request_id" "uuid", "p_created_by" "uuid", "p_reference" "text", "p_cash_tendered" bigint); Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -20547,6 +21041,14 @@ GRANT ALL ON FUNCTION "public"."item_suggestions_modifiee_devient_manuelle"() TO
 
 
 --
+-- Name: FUNCTION "keep_subscription_open"("p_tenant_id" "uuid", "p_days" integer, "p_method" "text", "p_note" "text", "p_actor" "uuid", "p_actor_email" "text", "p_ip" "text", "p_user_agent" "text", "p_now" timestamp with time zone); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "public"."keep_subscription_open"("p_tenant_id" "uuid", "p_days" integer, "p_method" "text", "p_note" "text", "p_actor" "uuid", "p_actor_email" "text", "p_ip" "text", "p_user_agent" "text", "p_now" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."keep_subscription_open"("p_tenant_id" "uuid", "p_days" integer, "p_method" "text", "p_note" "text", "p_actor" "uuid", "p_actor_email" "text", "p_ip" "text", "p_user_agent" "text", "p_now" timestamp with time zone) TO "service_role";
+
+
+--
 -- Name: FUNCTION "ma_caisse"("p_tenant" "uuid"); Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -20556,11 +21058,11 @@ GRANT ALL ON FUNCTION "public"."ma_caisse"("p_tenant" "uuid") TO "service_role";
 
 
 --
--- Name: FUNCTION "manual_activate_subscription"("p_tenant_id" "uuid", "p_plan" "text", "p_months" integer, "p_amount" bigint, "p_currency" "text", "p_method" "text", "p_ref" "text", "p_note" "text", "p_actor" "uuid", "p_actor_email" "text", "p_ip" "text", "p_user_agent" "text", "p_now" timestamp with time zone); Type: ACL; Schema: public; Owner: postgres
+-- Name: FUNCTION "manual_activate_subscription"("p_tenant_id" "uuid", "p_plan" "text", "p_months" integer, "p_amount" bigint, "p_currency" "text", "p_method" "text", "p_ref" "text", "p_note" "text", "p_actor" "uuid", "p_actor_email" "text", "p_ip" "text", "p_user_agent" "text", "p_now" timestamp with time zone, "p_instalments" "uuid"[]); Type: ACL; Schema: public; Owner: postgres
 --
 
-REVOKE ALL ON FUNCTION "public"."manual_activate_subscription"("p_tenant_id" "uuid", "p_plan" "text", "p_months" integer, "p_amount" bigint, "p_currency" "text", "p_method" "text", "p_ref" "text", "p_note" "text", "p_actor" "uuid", "p_actor_email" "text", "p_ip" "text", "p_user_agent" "text", "p_now" timestamp with time zone) FROM PUBLIC;
-GRANT ALL ON FUNCTION "public"."manual_activate_subscription"("p_tenant_id" "uuid", "p_plan" "text", "p_months" integer, "p_amount" bigint, "p_currency" "text", "p_method" "text", "p_ref" "text", "p_note" "text", "p_actor" "uuid", "p_actor_email" "text", "p_ip" "text", "p_user_agent" "text", "p_now" timestamp with time zone) TO "service_role";
+REVOKE ALL ON FUNCTION "public"."manual_activate_subscription"("p_tenant_id" "uuid", "p_plan" "text", "p_months" integer, "p_amount" bigint, "p_currency" "text", "p_method" "text", "p_ref" "text", "p_note" "text", "p_actor" "uuid", "p_actor_email" "text", "p_ip" "text", "p_user_agent" "text", "p_now" timestamp with time zone, "p_instalments" "uuid"[]) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."manual_activate_subscription"("p_tenant_id" "uuid", "p_plan" "text", "p_months" integer, "p_amount" bigint, "p_currency" "text", "p_method" "text", "p_ref" "text", "p_note" "text", "p_actor" "uuid", "p_actor_email" "text", "p_ip" "text", "p_user_agent" "text", "p_now" timestamp with time zone, "p_instalments" "uuid"[]) TO "service_role";
 
 
 --
@@ -20839,6 +21341,14 @@ GRANT ALL ON FUNCTION "public"."record_refund"("p_order_id" "uuid", "p_tenant_id
 
 
 --
+-- Name: FUNCTION "record_subscription_instalment"("p_tenant_id" "uuid", "p_amount" bigint, "p_currency" "text", "p_method" "text", "p_ref" "text", "p_note" "text", "p_actor" "uuid", "p_actor_email" "text", "p_ip" "text", "p_user_agent" "text", "p_now" timestamp with time zone); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "public"."record_subscription_instalment"("p_tenant_id" "uuid", "p_amount" bigint, "p_currency" "text", "p_method" "text", "p_ref" "text", "p_note" "text", "p_actor" "uuid", "p_actor_email" "text", "p_ip" "text", "p_user_agent" "text", "p_now" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."record_subscription_instalment"("p_tenant_id" "uuid", "p_amount" bigint, "p_currency" "text", "p_method" "text", "p_ref" "text", "p_note" "text", "p_actor" "uuid", "p_actor_email" "text", "p_ip" "text", "p_user_agent" "text", "p_now" timestamp with time zone) TO "service_role";
+
+
+--
 -- Name: FUNCTION "record_tender"("p_order_id" "uuid", "p_tenant_id" "uuid", "p_amount" bigint, "p_method" "text", "p_client_request_id" "uuid", "p_created_by" "uuid", "p_require_pending" boolean, "p_tip_ajout" bigint, "p_reference" "text", "p_cash_tendered" bigint); Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -21109,6 +21619,478 @@ GRANT ALL ON FUNCTION "public"."set_trial_end_date"() TO "service_role";
 GRANT ALL ON FUNCTION "public"."stamp_order_ready_at"() TO "anon";
 GRANT ALL ON FUNCTION "public"."stamp_order_ready_at"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."stamp_order_ready_at"() TO "service_role";
+
+
+--
+-- Name: TABLE "tenants"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT INSERT,DELETE ON TABLE "public"."tenants" TO "authenticated";
+GRANT ALL ON TABLE "public"."tenants" TO "service_role";
+
+
+--
+-- Name: COLUMN "tenants"."id"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("id") ON TABLE "public"."tenants" TO "anon";
+GRANT SELECT("id") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."slug"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("slug") ON TABLE "public"."tenants" TO "authenticated";
+GRANT SELECT("slug") ON TABLE "public"."tenants" TO "anon";
+
+
+--
+-- Name: COLUMN "tenants"."name"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("name"),UPDATE("name") ON TABLE "public"."tenants" TO "authenticated";
+GRANT SELECT("name") ON TABLE "public"."tenants" TO "anon";
+
+
+--
+-- Name: COLUMN "tenants"."subscription_plan"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("subscription_plan") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."subscription_status"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("subscription_status") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."subscription_current_period_start"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("subscription_current_period_start") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."subscription_current_period_end"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("subscription_current_period_end") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."max_admins"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("max_admins") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."max_venues"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("max_venues") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."max_menu_items"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("max_menu_items") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."logo_url"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("logo_url"),UPDATE("logo_url") ON TABLE "public"."tenants" TO "authenticated";
+GRANT SELECT("logo_url") ON TABLE "public"."tenants" TO "anon";
+
+
+--
+-- Name: COLUMN "tenants"."primary_color"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("primary_color"),UPDATE("primary_color") ON TABLE "public"."tenants" TO "authenticated";
+GRANT SELECT("primary_color") ON TABLE "public"."tenants" TO "anon";
+
+
+--
+-- Name: COLUMN "tenants"."is_active"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("is_active") ON TABLE "public"."tenants" TO "anon";
+GRANT SELECT("is_active") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."created_at"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("created_at") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."updated_at"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("updated_at"),UPDATE("updated_at") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."onboarding_completed"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("onboarding_completed"),UPDATE("onboarding_completed") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."onboarding_completed_at"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("onboarding_completed_at"),UPDATE("onboarding_completed_at") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."trial_ends_at"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("trial_ends_at") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."billing_interval"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("billing_interval") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."secondary_color"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("secondary_color"),UPDATE("secondary_color") ON TABLE "public"."tenants" TO "authenticated";
+GRANT SELECT("secondary_color") ON TABLE "public"."tenants" TO "anon";
+
+
+--
+-- Name: COLUMN "tenants"."description"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("description"),UPDATE("description") ON TABLE "public"."tenants" TO "authenticated";
+GRANT SELECT("description") ON TABLE "public"."tenants" TO "anon";
+
+
+--
+-- Name: COLUMN "tenants"."establishment_type"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("establishment_type"),UPDATE("establishment_type") ON TABLE "public"."tenants" TO "authenticated";
+GRANT SELECT("establishment_type") ON TABLE "public"."tenants" TO "anon";
+
+
+--
+-- Name: COLUMN "tenants"."address"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("address"),UPDATE("address") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."city"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("city"),UPDATE("city") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."country"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("country"),UPDATE("country") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."phone"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("phone"),UPDATE("phone") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."table_count"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("table_count"),UPDATE("table_count") ON TABLE "public"."tenants" TO "authenticated";
+GRANT SELECT("table_count") ON TABLE "public"."tenants" TO "anon";
+
+
+--
+-- Name: COLUMN "tenants"."notification_sound_id"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("notification_sound_id"),UPDATE("notification_sound_id") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."currency"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("currency"),UPDATE("currency") ON TABLE "public"."tenants" TO "authenticated";
+GRANT SELECT("currency") ON TABLE "public"."tenants" TO "anon";
+
+
+--
+-- Name: COLUMN "tenants"."tax_rate"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("tax_rate"),UPDATE("tax_rate") ON TABLE "public"."tenants" TO "authenticated";
+GRANT SELECT("tax_rate") ON TABLE "public"."tenants" TO "anon";
+
+
+--
+-- Name: COLUMN "tenants"."service_charge_rate"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("service_charge_rate"),UPDATE("service_charge_rate") ON TABLE "public"."tenants" TO "authenticated";
+GRANT SELECT("service_charge_rate") ON TABLE "public"."tenants" TO "anon";
+
+
+--
+-- Name: COLUMN "tenants"."enable_tax"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("enable_tax"),UPDATE("enable_tax") ON TABLE "public"."tenants" TO "authenticated";
+GRANT SELECT("enable_tax") ON TABLE "public"."tenants" TO "anon";
+
+
+--
+-- Name: COLUMN "tenants"."enable_service_charge"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("enable_service_charge"),UPDATE("enable_service_charge") ON TABLE "public"."tenants" TO "authenticated";
+GRANT SELECT("enable_service_charge") ON TABLE "public"."tenants" TO "anon";
+
+
+--
+-- Name: COLUMN "tenants"."idle_timeout_minutes"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("idle_timeout_minutes"),UPDATE("idle_timeout_minutes") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."screen_lock_mode"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("screen_lock_mode"),UPDATE("screen_lock_mode") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."default_locale"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("default_locale"),UPDATE("default_locale") ON TABLE "public"."tenants" TO "authenticated";
+GRANT SELECT("default_locale") ON TABLE "public"."tenants" TO "anon";
+
+
+--
+-- Name: COLUMN "tenants"."supported_currencies"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("supported_currencies"),UPDATE("supported_currencies") ON TABLE "public"."tenants" TO "authenticated";
+GRANT SELECT("supported_currencies") ON TABLE "public"."tenants" TO "anon";
+
+
+--
+-- Name: COLUMN "tenants"."enable_coupons"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("enable_coupons"),UPDATE("enable_coupons") ON TABLE "public"."tenants" TO "authenticated";
+GRANT SELECT("enable_coupons") ON TABLE "public"."tenants" TO "anon";
+
+
+--
+-- Name: COLUMN "tenants"."bar_display_enabled"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("bar_display_enabled"),UPDATE("bar_display_enabled") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."opening_hours"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("opening_hours"),UPDATE("opening_hours") ON TABLE "public"."tenants" TO "authenticated";
+GRANT SELECT("opening_hours") ON TABLE "public"."tenants" TO "anon";
+
+
+--
+-- Name: COLUMN "tenants"."enabled_payment_methods"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("enabled_payment_methods"),UPDATE("enabled_payment_methods") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."last_active_at"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("last_active_at") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."at_food_enabled"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("at_food_enabled") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."group_id"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("group_id") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."custom_domain"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("custom_domain") ON TABLE "public"."tenants" TO "anon";
+GRANT SELECT("custom_domain") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."deleted_at"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("deleted_at") ON TABLE "public"."tenants" TO "anon";
+GRANT SELECT("deleted_at") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."deleted_by"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("deleted_by") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."suspended_at"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("suspended_at") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."suspended_by"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("suspended_by") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."suspend_reason"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("suspend_reason") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."banner_url"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("banner_url") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."past_due_since"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("past_due_since") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."freeze_reason"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("freeze_reason") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."establishment_details"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("establishment_details"),UPDATE("establishment_details") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."timezone"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("timezone"),UPDATE("timezone") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."service_day_start_hour"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("service_day_start_hour"),UPDATE("service_day_start_hour") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."qr_orders_require_validation"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("qr_orders_require_validation"),UPDATE("qr_orders_require_validation") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."qr_reimpression_requise"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("qr_reimpression_requise") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."takeaway_orders_direct_to_kitchen"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("takeaway_orders_direct_to_kitchen"),UPDATE("takeaway_orders_direct_to_kitchen") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."taille_equipe"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("taille_equipe"),UPDATE("taille_equipe") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: COLUMN "tenants"."category_illustrations"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT SELECT("category_illustrations"),UPDATE("category_illustrations") ON TABLE "public"."tenants" TO "authenticated";
+
+
+--
+-- Name: FUNCTION "subscription_period_start"("p_t" "public"."tenants", "p_plan" "text", "p_months" integer, "p_now" timestamp with time zone); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "public"."subscription_period_start"("p_t" "public"."tenants", "p_plan" "text", "p_months" integer, "p_now" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."subscription_period_start"("p_t" "public"."tenants", "p_plan" "text", "p_months" integer, "p_now" timestamp with time zone) TO "service_role";
+
+
+--
+-- Name: FUNCTION "subscription_wait_holds"("p_t" "public"."tenants", "p_now" timestamp with time zone); Type: ACL; Schema: public; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "public"."subscription_wait_holds"("p_t" "public"."tenants", "p_now" timestamp with time zone) FROM PUBLIC;
+GRANT ALL ON FUNCTION "public"."subscription_wait_holds"("p_t" "public"."tenants", "p_now" timestamp with time zone) TO "service_role";
 
 
 --
@@ -22422,6 +23404,13 @@ GRANT ALL ON TABLE "public"."stripe_events" TO "service_role";
 
 
 --
+-- Name: TABLE "subscription_instalments"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT ALL ON TABLE "public"."subscription_instalments" TO "service_role";
+
+
+--
 -- Name: TABLE "subscription_mm_devices"; Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -22534,6 +23523,13 @@ GRANT ALL ON TABLE "public"."subscription_mm_sms" TO "service_role";
 
 
 --
+-- Name: TABLE "subscription_payment_waits"; Type: ACL; Schema: public; Owner: postgres
+--
+
+GRANT ALL ON TABLE "public"."subscription_payment_waits" TO "service_role";
+
+
+--
 -- Name: TABLE "suppliers"; Type: ACL; Schema: public; Owner: postgres
 --
 
@@ -22579,462 +23575,6 @@ GRANT ALL ON TABLE "public"."tenant_supports" TO "service_role";
 --
 
 GRANT ALL ON TABLE "public"."tenant_tables_initialisees" TO "service_role";
-
-
---
--- Name: TABLE "tenants"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT INSERT,DELETE ON TABLE "public"."tenants" TO "authenticated";
-GRANT ALL ON TABLE "public"."tenants" TO "service_role";
-
-
---
--- Name: COLUMN "tenants"."id"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("id") ON TABLE "public"."tenants" TO "anon";
-GRANT SELECT("id") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."slug"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("slug") ON TABLE "public"."tenants" TO "authenticated";
-GRANT SELECT("slug") ON TABLE "public"."tenants" TO "anon";
-
-
---
--- Name: COLUMN "tenants"."name"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("name"),UPDATE("name") ON TABLE "public"."tenants" TO "authenticated";
-GRANT SELECT("name") ON TABLE "public"."tenants" TO "anon";
-
-
---
--- Name: COLUMN "tenants"."subscription_plan"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("subscription_plan") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."subscription_status"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("subscription_status") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."subscription_current_period_start"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("subscription_current_period_start") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."subscription_current_period_end"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("subscription_current_period_end") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."max_admins"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("max_admins") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."max_venues"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("max_venues") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."max_menu_items"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("max_menu_items") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."logo_url"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("logo_url"),UPDATE("logo_url") ON TABLE "public"."tenants" TO "authenticated";
-GRANT SELECT("logo_url") ON TABLE "public"."tenants" TO "anon";
-
-
---
--- Name: COLUMN "tenants"."primary_color"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("primary_color"),UPDATE("primary_color") ON TABLE "public"."tenants" TO "authenticated";
-GRANT SELECT("primary_color") ON TABLE "public"."tenants" TO "anon";
-
-
---
--- Name: COLUMN "tenants"."is_active"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("is_active") ON TABLE "public"."tenants" TO "anon";
-GRANT SELECT("is_active") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."created_at"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("created_at") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."updated_at"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("updated_at"),UPDATE("updated_at") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."onboarding_completed"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("onboarding_completed"),UPDATE("onboarding_completed") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."onboarding_completed_at"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("onboarding_completed_at"),UPDATE("onboarding_completed_at") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."trial_ends_at"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("trial_ends_at") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."billing_interval"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("billing_interval") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."secondary_color"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("secondary_color"),UPDATE("secondary_color") ON TABLE "public"."tenants" TO "authenticated";
-GRANT SELECT("secondary_color") ON TABLE "public"."tenants" TO "anon";
-
-
---
--- Name: COLUMN "tenants"."description"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("description"),UPDATE("description") ON TABLE "public"."tenants" TO "authenticated";
-GRANT SELECT("description") ON TABLE "public"."tenants" TO "anon";
-
-
---
--- Name: COLUMN "tenants"."establishment_type"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("establishment_type"),UPDATE("establishment_type") ON TABLE "public"."tenants" TO "authenticated";
-GRANT SELECT("establishment_type") ON TABLE "public"."tenants" TO "anon";
-
-
---
--- Name: COLUMN "tenants"."address"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("address"),UPDATE("address") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."city"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("city"),UPDATE("city") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."country"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("country"),UPDATE("country") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."phone"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("phone"),UPDATE("phone") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."table_count"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("table_count"),UPDATE("table_count") ON TABLE "public"."tenants" TO "authenticated";
-GRANT SELECT("table_count") ON TABLE "public"."tenants" TO "anon";
-
-
---
--- Name: COLUMN "tenants"."notification_sound_id"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("notification_sound_id"),UPDATE("notification_sound_id") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."currency"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("currency"),UPDATE("currency") ON TABLE "public"."tenants" TO "authenticated";
-GRANT SELECT("currency") ON TABLE "public"."tenants" TO "anon";
-
-
---
--- Name: COLUMN "tenants"."tax_rate"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("tax_rate"),UPDATE("tax_rate") ON TABLE "public"."tenants" TO "authenticated";
-GRANT SELECT("tax_rate") ON TABLE "public"."tenants" TO "anon";
-
-
---
--- Name: COLUMN "tenants"."service_charge_rate"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("service_charge_rate"),UPDATE("service_charge_rate") ON TABLE "public"."tenants" TO "authenticated";
-GRANT SELECT("service_charge_rate") ON TABLE "public"."tenants" TO "anon";
-
-
---
--- Name: COLUMN "tenants"."enable_tax"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("enable_tax"),UPDATE("enable_tax") ON TABLE "public"."tenants" TO "authenticated";
-GRANT SELECT("enable_tax") ON TABLE "public"."tenants" TO "anon";
-
-
---
--- Name: COLUMN "tenants"."enable_service_charge"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("enable_service_charge"),UPDATE("enable_service_charge") ON TABLE "public"."tenants" TO "authenticated";
-GRANT SELECT("enable_service_charge") ON TABLE "public"."tenants" TO "anon";
-
-
---
--- Name: COLUMN "tenants"."idle_timeout_minutes"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("idle_timeout_minutes"),UPDATE("idle_timeout_minutes") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."screen_lock_mode"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("screen_lock_mode"),UPDATE("screen_lock_mode") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."default_locale"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("default_locale"),UPDATE("default_locale") ON TABLE "public"."tenants" TO "authenticated";
-GRANT SELECT("default_locale") ON TABLE "public"."tenants" TO "anon";
-
-
---
--- Name: COLUMN "tenants"."supported_currencies"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("supported_currencies"),UPDATE("supported_currencies") ON TABLE "public"."tenants" TO "authenticated";
-GRANT SELECT("supported_currencies") ON TABLE "public"."tenants" TO "anon";
-
-
---
--- Name: COLUMN "tenants"."enable_coupons"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("enable_coupons"),UPDATE("enable_coupons") ON TABLE "public"."tenants" TO "authenticated";
-GRANT SELECT("enable_coupons") ON TABLE "public"."tenants" TO "anon";
-
-
---
--- Name: COLUMN "tenants"."bar_display_enabled"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("bar_display_enabled"),UPDATE("bar_display_enabled") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."opening_hours"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("opening_hours"),UPDATE("opening_hours") ON TABLE "public"."tenants" TO "authenticated";
-GRANT SELECT("opening_hours") ON TABLE "public"."tenants" TO "anon";
-
-
---
--- Name: COLUMN "tenants"."enabled_payment_methods"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("enabled_payment_methods"),UPDATE("enabled_payment_methods") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."last_active_at"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("last_active_at") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."at_food_enabled"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("at_food_enabled") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."group_id"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("group_id") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."custom_domain"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("custom_domain") ON TABLE "public"."tenants" TO "anon";
-GRANT SELECT("custom_domain") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."deleted_at"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("deleted_at") ON TABLE "public"."tenants" TO "anon";
-GRANT SELECT("deleted_at") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."deleted_by"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("deleted_by") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."suspended_at"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("suspended_at") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."suspended_by"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("suspended_by") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."suspend_reason"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("suspend_reason") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."banner_url"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("banner_url") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."past_due_since"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("past_due_since") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."freeze_reason"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("freeze_reason") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."establishment_details"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("establishment_details"),UPDATE("establishment_details") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."timezone"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("timezone"),UPDATE("timezone") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."service_day_start_hour"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("service_day_start_hour"),UPDATE("service_day_start_hour") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."qr_orders_require_validation"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("qr_orders_require_validation"),UPDATE("qr_orders_require_validation") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."qr_reimpression_requise"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("qr_reimpression_requise") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."takeaway_orders_direct_to_kitchen"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("takeaway_orders_direct_to_kitchen"),UPDATE("takeaway_orders_direct_to_kitchen") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."taille_equipe"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("taille_equipe"),UPDATE("taille_equipe") ON TABLE "public"."tenants" TO "authenticated";
-
-
---
--- Name: COLUMN "tenants"."category_illustrations"; Type: ACL; Schema: public; Owner: postgres
---
-
-GRANT SELECT("category_illustrations"),UPDATE("category_illustrations") ON TABLE "public"."tenants" TO "authenticated";
 
 
 --

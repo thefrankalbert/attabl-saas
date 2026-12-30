@@ -90,14 +90,12 @@ describe('loadDueDates', () => {
         payment('paye'),
         payment('paye', { transaction_ref: 'VIEUX', months: 1 }),
       ],
-      platform_audit_log: [
+      subscription_payment_waits: [
         {
           tenant_id: 'hotel',
-          metadata: { expected_method: 'check', next: { trial_ends_at: inDays(15) } },
-        },
-        {
-          tenant_id: 'hotel',
-          metadata: { expected_method: 'cash', next: { trial_ends_at: inDays(3) } },
+          expected_method: 'check',
+          until: inDays(15),
+          renews_period_end: null,
         },
       ],
     });
@@ -119,10 +117,10 @@ describe('loadDueDates', () => {
       expectedMethod: 'check',
       lastPayment: null,
     });
+    expect(filters).toContainEqual(['subscription_payment_waits', 'is', 'closed_at', null]);
     expect(filters).toContainEqual(['tenants', 'is', 'deleted_at', null]);
     expect(filters).toContainEqual(['tenants', 'neq', 'slug', '__platform']);
-    // Sans eux : un geste rate compterait, et "le plus recent" serait au hasard.
-    expect(filters).toContainEqual(['platform_audit_log', 'eq', 'action', 'keep_open_tenant']);
+    // Sans lui, "le plus recent" serait au hasard.
     expect(filters).toContainEqual([
       'subscription_mm_payments',
       'order',
@@ -200,21 +198,6 @@ describe('loadDueDates', () => {
     });
   });
 
-  it('garde ouvert : une tentative ratee, plus recente, n efface pas l attente en cours', async () => {
-    const opening = (n: number, expected_method: string) => ({
-      tenant_id: 'hotel',
-      metadata: { expected_method, next: { trial_ends_at: inDays(n) } },
-    });
-    const { admin } = fakeAdmin({
-      tenants: [tenant('hotel', { subscription_status: 'trial', trial_ends_at: inDays(15) })],
-      platform_audit_log: [opening(30, 'cash'), opening(15, 'check')],
-    });
-    expect((await loadDueDates(admin, NOW))[0]).toMatchObject({
-      state: 'awaiting_payment',
-      expectedMethod: 'check',
-    });
-  });
-
   it('un paiement a verifier attend une decision, comme un paiement declare', async () => {
     const { admin } = fakeAdmin({
       tenants: [tenant('om', { subscription_current_period_end: inDays(-1) })],
@@ -234,7 +217,7 @@ describe('loadDueDates', () => {
     expect(logger.error).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('1000 lignes'));
   });
 
-  it.each(['tenants', 'subscription_mm_payments', 'platform_audit_log'])(
+  it.each(['tenants', 'subscription_mm_payments', 'subscription_payment_waits'])(
     'lecture de %s impossible : erreur, jamais une liste fausse',
     async (table) => {
       const { admin } = fakeAdmin({ tenants: [tenant('a')] }, table);
@@ -304,7 +287,9 @@ describe('resume du matin', () => {
   it('paiement attendu : la derniere semaine, ou tout de suite si le restaurant est ferme', async () => {
     const wait = (id: string, n: number) => ({
       tenant_id: id,
-      metadata: { expected_method: 'check', next: { trial_ends_at: inDays(n) } },
+      expected_method: 'check',
+      until: inDays(n),
+      renews_period_end: null,
     });
     const trial = (id: string, n: number) =>
       tenant(id, { subscription_status: 'trial', trial_ends_at: inDays(n) });
@@ -318,7 +303,7 @@ describe('resume du matin', () => {
       ],
       'equipe@example.test',
       {
-        platform_audit_log: [wait('proche', 5), wait('loin', 20)],
+        subscription_payment_waits: [wait('proche', 5), wait('loin', 20)],
         subscription_mm_payments: [payment('rembourse', pending), payment('resilie', pending)],
       },
     );

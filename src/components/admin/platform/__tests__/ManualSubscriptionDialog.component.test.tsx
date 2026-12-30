@@ -73,7 +73,7 @@ describe('ManualSubscriptionDialog: numero de recu propose', () => {
     expect(champ().value).toBe('VIR-BOA-8841');
   });
 
-  it.each(['Virement', 'Mobile money', 'Autre'])(
+  it.each(['Virement', 'Chèque', 'Mobile money', 'Autre'])(
     '%s: le numero propose disparait, la vraie reference est exigee',
     async (moyen) => {
       render(vue(TARGET));
@@ -101,6 +101,9 @@ const PAID: ManualSubscriptionState = {
   plan: 'pro',
   periodEnd: '2027-02-01T09:00:00+00:00',
   trialEndsAt: null,
+  waitStart: null,
+  periodPaid: true,
+  anchorDay: 1,
   freezeReason: null,
   hasStripeSubscription: false,
   paidBy: 'manual',
@@ -111,6 +114,8 @@ const TRIAL: ManualSubscriptionState = {
   status: 'trial',
   plan: 'starter',
   periodEnd: null,
+  periodPaid: false,
+  anchorDay: null,
   trialEndsAt: '2027-02-01T09:00:00+00:00',
   paidBy: null,
 };
@@ -137,6 +142,15 @@ async function verify(amount: string) {
 const confirm = () => screen.findByRole('button', { name: "Confirmer l'activation" });
 const planChange = () => screen.queryByText(/La formule change/);
 const priceWarning = () => screen.queryByText(/Le montant diffère/);
+
+it('especes choisies apres une verification : l ancien message disparait', async () => {
+  render(vue(TARGET));
+  fireEvent.click(screen.getByRole('button', { name: "Vérifier avant d'activer" }));
+  expect(await screen.findByText(/^6 à 40 caractères/)).toBeInTheDocument();
+  await payerPar('Espèces');
+  expect(champ().value).toMatch(/^ATTABL-/);
+  expect(screen.queryByText(/^6 à 40 caractères/)).toBeNull();
+});
 
 describe('ManualSubscriptionDialog: formule', () => {
   beforeEach(() => {

@@ -34,8 +34,6 @@ export type PlatformAction =
   | 'suspend_tenant'
   | 'unsuspend_tenant'
   | 'keep_open_tenant'
-  /** Journalise mais finalement pas ouvert (etat change entre-temps, erreur). */
-  | 'keep_open_tenant_failed'
   | 'soft_delete_tenant'
   | 'stop_card_billing'
   /** Journalise mais Stripe a refuse: la carte n'est pas arretee. */

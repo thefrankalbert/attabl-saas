@@ -45,9 +45,11 @@ interface TenantRow extends DueTenantRow {
   owners: { email: string | null; phone: string | null }[] | null;
 }
 
-interface KeepOpenRow {
-  tenant_id: string | null;
-  metadata: { expected_method?: string; next?: { trial_ends_at?: string } } | null;
+interface WaitRow {
+  tenant_id: string;
+  expected_method: string;
+  until: string;
+  renews_period_end: string | null;
 }
 
 /** Le plus recent, ou `null`. Ce qui n'est pas une date est ignore. */
@@ -108,10 +110,9 @@ export async function loadDueDates(admin: SupabaseClient, now: Date): Promise<Du
       .order('created_at', { ascending: false })
       .abortSignal(signal),
     admin
-      .from('platform_audit_log')
-      .select('tenant_id, metadata')
-      .eq('action', 'keep_open_tenant')
-      .order('created_at', { ascending: false })
+      .from('subscription_payment_waits')
+      .select('tenant_id, expected_method, until, renews_period_end')
+      .is('closed_at', null)
       .abortSignal(signal),
   ]);
   const error = tenants.error ?? payments.error ?? keptOpen.error;
@@ -123,7 +124,6 @@ export async function loadDueDates(admin: SupabaseClient, now: Date): Promise<Du
   type History = Pick<DueContext, 'lastPayment' | 'declaredPayment'>;
   const contexts = new Map<string, History>();
   const applied = new Map<string, PaymentRow[]>();
-  const openings = new Map<string, { method: string; until: string }[]>();
   const contextOf = (tenantId: string): History => {
     let context = contexts.get(tenantId);
     if (!context) {
@@ -154,11 +154,14 @@ export async function loadDueDates(admin: SupabaseClient, now: Date): Promise<Du
       };
     }
   }
-  for (const { tenant_id, metadata } of (keptOpen.data ?? []) as KeepOpenRow[]) {
-    const until = metadata?.next?.trial_ends_at;
-    if (!tenant_id || !until || !metadata?.expected_method) continue;
-    const opening = { method: metadata.expected_method, until };
-    openings.set(tenant_id, [...(openings.get(tenant_id) ?? []), opening]);
+  // Une seule attente ouverte par restaurant (index unique).
+  const waits = new Map<string, DueContext['keptOpen']>();
+  for (const w of (keptOpen.data ?? []) as WaitRow[]) {
+    waits.set(w.tenant_id, {
+      method: w.expected_method,
+      until: w.until,
+      renewsPeriodEnd: w.renews_period_end,
+    });
   }
 
   return ((tenants.data ?? []) as TenantRow[])
@@ -167,11 +170,7 @@ export async function loadDueDates(admin: SupabaseClient, now: Date): Promise<Du
         row,
         {
           ...contextOf(row.id),
-          // Celle de la fin en cours : une tentative ratee est aussi au journal.
-          keptOpen:
-            openings
-              .get(row.id)
-              ?.find((o) => Date.parse(o.until) === Date.parse(row.trial_ends_at ?? '')) ?? null,
+          keptOpen: waits.get(row.id) ?? null,
           contact: {
             email: row.owners?.find((o) => o.email)?.email ?? null,
             phone: row.owners?.find((o) => o.phone)?.phone ?? row.phone,

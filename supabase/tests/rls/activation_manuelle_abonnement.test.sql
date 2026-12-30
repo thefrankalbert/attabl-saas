@@ -80,7 +80,7 @@ select throws_ok(
   '42501', null, 'anon ne peut pas activer');
 reset role;
 select ok(has_function_privilege('service_role',
-  'public.manual_activate_subscription(uuid, text, integer, bigint, text, text, text, text, uuid, text, text, text, timestamptz)',
+  'public.manual_activate_subscription(uuid, text, integer, bigint, text, text, text, text, uuid, text, text, text, timestamptz, uuid[])',
   'EXECUTE'), 'service_role execute la fonction (temoin positif)');
 
 -- ===========================================================================

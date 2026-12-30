@@ -2960,6 +2960,7 @@
       "trialEndedOn": "Essai terminé le {date}",
       "trialEndsOn": "Essai jusqu'au {date}",
       "paidPeriodEndedOn": "Période payée finie le {date}",
+      "keptOpenUntil": "Gardé ouvert jusqu'au {date}, paiement attendu",
       "paidUntil": "Payé jusqu'au {date}",
       "statusDeleted": "Supprimé",
       "noResults": "Aucun restaurant",
@@ -3276,7 +3277,7 @@
       "manualSubscription": {
         "action": "Abonnement",
         "title": "Abonnement de {name}",
-        "desc": "Enregistrez une période payée hors Orange Money automatique : espèces, virement ou autre mobile money.",
+        "desc": "Enregistrez une période payée hors Orange Money automatique : espèces, virement, chèque ou autre mobile money.",
         "loading": "Lecture de l'abonnement...",
         "loadError": "Abonnement illisible.",
         "currentStatus": "Statut actuel :",
@@ -3296,6 +3297,7 @@
         "methods": {
           "cash": "Espèces",
           "bank_transfer": "Virement",
+          "check": "Chèque",
           "mobile_money": "Mobile money",
           "other": "Autre"
         },
@@ -3303,7 +3305,7 @@
         "referenceHelpCash": "Numéro proposé. Si vous avez rempli un reçu papier, écrivez son numéro à la place.",
         "referenceHelp": "Écrivez la référence donnée par la banque ou l'opérateur : elle évite d'enregistrer deux fois le même paiement.",
         "note": "Note interne (facultatif)",
-        "extendRule": "Essai en cours : la formule payée s'applique tout de suite et la période court à partir de la fin de l'essai. Même formule : la période s'ajoute à la fin de la période en cours. Autre formule : elle commence aujourd'hui.",
+        "extendRule": "Essai en cours : la formule payée s'applique tout de suite et la période part du jour où l'essai devait finir, ou du jour où vous avez rouvert le restaurant. Même formule : la période s'ajoute à la suite. En retard sans coupure : elle part du jour de fin. Sinon, elle commence aujourd'hui.",
         "cancel": "Annuler",
         "submit": "Vérifier avant d'activer",
         "saving": "Enregistrement...",
@@ -3324,6 +3326,7 @@
         "confirmPlan": "Formule",
         "confirmPeriod": "Période prévue",
         "confirmPeriodValue": "du {start} au {end}",
+        "waitingForgiven": "L'attente a duré plus longtemps que la durée payée. La période partira donc d'aujourd'hui, et les jours d'attente depuis le {date} ne seront pas comptés. Pour les compter, revenez et choisissez une durée plus longue.",
         "confirmAmount": "Montant reçu",
         "confirmMethod": "Moyen de paiement",
         "confirmReference": "Référence",
@@ -3350,7 +3353,7 @@
           "mobile_money": "Mobile money"
         },
         "note": "Note interne (facultatif)",
-        "until": "Ouvert jusqu'au {date}. Sans paiement à cette date, il ferme. Pour l'instant, une période payée enregistrée avant cette date ne commence qu'à cette date. Les rappels déjà envoyés au client ne repartent pas : pensez à le relancer.",
+        "until": "Ouvert jusqu'au {date}. Sans paiement à cette date, il ferme. La période payée comptera les jours d'attente : elle partira du jour où le service devait s'arrêter, ou d'aujourd'hui s'il est déjà coupé. Les rappels déjà envoyés au client ne repartent pas : pensez à le relancer.",
         "cancel": "Annuler",
         "submit": "Garder ouvert",
         "saving": "Enregistrement...",

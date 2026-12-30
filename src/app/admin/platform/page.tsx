@@ -9,7 +9,11 @@ import type { PlatformTenantRow, PlatformUserRow } from '@/types/platform-admin.
 import { loadReminderStats, type ReminderRuleStats } from '@/services/reminders/reminder-stats';
 import { logger } from '@/lib/logger';
 import { platformAlertEmail } from '@/services/due-dates.service';
-import { loadKeepOpenCounts } from '@/services/keep-open.service';
+import {
+  loadKeepOpenCounts,
+  loadRenewalWaits,
+  type RenewalWait,
+} from '@/services/keep-open.service';
 import {
   loadMobileMoneyReview,
   type MobileMoneyReview,
@@ -107,6 +111,12 @@ export default async function PlatformConsolePage() {
   } catch (err) {
     logger.error('Platform console: keep-open counts failed', err);
   }
+  let renewalWaits: Record<string, RenewalWait> = {};
+  try {
+    renewalWaits = await loadRenewalWaits(admin);
+  } catch (err) {
+    logger.error('Platform console: renewal waits failed', err);
+  }
 
   return (
     <PlatformConsole
@@ -120,6 +130,7 @@ export default async function PlatformConsolePage() {
       mobileMoneyReview={mobileMoneyReview}
       renderedAt={renderedAt.toISOString()}
       keepOpenCounts={keepOpenCounts}
+      renewalWaits={renewalWaits}
       pendingActivations={pendingActivations.pending}
       pendingTruncated={pendingActivations.truncated}
     />
