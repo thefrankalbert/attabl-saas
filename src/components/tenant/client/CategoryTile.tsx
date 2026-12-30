@@ -3,7 +3,7 @@ import { TenantLink } from './StorefrontLink';
 import { Photo } from '@/components/tenant/client/Photo';
 import { cn } from '@/lib/utils';
 import { CategoryIcon } from './CategoryIcon';
-import { getCategoryIllustration } from './category-illustration';
+import { getRailIllustrations } from './category-illustration';
 
 export interface ClientCategory {
   id: string;
@@ -20,14 +20,12 @@ export interface ClientCategory {
 function CategoryTile({
   category,
   slug,
-  illustrations,
+  illustration,
 }: {
   category: ClientCategory;
   slug: string;
-  illustrations: boolean;
+  illustration: string | null;
 }) {
-  const illustration = illustrations ? getCategoryIllustration(category) : null;
-
   return (
     <TenantLink
       slug={slug}
@@ -74,6 +72,7 @@ interface CategoryRailProps {
 
 /** Deux rangees qui defilent de cote; une seule quand tout tient a l'ecran. */
 export function CategoryRail({ categories, slug, illustrations = true }: CategoryRailProps) {
+  const images = illustrations ? getRailIllustrations(categories) : [];
   return (
     <div
       data-defilement-voulu
@@ -82,12 +81,12 @@ export function CategoryRail({ categories, slug, illustrations = true }: Categor
         categories.length > 2 && 'grid-rows-2',
       )}
     >
-      {categories.map((category) => (
+      {categories.map((category, index) => (
         <CategoryTile
           key={category.id}
           category={category}
           slug={slug}
-          illustrations={illustrations}
+          illustration={images[index] ?? null}
         />
       ))}
     </div>
