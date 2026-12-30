@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { Cancel01Icon, Download01Icon, Share03Icon } from '@hugeicons/core-free-icons';
+import { Download01Icon, Share03Icon } from '@hugeicons/core-free-icons';
 import { Button } from '@/components/ui/button';
 import {
   Sheet,
@@ -14,8 +14,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { useAppShell, useLayer } from '@/components/tenant/app-shell/app-shell-context';
-import { isIosSafari, isStandalone } from '@/lib/platform';
-import { cn } from '@/lib/utils';
+import { detectClientPlatform, isIosSafari, isStandalone } from '@/lib/platform';
 
 // beforeinstallprompt is not in the standard lib DOM types.
 interface BeforeInstallPromptEvent extends Event {
@@ -23,64 +22,34 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
-const DISMISS_KEY = 'attabl-install-dismissed';
-
-// Module-level early capture: on a slow tablet Chrome can fire
-// beforeinstallprompt while the heavy admin shell is still hydrating, before
-// any useEffect listener exists - the event would be lost for the whole page
-// load. Capturing at module evaluation narrows that window to almost nothing.
+// Module-level early capture: Chrome can fire beforeinstallprompt while the
+// heavy admin shell is still hydrating, long before the settings dialog is
+// opened - the event would be lost for the whole page load. The admin shell
+// imports this module statically (through SettingsDialog): keep it that way.
 let earlyCaptured: BeforeInstallPromptEvent | null = null;
 if (typeof window !== 'undefined') {
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     earlyCaptured = e as BeforeInstallPromptEvent;
   });
+  window.addEventListener('appinstalled', () => {
+    earlyCaptured = null;
+  });
 }
 
 /**
- * Dismissible "install this app" prompt. Appears only when the browser fires
- * beforeinstallprompt (installable, not already installed) and the user has not
- * dismissed it before. Uses the accent Button, whose token resolves per shell
- * (blue in admin, brand lime in the storefront), so no hardcoded color and no
- * admin-lime violation. Styling uses app-* tokens so it adapts to light/dark.
- *
- * className lets each mount offset itself above any fixed bottom bar (e.g. the
- * admin bottom-nav) so two fixed elements never overlap.
+ * The one place to install the admin app: "Mon compte" in the settings dialog,
+ * open to every role. Rendered client side only (inside a dialog).
  */
-export function InstallPrompt({ className, label }: { className?: string; label: string }) {
+export function InstallAppSetting() {
   const t = useTranslations('installPrompt');
-  const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
+  const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(() => earlyCaptured);
+  const [installed, setInstalled] = useState(() => isStandalone());
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    // Already installed (standalone) or previously dismissed: never show.
-    if (isStandalone()) return;
-    try {
-      if (localStorage.getItem(DISMISS_KEY) === '1') return;
-    } catch {
-      // localStorage blocked: fall through, the prompt is best-effort.
-    }
-
-    // Pick up an event that fired before this component mounted (early capture).
-    // Deferred to a microtask so the effect does not set state synchronously.
-    if (earlyCaptured) {
-      const captured = earlyCaptured;
-      earlyCaptured = null;
-      queueMicrotask(() => setDeferred(captured));
-    }
-
-    const onPrompt = (e: Event) => {
-      e.preventDefault();
-      // Re-check dismissal here, not just at mount: the browser can fire this
-      // again later in the same session, and a dismissed prompt must stay gone.
-      try {
-        if (localStorage.getItem(DISMISS_KEY) === '1') return;
-      } catch {
-        // localStorage blocked: show rather than silently never offering install.
-      }
-      setDeferred(e as BeforeInstallPromptEvent);
-    };
-    const onInstalled = () => setDeferred(null);
+    // The module listeners above were registered first: earlyCaptured is up to date.
+    const onPrompt = () => setDeferred(earlyCaptured);
+    const onInstalled = () => setInstalled(true);
     window.addEventListener('beforeinstallprompt', onPrompt);
     window.addEventListener('appinstalled', onInstalled);
     return () => {
@@ -89,58 +58,35 @@ export function InstallPrompt({ className, label }: { className?: string; label:
     };
   }, []);
 
-  if (!deferred) return null;
-
-  const dismiss = () => {
-    try {
-      localStorage.setItem(DISMISS_KEY, '1');
-    } catch {
-      // ignore: dismissal just won't persist across reloads.
-    }
-    setDeferred(null);
-  };
-
   const install = async () => {
     try {
-      await deferred.prompt();
-      await deferred.userChoice;
+      await deferred?.prompt();
+      await deferred?.userChoice;
     } catch {
       // The prompt can only be used once; drop it either way.
     }
+    earlyCaptured = null;
     setDeferred(null);
   };
 
+  const help = installed
+    ? t('installed')
+    : deferred
+      ? t('adminBody')
+      : detectClientPlatform() === 'ios' && isIosSafari(navigator.userAgent)
+        ? t('iosHowTo')
+        : t('unavailable');
+
   return (
-    <div
-      className={cn(
-        'fixed inset-x-4 bottom-4 z-40 mx-auto flex max-w-sm items-center gap-3 rounded-xl border border-app-border bg-app-elevated p-3 shadow-lg sm:inset-x-auto sm:right-4',
-        className,
+    <div className="space-y-2">
+      <p className="text-xs font-medium text-[var(--muted-foreground)]">{t('installAppShort')}</p>
+      <p className="text-[13px] text-[var(--muted-foreground)]">{help}</p>
+      {!installed && deferred && (
+        <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={install}>
+          <HugeiconsIcon icon={Download01Icon} size={14} strokeWidth={1.5} />
+          {t('installAppShort')}
+        </Button>
       )}
-      role="region"
-      aria-label={label}
-    >
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-app-hover">
-        <HugeiconsIcon
-          icon={Download01Icon}
-          size={16}
-          strokeWidth={1.5}
-          className="text-app-text-secondary"
-          aria-hidden
-        />
-      </div>
-      <p className="flex-1 text-sm text-app-text">{label}</p>
-      <Button size="sm" onClick={install} className="h-9 shrink-0">
-        {t('install')}
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={dismiss}
-        aria-label={t('close')}
-        className="h-9 w-9 shrink-0"
-      >
-        <HugeiconsIcon icon={Cancel01Icon} size={16} strokeWidth={1.5} />
-      </Button>
     </div>
   );
 }

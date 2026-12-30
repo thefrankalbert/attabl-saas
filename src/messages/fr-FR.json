@@ -2973,6 +2973,7 @@
       "domainLabel": "Domaine",
       "actionSuspend": "Suspendre",
       "actionUnsuspend": "Réactiver",
+      "actionLiftSuspension": "Lever la suspension",
       "actionDelete": "Supprimer",
       "actionRestore": "Restaurer",
       "manageUsers": "Comptes",
@@ -2987,8 +2988,10 @@
       "restoreUser": "Restaurer",
       "confirmSuspendTitle": "Suspendre ce restaurant ?",
       "confirmSuspendDesc": "{name} ne pourra plus prendre de commandes tant qu'il est suspendu. Action réversible.",
+      "cardSuspendWarning": "Attention : son abonnement par carte continue d'être prélevé. Arrêtez-le dans Stripe s'il ne doit plus payer.",
       "confirmDeleteTitle": "Supprimer ce restaurant ?",
       "confirmDeleteDesc": "{name} sera mis à la corbeille et deviendra inaccessible. Restaurable depuis la corbeille.",
+      "cardDeleteWarning": "Son abonnement par carte sera arrêté tout de suite. Si vous restaurez le restaurant, il reviendra fermé, à payer de nouveau.",
       "confirmBanTitle": "Bloquer ce compte ?",
       "confirmBanDesc": "{email} ne pourra plus se connecter tant qu'il est bloqué. Action réversible.",
       "confirmDeleteUserTitle": "Supprimer ce compte ?",
@@ -2999,6 +3002,7 @@
       "cancel": "Annuler",
       "working": "En cours...",
       "done": "Action effectuée",
+      "doneStillClosed": "C'est fait, mais le restaurant reste fermé : son abonnement ou sa suspension l'empêche d'ouvrir.",
       "settings": {
         "tab": "Réglages",
         "cronTitle": "Tâches planifiées",
@@ -3282,6 +3286,7 @@
         "historyEmpty": "Aucune pour l'instant.",
         "historyLine": "{start} au {end} - {plan} - {amount} - {method} - {reference}",
         "plan": "Formule",
+        "choose": "Choisir",
         "months": "Durée payée",
         "monthsOption": "{count, plural, =1 {1 mois} =12 {12 mois (annuel)} other {# mois}}",
         "amount": "Montant reçu",
@@ -3295,6 +3300,8 @@
           "other": "Autre"
         },
         "reference": "Référence du reçu",
+        "referenceHelpCash": "Numéro proposé. Si vous avez rempli un reçu papier, écrivez son numéro à la place.",
+        "referenceHelp": "Écrivez la référence donnée par la banque ou l'opérateur : elle évite d'enregistrer deux fois le même paiement.",
         "note": "Note interne (facultatif)",
         "extendRule": "Essai en cours : la formule payée s'applique tout de suite et la période court à partir de la fin de l'essai. Même formule : la période s'ajoute à la fin de la période en cours. Autre formule : elle commence aujourd'hui.",
         "cancel": "Annuler",
@@ -3320,6 +3327,7 @@
         "confirmAmount": "Montant reçu",
         "confirmMethod": "Moyen de paiement",
         "confirmReference": "Référence",
+        "planChange": "La formule change : {from} jusqu'ici, {to} après confirmation. Vérifiez que c'est bien ce que le client a payé.",
         "priceWarning": "Le montant diffère du tarif {plan} pour cette durée ({expected}). Vérifiez la somme avant de confirmer.",
         "priceUnknown": "Pas de tarif catalogue en {currency} : vérifiez la somme avant de confirmer.",
         "confirmIrreversible": "Une période enregistrée ne s'annule pas d'un clic. En cas d'erreur, ne refaites pas d'activation : contactez le responsable technique pour une correction tracée.",
@@ -7445,18 +7453,13 @@
     "account": "Réglages"
   },
   "installPrompt": {
-    "installApp": "Installer {name}",
-    "subtitle": "Accès rapide en un clic",
-    "install": "Installer",
-    "howTo": "Comment ?",
-    "close": "Fermer",
-    "iosStep1": "1. Appuyez sur Partager",
-    "iosStep2": "2. Sélectionnez \"Sur l'écran d'accueil\"",
-    "installOnHomeScreen": "Installer {appName} sur votre écran d'accueil",
     "installAppShort": "Installer l'app",
     "sheetBody": "La carte de {name} sur votre écran d'accueil, comme une app.",
     "iosHowTo": "Touchez Partager, puis \"Sur l'écran d'accueil\"",
-    "later": "Plus tard"
+    "later": "Plus tard",
+    "adminBody": "Ajoutez une icône sur cet appareil. Elle ouvre la carte de votre restaurant.",
+    "installed": "ATTABL est déjà installé sur cet appareil.",
+    "unavailable": "Installation non proposée ici : cherchez \"Installer l'application\" dans le menu du navigateur (sur iPhone ou iPad, ouvrez ATTABL dans Safari)."
   },
   "appShell": {
     "back": "Retour"

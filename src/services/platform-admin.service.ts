@@ -3,9 +3,10 @@ import { logger } from '@/lib/logger';
 import { isSubscriptionUsable } from '@/lib/plans/features';
 import { RETENTION } from '@/lib/legal/retention';
 import type { SubscriptionStatus } from '@/types/billing';
-import { freezeReasonLabel } from '@/lib/billing/freeze-reason';
+import { FREEZE_REASONS, freezeReasonLabel } from '@/lib/billing/freeze-reason';
 import { ServiceError } from './errors';
 import { isSeatLimitError, SEAT_LIMIT_PLATFORM_MESSAGE } from './plan-enforcement.service';
+import { arreterFacturationStripe, type StripeSubscriptionApi } from './stop-card-billing.service';
 import { createMemberSessionService } from './member-session.service';
 
 /**
@@ -36,6 +37,9 @@ export type PlatformAction =
   /** Journalise mais finalement pas ouvert (etat change entre-temps, erreur). */
   | 'keep_open_tenant_failed'
   | 'soft_delete_tenant'
+  | 'stop_card_billing'
+  /** Journalise mais Stripe a refuse: la carte n'est pas arretee. */
+  | 'stop_card_billing_failed'
   | 'restore_tenant'
   | 'ban_user'
   | 'unban_user'
@@ -58,7 +62,8 @@ export interface AuditInput {
 
 export interface PlatformAdminService {
   suspendTenant(tenantId: string, actor: PlatformActor, reason?: string): Promise<void>;
-  unsuspendTenant(tenantId: string, actor: PlatformActor): Promise<void>;
+  /** `open` faux: suspension levee, mais l'abonnement garde le restaurant ferme. */
+  unsuspendTenant(tenantId: string, actor: PlatformActor): Promise<{ open: boolean }>;
   /**
    * Audit C-083 (owner decision 2026-11-12): only the platform sets a tenant's
    * custom domain (a restaurant could otherwise claim another's address). The
@@ -66,7 +71,8 @@ export interface PlatformAdminService {
    */
   setCustomDomain(tenantId: string, actor: PlatformActor, domain: string | null): Promise<void>;
   softDeleteTenant(tenantId: string, actor: PlatformActor, reason?: string): Promise<void>;
-  restoreTenant(tenantId: string, actor: PlatformActor): Promise<void>;
+  /** `open` faux: sorti de la corbeille, mais gele ou suspendu comme avant. */
+  restoreTenant(tenantId: string, actor: PlatformActor): Promise<{ open: boolean }>;
   banAdminUser(adminUserId: string, actor: PlatformActor, reason?: string): Promise<void>;
   unbanAdminUser(adminUserId: string, actor: PlatformActor): Promise<void>;
   softDeleteAdminUser(adminUserId: string, actor: PlatformActor, reason?: string): Promise<void>;
@@ -108,7 +114,10 @@ export async function recordPlatformAudit(
   return true;
 }
 
-export function createPlatformAdminService(admin: SupabaseClient): PlatformAdminService {
+export function createPlatformAdminService(
+  admin: SupabaseClient,
+  stripe: StripeSubscriptionApi,
+): PlatformAdminService {
   /** See recordPlatformAudit. */
   async function audit(actor: PlatformActor, input: AuditInput): Promise<void> {
     await recordPlatformAudit(admin, actor, input);
@@ -119,10 +128,11 @@ export function createPlatformAdminService(admin: SupabaseClient): PlatformAdmin
     slug: string;
     subscription_status: string;
     freeze_reason: string | null;
+    suspended_at: string | null;
   }> {
     const { data, error } = await admin
       .from('tenants')
-      .select('name, slug, subscription_status, freeze_reason')
+      .select('name, slug, subscription_status, freeze_reason, suspended_at')
       .eq('id', tenantId)
       .maybeSingle();
     if (error) throw new ServiceError('Erreur lors du chargement du restaurant', 'INTERNAL', error);
@@ -154,6 +164,11 @@ export function createPlatformAdminService(admin: SupabaseClient): PlatformAdmin
    * La liste des statuts entitlants n'est PAS recopiee ici: elle vit dans
    * `isSubscriptionUsable`. Une seconde table de verite divergerait au premier
    * statut ajoute.
+   *
+   * Depuis le 2026-12-29, lever une suspension ou sortir de la corbeille n'est
+   * plus refuse pour autant: le geste se fait SANS remettre en service. Refuser
+   * laissait un restaurant suspendu PUIS gele sans aucune sortie, et un
+   * restaurant gele dans la corbeille jusqu'a l'effacement de ses donnees.
    */
   function assertAbonnementUtilisable(
     tenant: { subscription_status: string; freeze_reason: string | null },
@@ -276,12 +291,14 @@ export function createPlatformAdminService(admin: SupabaseClient): PlatformAdmin
 
     async unsuspendTenant(tenantId, actor) {
       const label = await getTenantLabel(tenantId);
-      assertAbonnementUtilisable(label, 'réactiver ce restaurant');
+      const open = isSubscriptionUsable(label.subscription_status as SubscriptionStatus);
+      // Gele sans etre suspendu: il n'y a rien a lever, le refus dit quoi faire.
+      if (!label.suspended_at) assertAbonnementUtilisable(label, 'réactiver ce restaurant');
       const { error, count } = await admin
         .from('tenants')
         .update(
           {
-            is_active: true,
+            is_active: open,
             suspended_at: null,
             suspended_by: null,
             suspend_reason: null,
@@ -301,11 +318,43 @@ export function createPlatformAdminService(admin: SupabaseClient): PlatformAdmin
         targetId: tenantId,
         targetLabel: `${label.name} (${label.slug})`,
         tenantId,
+        metadata: { open },
       });
+      return { open };
     },
 
     async softDeleteTenant(tenantId, actor, reason) {
       const label = await getTenantLabel(tenantId);
+      // Carte d'abord, fermeture ensuite: un echec chez Stripe laisse tout intact.
+      const { data: card, error: cardError } = await admin
+        .from('tenants')
+        .select('id, deleted_at, stripe_customer_id, stripe_subscription_id')
+        .eq('id', tenantId)
+        .maybeSingle();
+      if (cardError || !card) {
+        throw new ServiceError('Échec de la suppression', 'INTERNAL', cardError);
+      }
+      const hasCard = Boolean(card.stripe_subscription_id);
+      if (!card.deleted_at) {
+        // Trace AVANT l'appel: si la fermeture echoue ensuite, la carte est deja
+        // arretee et rien d'autre ne le dirait.
+        const trace = (action: 'stop_card_billing' | 'stop_card_billing_failed') =>
+          audit(actor, {
+            action,
+            targetType: 'tenant',
+            targetId: tenantId,
+            targetLabel: `${label.name} (${label.slug})`,
+            tenantId,
+            metadata: { stripe_subscription_id: card.stripe_subscription_id },
+          });
+        if (hasCard) await trace('stop_card_billing');
+        try {
+          await arreterFacturationStripe(stripe, card);
+        } catch (err) {
+          if (hasCard) await trace('stop_card_billing_failed');
+          throw err;
+        }
+      }
       const { error, count } = await admin
         .from('tenants')
         .update(
@@ -313,6 +362,14 @@ export function createPlatformAdminService(admin: SupabaseClient): PlatformAdmin
             deleted_at: new Date().toISOString(),
             deleted_by: actor.userId,
             is_active: false,
+            // La carte est arretee: le dire tout de suite, sans attendre Stripe.
+            // Sinon une restauration rouvrirait un restaurant que rien ne paie.
+            ...(hasCard &&
+              label.subscription_status !== 'frozen' && {
+                subscription_status: 'frozen',
+                freeze_reason: FREEZE_REASONS.SUBSCRIPTION_DELETED,
+                stripe_subscription_id: null,
+              }),
           },
           { count: 'exact' },
         )
@@ -332,7 +389,10 @@ export function createPlatformAdminService(admin: SupabaseClient): PlatformAdmin
 
     async restoreTenant(tenantId, actor) {
       const label = await getTenantLabel(tenantId);
-      assertAbonnementUtilisable(label, 'restaurer ce restaurant');
+      // Il revient comme il etait: gele ou suspendu, il sort de la corbeille ferme.
+      const open =
+        isSubscriptionUsable(label.subscription_status as SubscriptionStatus) &&
+        !label.suspended_at;
       // Passe le delai de grace de la politique de conservation, les donnees
       // personnelles du restaurant sont (ou vont etre) anonymisées: le remettre en
       // service donnerait un compte vide et des membres sans adresse. La garde
@@ -366,10 +426,7 @@ export function createPlatformAdminService(admin: SupabaseClient): PlatformAdmin
           {
             deleted_at: null,
             deleted_by: null,
-            is_active: true,
-            suspended_at: null,
-            suspended_by: null,
-            suspend_reason: null,
+            is_active: open,
           },
           { count: 'exact' },
         )
@@ -384,7 +441,9 @@ export function createPlatformAdminService(admin: SupabaseClient): PlatformAdmin
         targetId: tenantId,
         targetLabel: `${label.name} (${label.slug})`,
         tenantId,
+        metadata: { open },
       });
+      return { open };
     },
 
     async banAdminUser(adminUserId, actor, reason) {

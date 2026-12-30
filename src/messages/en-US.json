@@ -2973,6 +2973,7 @@
       "domainLabel": "Domain",
       "actionSuspend": "Suspend",
       "actionUnsuspend": "Reactivate",
+      "actionLiftSuspension": "Lift suspension",
       "actionDelete": "Delete",
       "actionRestore": "Restore",
       "manageUsers": "Accounts",
@@ -2987,8 +2988,10 @@
       "restoreUser": "Restore",
       "confirmSuspendTitle": "Suspend this restaurant?",
       "confirmSuspendDesc": "{name} will not be able to take orders while suspended. Reversible.",
+      "cardSuspendWarning": "Warning: its card subscription keeps being charged. Stop it in Stripe if it should no longer pay.",
       "confirmDeleteTitle": "Delete this restaurant?",
       "confirmDeleteDesc": "{name} will be moved to trash and become unreachable. Restorable from trash.",
+      "cardDeleteWarning": "Its card subscription will be stopped right away. If you restore the restaurant, it will come back closed, to be paid again.",
       "confirmBanTitle": "Block this account?",
       "confirmBanDesc": "{email} will not be able to sign in while blocked. Reversible.",
       "confirmDeleteUserTitle": "Delete this account?",
@@ -2999,6 +3002,7 @@
       "cancel": "Cancel",
       "working": "Working...",
       "done": "Done",
+      "doneStillClosed": "Done, but the restaurant stays closed: its subscription or its suspension keeps it from opening.",
       "settings": {
         "tab": "Settings",
         "cronTitle": "Scheduled jobs",
@@ -3282,6 +3286,7 @@
         "historyEmpty": "None yet.",
         "historyLine": "{start} to {end} - {plan} - {amount} - {method} - {reference}",
         "plan": "Plan",
+        "choose": "Choose",
         "months": "Paid duration",
         "monthsOption": "{count, plural, =1 {1 month} =12 {12 months (yearly)} other {# months}}",
         "amount": "Amount received",
@@ -3295,6 +3300,8 @@
           "other": "Other"
         },
         "reference": "Receipt reference",
+        "referenceHelpCash": "Suggested number. If you filled in a paper receipt, enter its number instead.",
+        "referenceHelp": "Enter the reference given by the bank or the operator: it keeps the same payment from being recorded twice.",
         "note": "Internal note (optional)",
         "extendRule": "Trial in progress: the paid plan applies right away and the period runs from the end of the trial. Same plan: the period is added to the end of the current one. Other plan: it starts today.",
         "cancel": "Cancel",
@@ -3320,6 +3327,7 @@
         "confirmAmount": "Amount received",
         "confirmMethod": "Payment method",
         "confirmReference": "Reference",
+        "planChange": "The plan changes: {from} until now, {to} once confirmed. Check that this is what the customer paid for.",
         "priceWarning": "The amount differs from the {plan} price for this duration ({expected}). Check the amount before confirming.",
         "priceUnknown": "No catalogue price in {currency}: check the amount before confirming.",
         "confirmIrreversible": "A saved period cannot be undone in one click. If there is a mistake, do not activate again: contact the technical lead for a traced correction.",
@@ -7445,18 +7453,13 @@
     "account": "Settings"
   },
   "installPrompt": {
-    "installApp": "Install {name}",
-    "subtitle": "Quick one-tap access",
-    "install": "Install",
-    "howTo": "How?",
-    "close": "Close",
-    "iosStep1": "1. Tap Share",
-    "iosStep2": "2. Select Add to Home Screen",
-    "installOnHomeScreen": "Install {appName} on your home screen",
     "installAppShort": "Install the app",
     "sheetBody": "The {name} menu on your home screen, like an app.",
     "iosHowTo": "Tap Share, then Add to Home Screen",
-    "later": "Not now"
+    "later": "Not now",
+    "adminBody": "Add an icon on this device. It opens your restaurant menu.",
+    "installed": "ATTABL is already installed on this device.",
+    "unavailable": "Install is not offered here: look for \"Install app\" in your browser menu (on iPhone or iPad, open ATTABL in Safari)."
   },
   "appShell": {
     "back": "Back"

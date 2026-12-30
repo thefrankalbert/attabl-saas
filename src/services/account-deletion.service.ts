@@ -3,6 +3,7 @@ import { logger } from '@/lib/logger';
 import { toPostes } from '@/lib/permissions';
 import { ServiceError } from './errors';
 import { createAssignmentService } from './assignment.service';
+import { arreterFacturationStripe, type StripeSubscriptionApi } from './stop-card-billing.service';
 
 /**
  * Suppression de compte depuis l'application (Apple, guideline 5.1.1(v)).
@@ -34,15 +35,6 @@ import { createAssignmentService } from './assignment.service';
  * abonnement: la personne reessaie, Stripe ne liste plus rien de vivant et la
  * fermeture passe. Chaque etape est idempotente, donc reessayer converge.
  */
-
-interface StripeSubscriptionApi {
-  subscriptions: {
-    list(params: { customer: string; status: 'all'; limit: number }): Promise<{
-      data: { id: string; status: string; metadata?: Record<string, string> | null }[];
-    }>;
-    cancel(subscriptionId: string): Promise<unknown>;
-  };
-}
 
 interface AccountDeletionDeps {
   /** Client service_role. */
@@ -88,19 +80,8 @@ interface MembershipRow {
 /** Mots acceptes pour confirmer le chemin du personnel, quelle que soit la langue. */
 const STAFF_CONFIRMATION_WORDS = ['supprimer', 'delete'];
 
-/** Statuts Stripe sans plus rien a facturer: rien a annuler. */
-const STRIPE_DEAD_STATUSES = ['canceled', 'incomplete_expired'];
-
 function normaliser(valeur: string): string {
   return valeur.trim().replace(/\s+/g, ' ').toLowerCase();
-}
-
-function estIntrouvableChezStripe(err: unknown): boolean {
-  return (
-    typeof err === 'object' &&
-    err !== null &&
-    (err as { code?: string }).code === 'resource_missing'
-  );
 }
 
 /**
@@ -188,69 +169,6 @@ export function createAccountDeletionService({ admin, stripe }: AccountDeletionD
     }
   }
 
-  function echecStripe(err: unknown, tenantId: string): ServiceError {
-    logger.error('Suppression de compte: annulation Stripe impossible, rien fermé', err, {
-      tenantId,
-    });
-    return new ServiceError(
-      "Impossible d'arrêter l'abonnement pour le moment. Rien n'a été supprimé, réessayez.",
-      'INTERNAL',
-    );
-  }
-
-  /**
-   * Annule TOUT abonnement encore vivant du client Stripe du restaurant, pas
-   * seulement l'identifiant stocke: un second abonnement (double caisse,
-   * identifiant perime) continuerait sinon a facturer un restaurant ferme.
-   *
-   * Defense en profondeur: un abonnement dont `metadata.tenant_id` (pose par
-   * la caisse) designe un AUTRE restaurant n'est jamais annule, même s'il est
-   * rattache au meme client Stripe ou a l'identifiant stocke.
-   */
-  async function arreterFacturationStripe(tenant: TenantRow): Promise<void> {
-    const ids = new Set<string>();
-    const etrangers = new Set<string>();
-    if (tenant.stripe_subscription_id) ids.add(tenant.stripe_subscription_id);
-
-    if (tenant.stripe_customer_id) {
-      try {
-        const { data } = await stripe.subscriptions.list({
-          customer: tenant.stripe_customer_id,
-          status: 'all',
-          limit: 100,
-        });
-        for (const sub of data) {
-          const proprietaire = sub.metadata?.tenant_id;
-          if (proprietaire && proprietaire !== tenant.id) {
-            etrangers.add(sub.id);
-          } else if (!STRIPE_DEAD_STATUSES.includes(sub.status)) {
-            ids.add(sub.id);
-          }
-        }
-      } catch (err) {
-        // Client inconnu chez Stripe: il n'a aucun abonnement a annuler.
-        if (!estIntrouvableChezStripe(err)) throw echecStripe(err, tenant.id);
-      }
-    }
-
-    for (const id of ids) {
-      if (etrangers.has(id)) {
-        logger.warn("Suppression de compte: abonnement d'un autre restaurant ignore", {
-          tenantId: tenant.id,
-          subscriptionId: id,
-        });
-        continue;
-      }
-      try {
-        await stripe.subscriptions.cancel(id);
-      } catch (err) {
-        // "Introuvable" = deja annule (reponse mesuree de Stripe, voir
-        // stripe-webhook/double-abonnement.ts): c'est l'etat recherche.
-        if (!estIntrouvableChezStripe(err)) throw echecStripe(err, tenant.id);
-      }
-    }
-  }
-
   return {
     /**
      * Ferme le restaurant courant de son proprietaire.
@@ -285,7 +203,7 @@ export function createAccountDeletionService({ admin, stripe }: AccountDeletionD
         tenantId: tenant.id,
         channel: input.channel,
       });
-      await arreterFacturationStripe(tenant);
+      await arreterFacturationStripe(stripe, tenant);
 
       // Uniquement CETTE ligne: les autres restaurants du groupe restent ouverts.
       const { error: erreurFermeture } = await admin

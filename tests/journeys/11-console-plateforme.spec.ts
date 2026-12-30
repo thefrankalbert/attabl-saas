@@ -260,12 +260,89 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
     });
   });
 
+  test('especes: un numero de recu est propose, un virement garde le sien', async ({
+    browser,
+  }, info) => {
+    for (const [largeur, sombre, nom] of [
+      [375, true, '375-sombre'],
+      [1280, false, '1280-clair'],
+    ] as const) {
+      const page = await console_(browser, largeur, sombre);
+      await ligne(page, 'Hotel du Fleuve').getByRole('button', { name: 'Abonnement' }).click();
+      const fenetre = page.getByRole('dialog');
+      // Jamais paye: rien n'est choisi d'avance, et rien ne passe sans ces choix.
+      const reference = fenetre.getByLabel('Référence du reçu');
+      const formule = fenetre.getByLabel('Formule', { exact: true });
+      const moyen = fenetre.getByLabel('Moyen de paiement');
+      await expect(fenetre.getByText('Aucune pour l')).toBeVisible();
+      await expect(formule).toHaveText('Choisir');
+      await expect(moyen).toHaveText('Choisir');
+      await expect(reference).toHaveValue('');
+      await capturer(page, info, `abonnement-ouverture-${nom}`);
+      await fenetre.getByRole('button', { name: "Vérifier avant d'activer" }).click();
+      await expect(fenetre.getByText('Choisissez la formule payée')).toBeVisible();
+      await expect(fenetre.getByText('Choisissez le moyen de paiement reçu')).toBeVisible();
+
+      await moyen.click();
+      await page.getByRole('option', { name: 'Espèces' }).click();
+      await expect(reference).toHaveValue(/^ATTABL-\d{8}-[A-Z0-9]{6}$/);
+      await reference.evaluate((champ) => champ.scrollIntoView({ block: 'center' }));
+      await expect(reference).toBeInViewport({ ratio: 1 });
+      await capturer(page, info, `numero-recu-${nom}`);
+      await moyen.click();
+      await page.getByRole('option', { name: 'Virement' }).click();
+      await expect(reference).toHaveValue('');
+      await page.context().close();
+    }
+  });
+
+  test('client deja payant: sa formule est proposee, un changement est annonce', async ({
+    browser,
+  }, info) => {
+    for (const [largeur, sombre, nom] of [
+      [375, true, '375-sombre'],
+      [1280, false, '1280-clair'],
+    ] as const) {
+      const page = await console_(browser, largeur, sombre);
+      await ligne(page, 'Le Baobab').getByRole('button', { name: 'Abonnement' }).click();
+      const fenetre = page.getByRole('dialog');
+      const formule = fenetre.getByLabel('Formule', { exact: true });
+      const verifier = fenetre.getByRole('button', { name: "Vérifier avant d'activer" });
+      await expect(formule).toHaveText('Pro');
+      await formule.click();
+      await page.getByRole('option', { name: 'Starter' }).click();
+      await fenetre.getByLabel('Montant reçu').fill('79000');
+      await fenetre.getByLabel('Moyen de paiement').click();
+      await page.getByRole('option', { name: 'Virement' }).click();
+      await fenetre.getByLabel('Référence du reçu').fill('VIR-FORMULE-01');
+      await verifier.click();
+      const change = fenetre.getByText(/La formule change : Pro jusqu'ici, Starter/);
+      await change.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await expect(change).toBeInViewport({ ratio: 1 });
+      await expect(fenetre.getByText(/Le montant diffère du tarif Starter/)).toBeVisible();
+      await capturer(page, info, `formule-changee-${nom}`);
+
+      await fenetre.getByRole('button', { name: 'Modifier' }).click();
+      await formule.click();
+      await page.getByRole('option', { name: 'Pro' }).click();
+      await verifier.click();
+      await expect(fenetre.getByText('Pro - 1 mois')).toBeVisible();
+      await expect(change).toHaveCount(0);
+      await expect(fenetre.getByText(/Le montant diffère/)).toHaveCount(0);
+      await page.context().close();
+    }
+  });
+
   test('le paiement arrive: abonnement enregistre, le restaurant reste ouvert', async ({
     browser,
   }) => {
     const page = await console_(browser);
     await ligne(page, 'Hotel du Fleuve').getByRole('button', { name: 'Abonnement' }).click();
     const fenetre = page.getByRole('dialog');
+    await fenetre.getByLabel('Formule', { exact: true }).click();
+    await page.getByRole('option', { name: 'Starter' }).click();
+    await fenetre.getByLabel('Moyen de paiement').click();
+    await page.getByRole('option', { name: 'Virement' }).click();
     await fenetre.getByLabel('Montant reçu').fill('39000');
     await fenetre.getByLabel('Référence du reçu').fill('VIR-2026-001');
     await fenetre.getByRole('button', { name: "Vérifier avant d'activer" }).click();
@@ -279,5 +356,90 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
 
     expect(await etat()).toMatchObject({ subscription_status: 'active', is_active: true });
     expect([200, 201]).toContain(await commander());
+  });
+
+  test('paye par carte: supprimer arrete la carte, suspendre previent qu elle continue', async ({
+    browser,
+  }, info) => {
+    const db = getAdmin();
+    const carte = async (stripe_subscription_id: string | null) => {
+      const { error } = await db
+        .from('tenants')
+        .update({ stripe_subscription_id })
+        .eq('slug', 'console-paye');
+      expect(error).toBeNull();
+    };
+    await carte('sub_parcours_console');
+    for (const [largeur, sombre, nom] of [
+      [375, true, '375-sombre'],
+      [1280, false, '1280-clair'],
+    ] as const) {
+      const page = await console_(browser, largeur, sombre);
+      for (const [bouton, texte, image] of [
+        ['Suspendre', /abonnement par carte continue d'être prélevé/, 'carte-suspendre'],
+        ['Supprimer', /abonnement par carte sera arrêté tout de suite/, 'carte-supprimer'],
+      ] as const) {
+        await ligne(page, 'Le Baobab').getByRole('button', { name: bouton, exact: true }).click();
+        await expect(page.getByText(texte)).toBeInViewport({ ratio: 1 });
+        // La fenetre tient entre les deux bords de l'ecran.
+        const cadre = await page.getByRole('dialog').boundingBox();
+        expect(cadre?.x).toBeGreaterThanOrEqual(0);
+        expect((cadre?.x ?? 0) + (cadre?.width ?? Infinity)).toBeLessThanOrEqual(largeur);
+        await capturer(page, info, `${image}-${nom}`);
+        await page.keyboard.press('Escape');
+        await expect(page.getByText(texte)).toHaveCount(0);
+      }
+      // Temoin: sans carte, aucun de ces messages.
+      await ligne(page, 'Chez Awa').getByRole('button', { name: 'Supprimer', exact: true }).click();
+      await expect(page.getByText('Supprimer ce restaurant ?')).toBeVisible();
+      await expect(page.getByText(/abonnement par carte/)).toHaveCount(0);
+      await page.context().close();
+    }
+    await carte(null);
+  });
+
+  test('suspendu et gele: la suspension se leve, le restaurant reste ferme et l ecran le dit', async ({
+    browser,
+  }, info) => {
+    const db = getAdmin();
+    for (const [largeur, sombre, nom] of [
+      [375, true, '375-sombre'],
+      [1280, false, '1280-clair'],
+    ] as const) {
+      const { error } = await db
+        .from('tenants')
+        .update({
+          subscription_status: 'frozen',
+          freeze_reason: 'mobile_money_unpaid',
+          is_active: false,
+          suspended_at: dans(-1),
+        })
+        .eq('slug', 'console-suspendu');
+      expect(error).toBeNull();
+      const page = await console_(browser, largeur, sombre);
+      const l = ligne(page, 'La Terrasse');
+      const lever = l.getByRole('button', { name: 'Lever la suspension' });
+      await expect(lever).toBeVisible();
+      await expect(l.getByRole('button', { name: 'Réactiver' })).toHaveCount(0);
+      await l.scrollIntoViewIfNeeded();
+      await capturer(page, info, `suspendu-gele-avant-${nom}`);
+      await lever.click();
+      await expect(page.getByText(/le restaurant reste fermé/)).toBeVisible();
+      await expect(lever).toHaveCount(0);
+      await capturer(page, info, `suspendu-gele-apres-${nom}`);
+      await page.context().close();
+
+      const { data } = await db
+        .from('tenants')
+        .select('subscription_status, freeze_reason, is_active, suspended_at')
+        .eq('slug', 'console-suspendu')
+        .single();
+      expect(data).toEqual({
+        subscription_status: 'frozen',
+        freeze_reason: 'mobile_money_unpaid',
+        is_active: false,
+        suspended_at: null,
+      });
+    }
   });
 });

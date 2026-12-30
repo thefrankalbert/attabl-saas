@@ -75,7 +75,7 @@ interface PlatformConsoleProps {
   pendingTruncated: boolean;
 }
 
-type ActionResult = { success?: boolean; error?: string; code?: string };
+type ActionResult = { success?: boolean; error?: string; code?: string; stillClosed?: boolean };
 // Cinq onglets ne tiennent pas sur une ligne a 375 px (mesure) : ils passent
 // sur deux lignes en partageant la largeur, une seule ligne des `sm`.
 const TAB_TRIGGER = 'flex-1 px-2 sm:flex-none sm:px-3';
@@ -142,7 +142,7 @@ export function PlatformConsole({
       if (res.error) {
         toast.error(res.error);
       } else {
-        toast.success(t('done'));
+        toast.success(t(res.stillClosed ? 'doneStillClosed' : 'done'));
         setConfirm(null);
         router.refresh();
       }
@@ -393,7 +393,12 @@ export function PlatformConsole({
                                 onClick={() =>
                                   setConfirm({
                                     title: t('confirmSuspendTitle'),
-                                    description: t('confirmSuspendDesc', { name: tn.name }),
+                                    description: [
+                                      t('confirmSuspendDesc', { name: tn.name }),
+                                      tn.stripe_subscription_id && t('cardSuspendWarning'),
+                                    ]
+                                      .filter(Boolean)
+                                      .join(' '),
                                     confirmLabel: t('actionSuspend'),
                                     withReason: true,
                                     onConfirm: (reason) =>
@@ -404,8 +409,8 @@ export function PlatformConsole({
                                 {t('actionSuspend')}
                               </Button>
                             ) : (
-                              // Gele, resilie ou en pause: le serveur refuserait toujours.
-                              usable && (
+                              // Gele, resilie ou en pause sans suspension: rien a lever.
+                              (usable || tn.suspended_at) && (
                                 <Button
                                   variant="outline"
                                   size="sm"
@@ -413,7 +418,7 @@ export function PlatformConsole({
                                   disabled={isPending}
                                   onClick={() => run(() => actionUnsuspendTenant(tn.id))}
                                 >
-                                  {t('actionUnsuspend')}
+                                  {t(usable ? 'actionUnsuspend' : 'actionLiftSuspension')}
                                 </Button>
                               )
                             )}
@@ -425,7 +430,12 @@ export function PlatformConsole({
                               onClick={() =>
                                 setConfirm({
                                   title: t('confirmDeleteTitle'),
-                                  description: t('confirmDeleteDesc', { name: tn.name }),
+                                  description: [
+                                    t('confirmDeleteDesc', { name: tn.name }),
+                                    tn.stripe_subscription_id && t('cardDeleteWarning'),
+                                  ]
+                                    .filter(Boolean)
+                                    .join(' '),
                                   confirmLabel: t('actionDelete'),
                                   destructive: true,
                                   withReason: true,

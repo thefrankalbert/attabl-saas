@@ -35,6 +35,7 @@ vi.mock('@/lib/supabase/admin', () => ({
   }),
 }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), updateTag: vi.fn() }));
+vi.mock('@/lib/stripe/server', () => ({ stripe: {} }));
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }));
 
 import * as actions from '../platform-admin';
@@ -70,6 +71,8 @@ const ordinaires: Array<[string, () => Promise<unknown>]> = [
 beforeEach(() => {
   vi.clearAllMocks();
   requireSuperAdmin.mockResolvedValue({ user: { id: 'u1', email: 'a@b.c' } });
+  service.unsuspendTenant.mockResolvedValue({ open: true });
+  service.restoreTenant.mockResolvedValue({ open: true });
 });
 
 describe('actions plateforme: fenetre de 15 min pour les ecritures', () => {
@@ -97,6 +100,16 @@ describe('actions plateforme: fenetre de 15 min pour les ecritures', () => {
       for (const fn of Object.values(service)) expect(fn).not.toHaveBeenCalled();
     },
   );
+
+  it.each([
+    ['actionUnsuspendTenant', () => actions.actionUnsuspendTenant(ID)],
+    ['actionRestoreTenant', () => actions.actionRestoreTenant(ID)],
+  ])('%s dit si le restaurant reste ferme', async (_nom, appel) => {
+    expect(await appel()).toEqual({ success: true, stillClosed: false });
+    service.unsuspendTenant.mockResolvedValue({ open: false });
+    service.restoreTenant.mockResolvedValue({ open: false });
+    expect(await appel()).toEqual({ success: true, stillClosed: true });
+  });
 
   it('un refus ordinaire (non super administrateur) ne porte pas de code', async () => {
     requireSuperAdmin.mockRejectedValue(new AuthError('Acces refuse', 403));
