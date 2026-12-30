@@ -2707,7 +2707,7 @@
       "termsNote": "By creating an account, you accept the <terms>Terms of Service</terms> and the <privacy>Privacy Policy</privacy>.",
       "trialNote": "14 days free - no commitment",
       "legalNotice": "<terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>",
-      "accountDeletedSuccess": "Done: your account is deleted. Thank you for working with ATTABL."
+      "accountDeletedSuccess": "Done: your request is recorded. Thank you for working with ATTABL."
     },
     "confirm": {
       "title": "Check your inbox",
@@ -7995,9 +7995,9 @@
     "owner_title": "Delete my account",
     "owner_line1": "The restaurant closes right away, for the whole team and for any other owners.",
     "owner_line2": "Your subscription stops today. Nothing more will be charged for this restaurant.",
-    "owner_line3": "The restaurant's data and your account are erased after 30 days. If you run other restaurants, they stay open and your account stays active for them.",
+    "owner_line3": "After 30 days, your account and your team's contact details are erased. Orders and payments are kept, without customer names after 90 days. If you run other restaurants, they stay open and your account stays active.",
     "owner_dialogTitle": "Close this restaurant and delete my account?",
-    "owner_dialogWarning": "Any owner can close this restaurant. After 30 days, nothing can be recovered.",
+    "owner_dialogWarning": "Any owner can close this restaurant. After 30 days, it can no longer be reopened.",
     "owner_confirmLabel": "To confirm, type the restaurant name:",
     "owner_confirmButton": "Close and delete",
     "staff_title": "Delete my account",
