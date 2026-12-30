@@ -2707,7 +2707,7 @@
       "termsNote": "En créant un compte, vous acceptez les <terms>conditions d'utilisation</terms> et la <privacy>politique de confidentialité</privacy>.",
       "trialNote": "14 jours gratuits - aucun engagement",
       "legalNotice": "<terms>Conditions d'utilisation</terms> et <privacy>confidentialité</privacy>",
-      "accountDeletedSuccess": "C'est fait : votre compte est supprimé. Merci d'avoir travaillé avec ATTABL."
+      "accountDeletedSuccess": "C'est fait : votre demande est enregistrée. Merci d'avoir travaillé avec ATTABL."
     },
     "confirm": {
       "title": "Vérifiez votre boîte mail",
@@ -7807,7 +7807,7 @@
     "owner_title": "Supprimer mon compte",
     "owner_line1": "Le restaurant ferme tout de suite, pour toute l'équipe et pour les autres propriétaires s'il y en a.",
     "owner_line2": "Votre abonnement s'arrête aujourd'hui. Plus rien ne vous sera facturé pour ce restaurant.",
-    "owner_line3": "Au bout de 30 jours, votre nom, votre e-mail et votre téléphone sont effacés, comme ceux de l'équipe, et votre compte ne sert plus. Les commandes et les paiements sont conservés. Le nom des clients en est retiré au plus tard 90 jours après la commande. Si vous gérez d'autres restaurants, ils restent ouverts et votre compte reste actif pour eux.",
+    "owner_line3": "Au bout de 30 jours, votre compte et les coordonnées de l'équipe sont effacés. Les commandes et les paiements sont conservés, sans le nom des clients après 90 jours. Si vous gérez d'autres restaurants, ils restent ouverts et votre compte reste actif.",
     "owner_dialogTitle": "Fermer ce restaurant et supprimer mon compte ?",
     "owner_dialogWarning": "N'importe quel propriétaire peut fermer ce restaurant. Après 30 jours, il ne pourra plus être rouvert.",
     "owner_confirmLabel": "Pour confirmer, tapez le nom du restaurant :",
