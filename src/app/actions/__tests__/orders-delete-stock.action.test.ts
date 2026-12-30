@@ -105,14 +105,10 @@ describe('actionDeleteOrders rend le stock avant de supprimer', () => {
     expect(release).toHaveBeenCalledWith(id(1), TENANT);
   });
 
-  it('le journal garde le statut d avant', async () => {
+  it('l annulation a lieu sans ligne ecrite par l application (la base l ecrit)', async () => {
     await actionDeleteOrders([id(1)]);
-    expect(auditLog).toHaveBeenCalledTimes(1);
-    expect(auditLog.mock.calls[0][0]).toMatchObject({
-      entityId: id(1),
-      oldData: { status: 'pending' },
-      newData: { status: 'cancelled', order_number: 'CMD-1' },
-    });
+    expect(cancelOrder).toHaveBeenCalledWith(id(1), TENANT);
+    expect(auditLog).not.toHaveBeenCalled();
   });
 
   it('deja annulee : pas de seconde annulation, la remise est rejouee', async () => {
@@ -166,7 +162,8 @@ describe('actionDeleteOrders rend le stock avant de supprimer', () => {
     cancelOrder.mockResolvedValueOnce(true).mockResolvedValue(false);
     await actionDeleteOrders([id(1)]);
     await actionDeleteOrders([id(1)]);
-    expect(auditLog).toHaveBeenCalledTimes(1);
+    expect(cancelOrder).toHaveBeenCalledTimes(2);
+    expect(auditLog).not.toHaveBeenCalled();
   });
 
   it('la table est liberee apres la suppression, une fois par visite', async () => {
