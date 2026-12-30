@@ -328,6 +328,30 @@ $$;
 ALTER FUNCTION "private"."admin_users_plafond_sieges"() OWNER TO "postgres";
 
 --
+-- Name: article_pour_journal("jsonb"); Type: FUNCTION; Schema: private; Owner: postgres
+--
+
+CREATE FUNCTION "private"."article_pour_journal"("p_ligne" "jsonb") RETURNS "jsonb"
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+  SELECT jsonb_build_object(
+    'id', p_ligne -> 'id',
+    'menu_item_id', p_ligne -> 'menu_item_id',
+    'variant_id', p_ligne -> 'variant_id',
+    'item_name', p_ligne -> 'item_name',
+    'item_name_en', p_ligne -> 'item_name_en',
+    'quantity', p_ligne -> 'quantity',
+    'price_at_order', p_ligne -> 'price_at_order',
+    'modifiers', p_ligne -> 'modifiers',
+    'selected_option', p_ligne -> 'selected_option',
+    'selected_variant', p_ligne -> 'selected_variant');
+$$;
+
+
+ALTER FUNCTION "private"."article_pour_journal"("p_ligne" "jsonb") OWNER TO "postgres";
+
+--
 -- Name: autorisation_de_la_transaction("text", "uuid"); Type: FUNCTION; Schema: private; Owner: postgres
 --
 
@@ -488,7 +512,9 @@ BEGIN
                                                  'approbateur_nom', private.nom_membre(v_a.approbateur_id),
                                                  'demandeur_id', v_a.demandeur_id,
                                                  'demandeur_nom', private.nom_membre(v_a.demandeur_id),
-                                                 'montant', p_montant));
+                                                 'montant', p_montant,
+                                                 'order_number', (SELECT o.order_number FROM public.orders o
+                                                                   WHERE o.id = v_a.order_id AND o.tenant_id = p_tenant)));
   RETURN v_a.approbateur_id;
 END;
 $$;
@@ -936,6 +962,111 @@ $$;
 
 
 ALTER FUNCTION "private"."journaliser"("p_tenant" "uuid", "p_action" "text", "p_entity_type" "text", "p_entity_id" "uuid", "p_metadata" "jsonb", "p_old" "jsonb", "p_new" "jsonb") OWNER TO "postgres";
+
+--
+-- Name: journaliser_articles_commande(); Type: FUNCTION; Schema: private; Owner: postgres
+--
+
+CREATE FUNCTION "private"."journaliser_articles_commande"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+DECLARE
+  v_ecarts jsonb;
+BEGIN
+  -- Le jeton est lu sans auth.uid(), qui leve une erreur sur un jeton de service
+  -- sans identifiant valide.
+  IF coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role', '')
+     <> 'authenticated' THEN
+    RETURN NULL;
+  END IF;
+
+  IF TG_OP = 'DELETE' THEN
+    SELECT jsonb_agg(jsonb_build_object('commande', a.order_id,
+                                        'avant', private.article_pour_journal(to_jsonb(a))))
+      INTO v_ecarts
+      FROM lignes_avant a;
+  ELSE
+    SELECT jsonb_agg(jsonb_build_object('commande', x.commande, 'avant', x.avant, 'apres', x.apres))
+      INTO v_ecarts
+      FROM (
+        SELECT a.order_id AS commande,
+               private.article_pour_journal(to_jsonb(a)) AS avant,
+               CASE WHEN p.order_id = a.order_id
+                    THEN private.article_pour_journal(to_jsonb(p)) END AS apres
+          FROM lignes_avant a
+          LEFT JOIN lignes_apres p ON p.id = a.id
+        UNION ALL
+        -- Article arrive d'une autre commande.
+        SELECT p.order_id, NULL::jsonb, private.article_pour_journal(to_jsonb(p))
+          FROM lignes_apres p
+          LEFT JOIN lignes_avant a ON a.id = p.id
+         WHERE a.order_id IS DISTINCT FROM p.order_id
+      ) x
+     WHERE x.avant IS DISTINCT FROM x.apres;
+  END IF;
+  IF v_ecarts IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  PERFORM private.journaliser(
+            e.tenant_id, 'update', 'order', e.id,
+            jsonb_build_object('source', 'base', 'payment_status', e.payment_status,
+                               'avant', e.avant, 'apres', e.apres),
+            jsonb_build_object('articles', e.resume_avant),
+            jsonb_build_object('order_number', e.order_number, 'articles', e.resume_apres))
+     FROM (
+       SELECT o.id, o.tenant_id, o.order_number, o.payment_status,
+              coalesce(jsonb_agg(j.v -> 'avant' ORDER BY j.v -> 'avant' ->> 'id')
+                       FILTER (WHERE jsonb_typeof(j.v -> 'avant') = 'object'), '[]'::jsonb) AS avant,
+              coalesce(jsonb_agg(j.v -> 'apres' ORDER BY j.v -> 'apres' ->> 'id')
+                       FILTER (WHERE jsonb_typeof(j.v -> 'apres') = 'object'), '[]'::jsonb) AS apres,
+              string_agg(private.resume_article(j.v -> 'avant', coalesce(o.display_currency, t.currency)),
+                         ', ' ORDER BY j.v -> 'avant' ->> 'id') AS resume_avant,
+              string_agg(private.resume_article(j.v -> 'apres', coalesce(o.display_currency, t.currency)),
+                         ', ' ORDER BY j.v -> 'apres' ->> 'id') AS resume_apres
+         FROM jsonb_array_elements(v_ecarts) AS j(v)
+         -- Commande supprimee : elle n'est deja plus la, sa propre ligne suffit.
+         JOIN public.orders o ON o.id = (j.v ->> 'commande')::uuid
+         -- Un restaurant en cours d'effacement n'est deja plus la.
+         JOIN public.tenants t ON t.id = o.tenant_id
+        GROUP BY o.id
+     ) e;
+  RETURN NULL;
+END;
+$$;
+
+
+ALTER FUNCTION "private"."journaliser_articles_commande"() OWNER TO "postgres";
+
+--
+-- Name: journaliser_commande_annulee(); Type: FUNCTION; Schema: private; Owner: postgres
+--
+
+CREATE FUNCTION "private"."journaliser_commande_annulee"() RETURNS "trigger"
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+BEGIN
+  IF coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role', '')
+     <> 'authenticated' THEN
+    RETURN NULL;
+  END IF;
+  -- Annulee avec le code d'un responsable dans cette transaction : ligne deja ecrite.
+  IF private.autorisation_de_la_transaction('cancel', NEW.id) THEN
+    RETURN NULL;
+  END IF;
+  PERFORM private.journaliser(
+    NEW.tenant_id, 'update', 'order', NEW.id,
+    jsonb_build_object('source', 'base', 'payment_status', NEW.payment_status, 'total', NEW.total),
+    jsonb_build_object('status', OLD.status),
+    jsonb_build_object('status', NEW.status, 'order_number', NEW.order_number));
+  RETURN NULL;
+END;
+$$;
+
+
+ALTER FUNCTION "private"."journaliser_commande_annulee"() OWNER TO "postgres";
 
 --
 -- Name: journaliser_commandes_supprimees(); Type: FUNCTION; Schema: private; Owner: postgres
@@ -1589,6 +1720,24 @@ $$;
 
 
 ALTER FUNCTION "private"."refuser_statut_commande_a_valider"() OWNER TO "postgres";
+
+--
+-- Name: resume_article("jsonb", "text"); Type: FUNCTION; Schema: private; Owner: postgres
+--
+
+CREATE FUNCTION "private"."resume_article"("p_article" "jsonb", "p_devise" "text") RETURNS "text"
+    LANGUAGE "sql" IMMUTABLE
+    SET "search_path" TO ''
+    AS $$
+  SELECT format('%s x %s (%s)', p_article ->> 'quantity', p_article ->> 'item_name',
+                concat_ws(' ', CASE WHEN p_devise IN ('EUR', 'USD')
+                                    THEN round((p_article ->> 'price_at_order')::numeric / 100, 2)::text
+                                    ELSE p_article ->> 'price_at_order' END, p_devise))
+   WHERE jsonb_typeof(p_article) = 'object';
+$$;
+
+
+ALTER FUNCTION "private"."resume_article"("p_article" "jsonb", "p_devise" "text") OWNER TO "postgres";
 
 --
 -- Name: sans_prix("jsonb"); Type: FUNCTION; Schema: private; Owner: postgres
@@ -15597,6 +15746,27 @@ CREATE TRIGGER "trg_item_suggestions_modifiee_devient_manuelle" BEFORE UPDATE ON
 
 
 --
+-- Name: order_items trg_journal_articles_modifies; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER "trg_journal_articles_modifies" AFTER UPDATE ON "public"."order_items" REFERENCING OLD TABLE AS "lignes_avant" NEW TABLE AS "lignes_apres" FOR EACH STATEMENT EXECUTE FUNCTION "private"."journaliser_articles_commande"();
+
+
+--
+-- Name: order_items trg_journal_articles_retires; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER "trg_journal_articles_retires" AFTER DELETE ON "public"."order_items" REFERENCING OLD TABLE AS "lignes_avant" FOR EACH STATEMENT EXECUTE FUNCTION "private"."journaliser_articles_commande"();
+
+
+--
+-- Name: orders trg_journal_commande_annulee; Type: TRIGGER; Schema: public; Owner: postgres
+--
+
+CREATE TRIGGER "trg_journal_commande_annulee" AFTER UPDATE ON "public"."orders" FOR EACH ROW WHEN ((("new"."status" = 'cancelled'::"text") AND ("old"."status" IS DISTINCT FROM 'cancelled'::"text"))) EXECUTE FUNCTION "private"."journaliser_commande_annulee"();
+
+
+--
 -- Name: orders trg_journal_commandes_supprimees; Type: TRIGGER; Schema: public; Owner: postgres
 --
 
@@ -18941,6 +19111,13 @@ REVOKE ALL ON FUNCTION "private"."admin_users_plafond_sieges"() FROM PUBLIC;
 
 
 --
+-- Name: FUNCTION "article_pour_journal"("p_ligne" "jsonb"); Type: ACL; Schema: private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "private"."article_pour_journal"("p_ligne" "jsonb") FROM PUBLIC;
+
+
+--
 -- Name: FUNCTION "autorisation_de_la_transaction"("p_acte" "text", "p_order_id" "uuid"); Type: ACL; Schema: private; Owner: postgres
 --
 
@@ -19107,6 +19284,20 @@ GRANT ALL ON FUNCTION "private"."jour_de_service"("p_tz" "text", "p_heure" integ
 --
 
 REVOKE ALL ON FUNCTION "private"."journaliser"("p_tenant" "uuid", "p_action" "text", "p_entity_type" "text", "p_entity_id" "uuid", "p_metadata" "jsonb", "p_old" "jsonb", "p_new" "jsonb") FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION "journaliser_articles_commande"(); Type: ACL; Schema: private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "private"."journaliser_articles_commande"() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION "journaliser_commande_annulee"(); Type: ACL; Schema: private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "private"."journaliser_commande_annulee"() FROM PUBLIC;
 
 
 --
@@ -19282,6 +19473,13 @@ REVOKE ALL ON FUNCTION "private"."refuser_changement_devise"() FROM PUBLIC;
 --
 
 REVOKE ALL ON FUNCTION "private"."refuser_statut_commande_a_valider"() FROM PUBLIC;
+
+
+--
+-- Name: FUNCTION "resume_article"("p_article" "jsonb", "p_devise" "text"); Type: ACL; Schema: private; Owner: postgres
+--
+
+REVOKE ALL ON FUNCTION "private"."resume_article"("p_article" "jsonb", "p_devise" "text") FROM PUBLIC;
 
 
 --
