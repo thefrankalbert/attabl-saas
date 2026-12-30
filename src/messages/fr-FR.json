@@ -2973,6 +2973,7 @@
       "domainLabel": "Domaine",
       "actionSuspend": "Suspendre",
       "actionUnsuspend": "Réactiver",
+      "actionLiftSuspension": "Lever la suspension",
       "actionDelete": "Supprimer",
       "actionRestore": "Restaurer",
       "manageUsers": "Comptes",
@@ -2999,6 +3000,7 @@
       "cancel": "Annuler",
       "working": "En cours...",
       "done": "Action effectuée",
+      "doneStillClosed": "C'est fait, mais le restaurant reste fermé : son abonnement ou sa suspension l'empêche d'ouvrir.",
       "settings": {
         "tab": "Réglages",
         "cronTitle": "Tâches planifiées",
@@ -7448,18 +7450,13 @@
     "account": "Réglages"
   },
   "installPrompt": {
-    "installApp": "Installer {name}",
-    "subtitle": "Accès rapide en un clic",
-    "install": "Installer",
-    "howTo": "Comment ?",
-    "close": "Fermer",
-    "iosStep1": "1. Appuyez sur Partager",
-    "iosStep2": "2. Sélectionnez \"Sur l'écran d'accueil\"",
-    "installOnHomeScreen": "Installer {appName} sur votre écran d'accueil",
     "installAppShort": "Installer l'app",
     "sheetBody": "La carte de {name} sur votre écran d'accueil, comme une app.",
     "iosHowTo": "Touchez Partager, puis \"Sur l'écran d'accueil\"",
-    "later": "Plus tard"
+    "later": "Plus tard",
+    "adminBody": "Ajoutez une icône sur cet appareil. Elle ouvre la carte de votre restaurant.",
+    "installed": "ATTABL est déjà installé sur cet appareil.",
+    "unavailable": "Installation non proposée ici : cherchez \"Installer l'application\" dans le menu du navigateur (sur iPhone ou iPad, ouvrez ATTABL dans Safari)."
   },
   "appShell": {
     "back": "Retour"
