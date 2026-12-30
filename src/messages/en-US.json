@@ -3008,6 +3008,7 @@
         "cronTitle": "Scheduled jobs",
         "cronIntro": "Every run of a job is recorded here. It proves the job runs in production.",
         "cronUnavailable": "Job status cannot be read right now.",
+        "morningSummaryMissing": "The morning due date summary is not sent: no address is set (MOBILE_MONEY_ALERT_EMAIL on Vercel).",
         "jobs": {
           "reminders": "Reminders (every minute)",
           "freeze-expired-trials": "Freeze expired trials (nightly)",
@@ -3015,7 +3016,7 @@
           "trial-idle-emails": "Idle trial follow-up (every morning)",
           "mobile-money": "Orange Money subscriptions: reminders and freeze (hourly)",
           "stock-verification": "Stock check: gaps, undeducted sales, cancellations (nightly)",
-          "stock-digest": "Low stock: one summary e-mail per restaurant (every morning)"
+          "stock-digest": "Morning summaries: low stock to restaurants, due dates to ATTABL"
         },
         "running": "Running normally",
         "silent": "Not running anymore: check it",

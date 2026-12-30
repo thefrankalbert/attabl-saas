@@ -61,6 +61,7 @@ interface PlatformConsoleProps {
   appVersion?: string;
   reminderStats: ReminderRuleStats[];
   heartbeats: CronHeartbeat[];
+  morningSummaryReady: boolean;
   supportPhone: string;
   /** Paiements d'abonnement Orange Money a regarder (null si lecture impossible). */
   mobileMoneyReview: MobileMoneyReview | null;
@@ -86,6 +87,7 @@ export function PlatformConsole({
   appVersion,
   reminderStats,
   heartbeats,
+  morningSummaryReady,
   supportPhone,
   mobileMoneyReview,
   renderedAt,
@@ -607,7 +609,11 @@ export function PlatformConsole({
               <ReminderStatsPanel stats={reminderStats} />
             </TabsContent>
             <TabsContent value="settings" className="mt-4">
-              <PlatformSettingsPanel heartbeats={heartbeats} supportPhone={supportPhone} />
+              <PlatformSettingsPanel
+                morningSummaryReady={morningSummaryReady}
+                heartbeats={heartbeats}
+                supportPhone={supportPhone}
+              />
             </TabsContent>
           </Tabs>
         </div>

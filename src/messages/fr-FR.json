@@ -3008,6 +3008,7 @@
         "cronTitle": "Tâches planifiées",
         "cronIntro": "Chaque passage d'une tâche est noté ici. C'est la preuve qu'elle tourne en production.",
         "cronUnavailable": "Impossible de lire l'état des tâches pour le moment.",
+        "morningSummaryMissing": "Le résumé des échéances du matin ne part pas : aucune adresse n'est réglée (MOBILE_MONEY_ALERT_EMAIL sur Vercel).",
         "jobs": {
           "reminders": "Rappels (chaque minute)",
           "freeze-expired-trials": "Gel des essais expirés (chaque nuit)",
@@ -3015,7 +3016,7 @@
           "trial-idle-emails": "Relance des essais inactifs (chaque matin)",
           "mobile-money": "Abonnements Orange Money : rappels et gel (chaque heure)",
           "stock-verification": "Contrôle du stock : écarts, ventes non déduites, annulations (chaque nuit)",
-          "stock-digest": "Stock bas : un e-mail résumé par restaurant (chaque matin)"
+          "stock-digest": "Résumés du matin : stock bas aux restaurants, échéances à ATTABL"
         },
         "running": "Tourne normalement",
         "silent": "Ne passe plus : à vérifier",
