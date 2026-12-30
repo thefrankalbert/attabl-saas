@@ -114,7 +114,8 @@ describe('createPlatformAdminService', () => {
     const upd = updates.find((u) => u.table === 'tenants')!;
     expect(upd.payload.deleted_at).toBeNull();
     expect(upd.payload.is_active).toBe(true);
-    expect(upd.payload.suspended_at).toBeNull();
+    // Restaurer ne leve plus une suspension: ce n'est pas le meme geste.
+    expect(upd.payload).not.toHaveProperty('suspended_at');
     expect(inserts.find((i) => i.table === 'platform_audit_log')!.payload.action).toBe(
       'restore_tenant',
     );
@@ -241,18 +242,52 @@ describe('createPlatformAdminService', () => {
     );
   });
 
-  it('restoreTenant REFUSE aussi de restaurer un restaurant gele', async () => {
-    const { client, updates } = makeAdmin({
-      tenants: {
-        row: { name: 'Resto', slug: 'resto', subscription_status: 'frozen', freeze_reason: null },
-      },
+  // Refuser laissait un restaurant gele dans la corbeille jusqu'a l'effacement de
+  // ses donnees. Il en sort, mais FERME: jamais `is_active: true` sans abonnement.
+  it.each([
+    ['gele', { subscription_status: 'frozen', freeze_reason: 'trial_expired' }],
+    ['resilie', { subscription_status: 'cancelled' }],
+    ['en pause', { subscription_status: 'paused' }],
+    ['suspendu', { subscription_status: 'active', suspended_at: '2026-12-01T00:00:00Z' }],
+  ])('restoreTenant sort un restaurant %s de la corbeille sans le rouvrir', async (_nom, etat) => {
+    const { client, updates, inserts } = makeAdmin({
+      tenants: { row: { name: 'Resto', slug: 'resto', ...etat } },
     });
 
-    await expect(createPlatformAdminService(client).restoreTenant('t-1', actor)).rejects.toThrow(
-      ServiceError,
-    );
-    expect(updates.find((u) => u.table === 'tenants')).toBeUndefined();
+    const res = await createPlatformAdminService(client).restoreTenant('t-1', actor);
+
+    expect(res).toEqual({ open: false });
+    expect(updates.find((u) => u.table === 'tenants')!.payload).toEqual({
+      deleted_at: null,
+      deleted_by: null,
+      is_active: false,
+    });
+    expect(inserts[0].payload.metadata).toEqual({ open: false });
   });
+
+  it.each(['frozen', 'cancelled', 'paused'])(
+    'unsuspendTenant leve la suspension d un restaurant %s sans le rouvrir',
+    async (statut) => {
+      const { client, updates } = makeAdmin({
+        tenants: {
+          row: {
+            name: 'Resto',
+            slug: 'resto',
+            subscription_status: statut,
+            suspended_at: '2026-12-01T00:00:00Z',
+          },
+        },
+      });
+
+      const res = await createPlatformAdminService(client).unsuspendTenant('t-1', actor);
+
+      expect(res).toEqual({ open: false });
+      expect(updates.find((u) => u.table === 'tenants')!.payload).toMatchObject({
+        is_active: false,
+        suspended_at: null,
+      });
+    },
+  );
 
   // ELARGISSEMENT DU 2026-11-07. La garde ne refusait que `frozen`, alors que
   // `isSubscriptionUsable` n'autorise que `trial`, `active` et `past_due`. Un
@@ -277,22 +312,6 @@ describe('createPlatformAdminService', () => {
       expect(updates.find((u) => u.table === 'tenants')).toBeUndefined();
     },
   );
-
-  it.each([
-    ['resilie', 'cancelled'],
-    ['en pause', 'paused'],
-  ])('restoreTenant REFUSE aussi de restaurer un restaurant %s', async (_nom, statut) => {
-    const { client, updates } = makeAdmin({
-      tenants: {
-        row: { name: 'Resto', slug: 'resto', subscription_status: statut, freeze_reason: null },
-      },
-    });
-
-    await expect(createPlatformAdminService(client).restoreTenant('t-1', actor)).rejects.toThrow(
-      ServiceError,
-    );
-    expect(updates.find((u) => u.table === 'tenants')).toBeUndefined();
-  });
 
   // Le message du GEL ne doit pas etre remplace par celui de la resiliation: il
   // nomme la cause, et c'est elle qui dit a l'operateur quoi faire.

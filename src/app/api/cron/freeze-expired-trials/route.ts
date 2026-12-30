@@ -95,6 +95,8 @@ async function executer(request: Request): Promise<Response> {
           .eq('subscription_status', 'trial')
           .lt('trial_ends_at', trialFreezeCutoff)
           .is('stripe_subscription_id', null)
+          // A la corbeille: deja ferme. Le geler n'ajouterait qu'un obstacle a sa restauration.
+          .is('deleted_at', null)
           .select('id'),
       { cause: FREEZE_REASONS.TRIAL_EXPIRED },
     );
@@ -148,6 +150,7 @@ async function executer(request: Request): Promise<Response> {
       // Un past_due_since NULL ne satisfait pas la comparaison (NULL < x vaut
       // NULL en SQL): les tenants sans date sont exclus sans clause de plus.
       .lt('past_due_since', graceCutoff)
+      .is('deleted_at', null)
       .order('past_due_since', { ascending: true })
       // Ordre total: `past_due_since` seul laisse les dates egales (tout le
       // retro-remplissage) dans un ordre non defini.
@@ -173,6 +176,7 @@ async function executer(request: Request): Promise<Response> {
             // Re-verifie le statut a l'ecriture: un tenant peut avoir paye entre
             // la selection et la mise a jour, et il ne doit pas etre gele.
             .eq('subscription_status', 'past_due')
+            .is('deleted_at', null)
             .select('id'),
         { cause: FREEZE_REASONS.PAST_DUE_OVERDUE },
       );
