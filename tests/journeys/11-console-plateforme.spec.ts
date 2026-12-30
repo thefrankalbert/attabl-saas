@@ -87,8 +87,9 @@ async function console_(browser: Browser, largeur = 1280, sombre = false): Promi
   // Le titre vient du serveur: sans attendre la suite, un clic partirait avant
   // que les boutons repondent.
   await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => undefined);
-  // La console suit la classe `dark` de <html> (next-themes).
-  await page.evaluate((d) => document.documentElement.classList.toggle('dark', d), sombre);
+  // La console suit le theme du tableau de bord (cookie, sinon le systeme:
+  // `colorScheme` ci-dessus). Elle s'ouvre sur les echeances.
+  await page.getByRole('tab', { name: 'Restaurants' }).click();
   return page;
 }
 

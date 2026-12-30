@@ -1,3 +1,4 @@
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -8,7 +9,9 @@ import { APP_VERSION } from '@/lib/app-version';
 import type { PlatformTenantRow, PlatformUserRow } from '@/types/platform-admin.types';
 import { loadReminderStats, type ReminderRuleStats } from '@/services/reminders/reminder-stats';
 import { logger } from '@/lib/logger';
-import { platformAlertEmail } from '@/services/due-dates.service';
+import { loadDueDates, platformAlertEmail } from '@/services/due-dates.service';
+import { THEME_COOKIE, parseDarkTheme, themeFollowsSystem } from '@/lib/admin-shell-prefs';
+import type { DueDate } from '@/lib/billing/due-dates';
 import {
   loadKeepOpenCounts,
   loadRenewalWaits,
@@ -91,6 +94,19 @@ export default async function PlatformConsolePage() {
   }
   const supportContact = await loadSupportContact(admin);
   const renderedAt = new Date();
+  // null: l'ecran dit que la lecture a echoue, jamais "aucun restaurant".
+  let dueDates: DueDate[] | null = null;
+  // Les deux lectures ci-dessus ne disent pas leurs erreurs: sans elles, les
+  // gestes d'une echeance ne sauraient pas quel restaurant viser.
+  if (!tenantsRes.error) {
+    try {
+      dueDates = await loadDueDates(admin, renderedAt);
+    } catch (err) {
+      logger.error('Platform console: due dates failed', err);
+    }
+  } else {
+    logger.error('Platform console: tenants read failed', tenantsRes.error);
+  }
   let mobileMoneyReview: MobileMoneyReview | null = null;
   try {
     mobileMoneyReview = await loadMobileMoneyReview(admin, renderedAt);
@@ -118,11 +134,17 @@ export default async function PlatformConsolePage() {
     logger.error('Platform console: renewal waits failed', err);
   }
 
+  // Meme reglage de theme que le tableau de bord, lu par le serveur.
+  const themeCookie = (await cookies()).get(THEME_COOKIE)?.value;
+
   return (
     <PlatformConsole
       tenants={tenants}
       users={users}
       appVersion={APP_VERSION}
+      dueDates={dueDates}
+      initialDark={parseDarkTheme(themeCookie)}
+      followsSystemTheme={themeFollowsSystem(themeCookie)}
       reminderStats={reminderStats}
       heartbeats={heartbeats}
       morningSummaryReady={platformAlertEmail() !== null}
