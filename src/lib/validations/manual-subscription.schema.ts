@@ -17,7 +17,7 @@ const noTags = (v: string) => !/[<>]/.test(v);
 
 export const manualActivationSchema = z.object({
   tenantId: z.uuid({ error: 'Restaurant invalide' }),
-  plan: z.enum(MANUAL_PLANS, { error: 'Formule invalide' }),
+  plan: z.enum(MANUAL_PLANS, { error: 'Choisissez la formule payée' }),
   months: z.coerce
     .number()
     .int()
@@ -29,7 +29,7 @@ export const manualActivationSchema = z.object({
     .positive('Le montant doit être supérieur à 0')
     .max(Number.MAX_SAFE_INTEGER, 'Montant trop grand'),
   currency: z.enum(MANUAL_CURRENCIES, { error: 'Devise invalide' }),
-  method: z.enum(MANUAL_METHODS, { error: 'Moyen de paiement invalide' }),
+  method: z.enum(MANUAL_METHODS, { error: 'Choisissez le moyen de paiement reçu' }),
   reference: z
     .string()
     .trim()
