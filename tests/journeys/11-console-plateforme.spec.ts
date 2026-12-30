@@ -495,4 +495,49 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
     expect(await etat()).toMatchObject({ subscription_status: 'active', is_active: true });
     expect([200, 201]).toContain(await commander());
   });
+
+  test('suspendu et gele: la suspension se leve, le restaurant reste ferme et l ecran le dit', async ({
+    browser,
+  }, info) => {
+    const db = getAdmin();
+    for (const [largeur, sombre, nom] of [
+      [375, true, '375-sombre'],
+      [1280, false, '1280-clair'],
+    ] as const) {
+      const { error } = await db
+        .from('tenants')
+        .update({
+          subscription_status: 'frozen',
+          freeze_reason: 'mobile_money_unpaid',
+          is_active: false,
+          suspended_at: dans(-1),
+        })
+        .eq('slug', 'console-suspendu');
+      expect(error).toBeNull();
+      const page = await console_(browser, largeur, sombre);
+      const l = ligne(page, 'La Terrasse');
+      const lever = l.getByRole('button', { name: 'Lever la suspension' });
+      await expect(lever).toBeVisible();
+      await expect(l.getByRole('button', { name: 'Réactiver' })).toHaveCount(0);
+      await l.scrollIntoViewIfNeeded();
+      await capturer(page, info, `suspendu-gele-avant-${nom}`);
+      await lever.click();
+      await expect(page.getByText(/le restaurant reste fermé/)).toBeVisible();
+      await expect(lever).toHaveCount(0);
+      await capturer(page, info, `suspendu-gele-apres-${nom}`);
+      await page.context().close();
+
+      const { data } = await db
+        .from('tenants')
+        .select('subscription_status, freeze_reason, is_active, suspended_at')
+        .eq('slug', 'console-suspendu')
+        .single();
+      expect(data).toEqual({
+        subscription_status: 'frozen',
+        freeze_reason: 'mobile_money_unpaid',
+        is_active: false,
+        suspended_at: null,
+      });
+    }
+  });
 });

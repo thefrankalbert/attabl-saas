@@ -56,7 +56,8 @@ export interface AuditInput {
 
 export interface PlatformAdminService {
   suspendTenant(tenantId: string, actor: PlatformActor, reason?: string): Promise<void>;
-  unsuspendTenant(tenantId: string, actor: PlatformActor): Promise<void>;
+  /** `open` faux: suspension levee, mais l'abonnement garde le restaurant ferme. */
+  unsuspendTenant(tenantId: string, actor: PlatformActor): Promise<{ open: boolean }>;
   /**
    * Audit C-083 (owner decision 2026-11-12): only the platform sets a tenant's
    * custom domain (a restaurant could otherwise claim another's address). The
@@ -64,7 +65,8 @@ export interface PlatformAdminService {
    */
   setCustomDomain(tenantId: string, actor: PlatformActor, domain: string | null): Promise<void>;
   softDeleteTenant(tenantId: string, actor: PlatformActor, reason?: string): Promise<void>;
-  restoreTenant(tenantId: string, actor: PlatformActor): Promise<void>;
+  /** `open` faux: sorti de la corbeille, mais gele ou suspendu comme avant. */
+  restoreTenant(tenantId: string, actor: PlatformActor): Promise<{ open: boolean }>;
   banAdminUser(adminUserId: string, actor: PlatformActor, reason?: string): Promise<void>;
   unbanAdminUser(adminUserId: string, actor: PlatformActor): Promise<void>;
   softDeleteAdminUser(adminUserId: string, actor: PlatformActor, reason?: string): Promise<void>;
@@ -117,10 +119,11 @@ export function createPlatformAdminService(admin: SupabaseClient): PlatformAdmin
     slug: string;
     subscription_status: string;
     freeze_reason: string | null;
+    suspended_at: string | null;
   }> {
     const { data, error } = await admin
       .from('tenants')
-      .select('name, slug, subscription_status, freeze_reason')
+      .select('name, slug, subscription_status, freeze_reason, suspended_at')
       .eq('id', tenantId)
       .maybeSingle();
     if (error) throw new ServiceError('Erreur lors du chargement du restaurant', 'INTERNAL', error);
@@ -152,6 +155,11 @@ export function createPlatformAdminService(admin: SupabaseClient): PlatformAdmin
    * La liste des statuts entitlants n'est PAS recopiee ici: elle vit dans
    * `isSubscriptionUsable`. Une seconde table de verite divergerait au premier
    * statut ajoute.
+   *
+   * Depuis le 2026-12-29, lever une suspension ou sortir de la corbeille n'est
+   * plus refuse pour autant: le geste se fait SANS remettre en service. Refuser
+   * laissait un restaurant suspendu PUIS gele sans aucune sortie, et un
+   * restaurant gele dans la corbeille jusqu'a l'effacement de ses donnees.
    */
   function assertAbonnementUtilisable(
     tenant: { subscription_status: string; freeze_reason: string | null },
@@ -274,12 +282,14 @@ export function createPlatformAdminService(admin: SupabaseClient): PlatformAdmin
 
     async unsuspendTenant(tenantId, actor) {
       const label = await getTenantLabel(tenantId);
-      assertAbonnementUtilisable(label, 'réactiver ce restaurant');
+      const open = isSubscriptionUsable(label.subscription_status as SubscriptionStatus);
+      // Gele sans etre suspendu: il n'y a rien a lever, le refus dit quoi faire.
+      if (!label.suspended_at) assertAbonnementUtilisable(label, 'réactiver ce restaurant');
       const { error, count } = await admin
         .from('tenants')
         .update(
           {
-            is_active: true,
+            is_active: open,
             suspended_at: null,
             suspended_by: null,
             suspend_reason: null,
@@ -299,7 +309,9 @@ export function createPlatformAdminService(admin: SupabaseClient): PlatformAdmin
         targetId: tenantId,
         targetLabel: `${label.name} (${label.slug})`,
         tenantId,
+        metadata: { open },
       });
+      return { open };
     },
 
     async softDeleteTenant(tenantId, actor, reason) {
@@ -330,7 +342,10 @@ export function createPlatformAdminService(admin: SupabaseClient): PlatformAdmin
 
     async restoreTenant(tenantId, actor) {
       const label = await getTenantLabel(tenantId);
-      assertAbonnementUtilisable(label, 'restaurer ce restaurant');
+      // Il revient comme il etait: gele ou suspendu, il sort de la corbeille ferme.
+      const open =
+        isSubscriptionUsable(label.subscription_status as SubscriptionStatus) &&
+        !label.suspended_at;
       // Passe le delai de grace de la politique de conservation, les donnees
       // personnelles du restaurant sont (ou vont etre) anonymisées: le remettre en
       // service donnerait un compte vide et des membres sans adresse. La garde
@@ -364,10 +379,7 @@ export function createPlatformAdminService(admin: SupabaseClient): PlatformAdmin
           {
             deleted_at: null,
             deleted_by: null,
-            is_active: true,
-            suspended_at: null,
-            suspended_by: null,
-            suspend_reason: null,
+            is_active: open,
           },
           { count: 'exact' },
         )
@@ -382,7 +394,9 @@ export function createPlatformAdminService(admin: SupabaseClient): PlatformAdmin
         targetId: tenantId,
         targetLabel: `${label.name} (${label.slug})`,
         tenantId,
+        metadata: { open },
       });
+      return { open };
     },
 
     async banAdminUser(adminUserId, actor, reason) {
