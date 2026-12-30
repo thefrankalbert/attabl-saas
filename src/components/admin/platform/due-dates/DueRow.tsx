@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Item, ItemActions, ItemContent, ItemMedia } from '@/components/ui/item';
 import type { DueDate } from '@/lib/billing/due-dates';
+import type { PlatformTenantRow } from '@/types/platform-admin.types';
 import { cn } from '@/lib/utils';
 import {
   actionKey,
@@ -98,12 +99,14 @@ function Reach({ due }: { due: DueDate }) {
 
 export function DueRow({
   due,
+  tenant,
   now,
   rank,
   disabled,
   onGesture,
 }: {
   due: DueDate;
+  tenant: PlatformTenantRow | undefined;
   now: number;
   rank: number;
   disabled: boolean;
@@ -177,7 +180,12 @@ export function DueRow({
       )}
 
       <div className="col-start-3 row-start-1 -mt-1 -mr-2 self-start md:col-start-4 md:row-span-2 md:mt-0 md:self-center lg:col-start-5 lg:row-span-1">
-        <RowMenu due={due} onGesture={(gesture) => onGesture(due, gesture)} />
+        <RowMenu
+          due={due}
+          tenant={tenant}
+          now={now}
+          onGesture={(gesture) => onGesture(due, gesture)}
+        />
       </div>
     </Item>
   );

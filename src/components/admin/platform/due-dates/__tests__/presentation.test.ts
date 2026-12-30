@@ -132,4 +132,32 @@ describe('echeances: le geste et les mots par etat', () => {
     const d = due({ ...trial, trial_ends_at: day(-2) });
     expect(daysBlock(d, NOW)).toEqual({ label: 'ended', days: 2 });
   });
+
+  it.each([
+    [
+      'periode finie hier soir',
+      due({ subscription_current_period_end: '2026-12-29T23:59:00Z' }),
+      'late',
+      'ended',
+    ],
+    [
+      'essai fini hier soir',
+      due({ ...trial, trial_ends_at: '2026-12-29T23:59:00Z' }),
+      'ended',
+      'on',
+    ],
+  ] as const)('%s: la date reste, des le premier matin', (_name, d, label, rest) => {
+    expect(d.daysLeft).toBe(0);
+    expect(daysBlock(d, NOW)).toEqual({ label, days: 1 });
+    expect(paymentOf(d, NOW).rest?.key).toBe(rest);
+  });
+
+  it('carte dont la date est passee depuis quelques heures: prelevement en cours', () => {
+    const d = due({
+      stripe_subscription_id: 'sub',
+      subscription_current_period_end: '2026-12-29T23:59:00Z',
+    });
+    expect(statusOf(d).key).toBe('cardInProgress');
+    expect(daysBlock(d, NOW)).toEqual({ word: 'inProgress' });
+  });
 });

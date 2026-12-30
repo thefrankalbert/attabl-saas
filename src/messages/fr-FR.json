@@ -3500,8 +3500,8 @@
         "planMonths": "{plan}, {count} mois",
         "planTrial": "{plan}, essai gratuit",
         "planNoDuration": "{plan}, durée inconnue",
-        "lastReminder": "Dernier rappel le {date}",
-        "noReminder": "Aucun rappel envoyé",
+        "lastReminder": "Dernier rappel automatique le {date}",
+        "noReminder": "Aucun rappel automatique envoyé",
         "noPayment": "Aucun paiement enregistré",
         "lastCardPayment": "Dernier paiement le {date} : carte, voir Stripe",
         "lastPayment": "Dernier paiement le {date} : {amount}, {method}",
@@ -3535,14 +3535,19 @@
           "deleteTitle": "Supprimer : {name}",
           "desc": "Rien ne se passe avant une deuxième confirmation.",
           "suspendHelp": "Suspendre ferme le menu et le tableau de bord. Les données restent, vous pouvez rouvrir quand vous voulez.",
-          "deleteHelp": "Supprimer met le restaurant à la corbeille. Après 30 jours, il est effacé pour de bon."
+          "deleteHelp": "Supprimer met le restaurant à la corbeille. Après 30 jours, il ne peut plus être restauré et ses données personnelles sont anonymisées. Les commandes et paiements sont conservés."
         },
         "lift": {
           "title": "{action} : {name}",
           "staysClosed": "Attention : il restera fermé après ({reason}). L'action suivante, comme le paiement, apparaîtra une fois la suspension levée.",
           "late": "La suspension est levée, mais son paiement est en retard : vérifiez ensuite qu'il est bien ouvert.",
           "reopens": "Le menu et le tableau de bord sont de nouveau ouverts. L'abonnement et sa date de fin ne changent pas."
-        }
+        },
+        "tenantsFailed": {
+          "title": "Les restaurants n'ont pas pu être lus",
+          "detail": "C'est la lecture qui a échoué : rien n'est supprimé."
+        },
+        "usersFailed": "Les comptes n'ont pas pu être lus. Rechargez la page."
       },
       "toggleTheme": "Changer de thème"
     },

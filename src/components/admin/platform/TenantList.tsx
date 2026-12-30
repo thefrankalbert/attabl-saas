@@ -32,7 +32,8 @@ export function TenantList({
   onImpersonate,
 }: {
   tenants: PlatformTenantRow[];
-  usersByTenant: Map<string, PlatformUserRow[]>;
+  /** `null` : les comptes n'ont pas pu etre lus. */
+  usersByTenant: Map<string, PlatformUserRow[]> | null;
   expanded: string | null;
   onExpand: (id: string | null) => void;
   now: number;
@@ -54,7 +55,7 @@ export function TenantList({
     <>
       <ul className="flex flex-col gap-3">
         {tenants.map((tn) => {
-          const tenantUsers = usersByTenant.get(tn.id) ?? [];
+          const tenantUsers = usersByTenant?.get(tn.id) ?? [];
           const isOpen = expanded === tn.id;
           const usable = isSubscriptionUsable(tn.subscription_status as SubscriptionStatus);
           const canKeepOpen = keepOpenRefusal(tn, now) === null;
@@ -174,14 +175,16 @@ export function TenantList({
                   >
                     {t('actionDelete')}
                   </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="min-h-[44px]"
-                    onClick={() => onExpand(isOpen ? null : tn.id)}
-                  >
-                    {t('manageUsers')} ({tenantUsers.length})
-                  </Button>
+                  {usersByTenant && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="min-h-[44px]"
+                      onClick={() => onExpand(isOpen ? null : tn.id)}
+                    >
+                      {t('manageUsers')} ({tenantUsers.length})
+                    </Button>
+                  )}
                 </div>
               </div>
 

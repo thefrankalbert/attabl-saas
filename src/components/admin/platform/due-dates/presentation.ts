@@ -22,7 +22,7 @@ export function calendarDays(endsAt: string, now: number): number {
 
 /** Date passee depuis peu : Stripe preleve encore la carte, le service la dit `paid`. */
 export const cardInProgress = (d: DueDate) =>
-  !d.suspended && !d.closed && d.state === 'paid' && (d.daysLeft ?? 0) < 0;
+  !d.suspended && !d.closed && d.state === 'paid' && d.daysLeft !== null && d.daysLeft <= 0;
 
 const FREEZES = [
   'dispute',
@@ -57,9 +57,12 @@ export function groupOf(d: DueDate): GroupId {
 
 export const isUrgent = (d: DueDate) => ['late', 'today'].includes(groupOf(d));
 
-/** Bloque sans date passee (carte refusee, litige) : aucun nombre de jours a montrer. */
+/**
+ * Bloque sans date passee (carte refusee, litige) : aucun nombre de jours a montrer.
+ * `daysLeft` vaut 0 dans les 24 h qui SUIVENT la fin : c'est une date passee.
+ */
 const withoutCount = (d: DueDate) =>
-  !d.suspended && groupOf(d) === 'late' && (d.daysLeft ?? 0) >= 0;
+  !d.suspended && groupOf(d) === 'late' && (d.daysLeft === null || d.daysLeft > 0);
 
 export type DaysBlock =
   | { word: 'closed' | 'refused' | 'unpaid' | 'inProgress' | 'toCheck' | 'today' }

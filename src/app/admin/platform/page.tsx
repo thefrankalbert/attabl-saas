@@ -79,6 +79,8 @@ export default async function PlatformConsolePage() {
   const tenants: PlatformTenantRow[] = (tenantsRes.data as PlatformTenantRow[] | null) ?? [];
   const users: PlatformUserRow[] = (usersRes.data as PlatformUserRow[] | null) ?? [];
 
+  if (usersRes.error) logger.error('Platform console: users read failed', usersRes.error);
+
   // A failed stats read must not take the console down: show an empty tab.
   let reminderStats: ReminderRuleStats[] = [];
   try {
@@ -143,6 +145,8 @@ export default async function PlatformConsolePage() {
       users={users}
       appVersion={APP_VERSION}
       dueDates={dueDates}
+      tenantsFailed={!!tenantsRes.error}
+      usersFailed={!!usersRes.error}
       initialDark={parseDarkTheme(themeCookie)}
       followsSystemTheme={themeFollowsSystem(themeCookie)}
       reminderStats={reminderStats}

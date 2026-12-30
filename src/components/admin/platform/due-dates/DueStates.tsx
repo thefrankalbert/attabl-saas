@@ -32,7 +32,15 @@ export function NothingToDo({ unknown }: { unknown: number }) {
 }
 
 /** Une lecture ratee ne doit jamais ressembler a une liste vide. */
-export function ReadFailed({ onRetry, pending }: { onRetry: () => void; pending: boolean }) {
+export function ReadFailed({
+  onRetry,
+  pending,
+  what = 'failed',
+}: {
+  onRetry: () => void;
+  pending: boolean;
+  what?: 'failed' | 'tenantsFailed';
+}) {
   const t = useTranslations('admin.platform.dueDates');
   return (
     <Empty className="border border-app-border" role="alert">
@@ -40,8 +48,8 @@ export function ReadFailed({ onRetry, pending }: { onRetry: () => void; pending:
         <EmptyMedia variant="icon">
           <CloudOff className="text-status-error" />
         </EmptyMedia>
-        <EmptyTitle>{t('failed.title')}</EmptyTitle>
-        <EmptyDescription>{t('failed.detail')}</EmptyDescription>
+        <EmptyTitle>{t(`${what}.title`)}</EmptyTitle>
+        <EmptyDescription>{t(`${what}.detail`)}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         <Button className="h-11" onClick={onRetry} disabled={pending}>

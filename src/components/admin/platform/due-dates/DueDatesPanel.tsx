@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { ItemGroup, ItemSeparator } from '@/components/ui/item';
 import type { DueDate } from '@/lib/billing/due-dates';
+import type { PlatformTenantRow } from '@/types/platform-admin.types';
 import { cn } from '@/lib/utils';
 import { Counters } from './Counters';
 import { DueRow } from './DueRow';
@@ -27,6 +28,7 @@ const TITLE: Record<Tone, string> = {
 
 export function DueDatesPanel({
   dues,
+  tenants,
   renderedAt,
   emailReady,
   pending,
@@ -35,6 +37,7 @@ export function DueDatesPanel({
 }: {
   /** `null` : la lecture a echoue. */
   dues: DueDate[] | null;
+  tenants: PlatformTenantRow[];
   renderedAt: string;
   emailReady: boolean;
   pending: boolean;
@@ -76,6 +79,7 @@ export function DueDatesPanel({
       {i > 0 && <ItemSeparator />}
       <DueRow
         due={d}
+        tenant={tenants.find((x) => x.id === d.id)}
         now={now}
         rank={Math.max(0, urgent.indexOf(d))}
         disabled={pending}

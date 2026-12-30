@@ -22,6 +22,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { DueDate } from '@/lib/billing/due-dates';
+import { keepOpenRefusal } from '@/lib/billing/keep-open';
+import type { PlatformTenantRow } from '@/types/platform-admin.types';
 import { useDueWords } from './use-due-words';
 
 /** Les gestes d'une ligne : chacun ouvre une fenetre ou une action deja existante. */
@@ -36,20 +38,42 @@ export type DueGesture =
   | 'close';
 
 const ITEM = 'min-h-11 cursor-pointer gap-3';
+/** Gels que la base refuse de lever par un paiement saisi ici. */
+const NO_MANUAL_PAYMENT = ['dispute', 'stripe_unpaid'];
 /** La duree la plus longue de "Garder ouvert" : au-dela, rien ne prolongerait. */
 const LONGEST_KEEP_OPEN = 30;
 
 export function RowMenu({
   due,
+  tenant,
+  now,
   onGesture,
 }: {
   due: DueDate;
+  /** La ligne du restaurant : elle porte les regles partagees avec le serveur. */
+  tenant: PlatformTenantRow | undefined;
+  now: number;
   onGesture: (gesture: DueGesture) => void;
 }) {
   const { t, planLine, lastPayment, lastReminder } = useDueWords();
   const { phone, email } = due.contact;
+  // Deja ferme (gel, suspension) : rien a suspendre, comme dans l'onglet Restaurants.
+  const canSuspend = !!tenant?.is_active;
+  // Meme regle que le bouton de l'onglet Restaurants et que le serveur.
   const extendable =
-    due.state === 'trial' && !due.suspended && (due.daysLeft ?? 0) < LONGEST_KEEP_OPEN;
+    !!tenant &&
+    !keepOpenRefusal(tenant, now) &&
+    due.action !== 'keep_open' &&
+    due.action !== 'reopen' &&
+    (due.daysLeft ?? 0) < LONGEST_KEEP_OPEN;
+  // "Plus longtemps" quand il tient deja sans paiement.
+  const longer = due.state === 'trial' || due.state === 'awaiting_payment';
+  const recordable =
+    due.action !== 'renew' &&
+    !due.autoRenews &&
+    !due.suspended &&
+    !NO_MANUAL_PAYMENT.includes(due.freezeReason ?? '') &&
+    !(tenant?.subscription_status === 'frozen' && !tenant.freeze_reason);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -103,14 +127,14 @@ export function RowMenu({
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
-        {due.action !== 'renew' && !due.autoRenews && !due.suspended && (
+        {recordable && (
           <DropdownMenuItem className={ITEM} onSelect={() => onGesture('renew')}>
             <ReceiptText /> {t('menu.recordPayment')}
           </DropdownMenuItem>
         )}
         {extendable && (
           <DropdownMenuItem className={ITEM} onSelect={() => onGesture('keep_open')}>
-            <CalendarClock /> {t('menu.keepLonger')}
+            <CalendarClock /> {t(longer ? 'menu.keepLonger' : 'actions.keep_open')}
           </DropdownMenuItem>
         )}
         <DropdownMenuItem className={ITEM} onSelect={() => onGesture('team')}>
@@ -127,7 +151,7 @@ export function RowMenu({
           className={`${ITEM} text-app-text-secondary`}
           onSelect={() => onGesture('close')}
         >
-          <ShieldAlert /> {t(due.suspended ? 'menu.delete' : 'menu.suspendOrDelete')}
+          <ShieldAlert /> {t(canSuspend ? 'menu.suspendOrDelete' : 'menu.delete')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

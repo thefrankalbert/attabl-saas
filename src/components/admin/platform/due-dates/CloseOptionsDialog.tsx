@@ -20,11 +20,14 @@ const WINDOW =
 /** Les deux gestes graves, loin de la liste : chacun ouvre sa confirmation habituelle. */
 export function CloseOptionsDialog({
   due,
+  canSuspend,
   onClose,
   onSuspend,
   onDelete,
 }: {
   due: DueDate | null;
+  /** Faux pour un restaurant deja ferme (gel ou suspension). */
+  canSuspend: boolean;
   onClose: () => void;
   onSuspend: () => void;
   onDelete: () => void;
@@ -37,11 +40,11 @@ export function CloseOptionsDialog({
         <DialogContent className={WINDOW}>
           <DialogHeader>
             <DialogTitle className="px-8 leading-snug sm:pl-0">
-              {t(due.suspended ? 'deleteTitle' : 'title', { name: due.name })}
+              {t(canSuspend ? 'title' : 'deleteTitle', { name: due.name })}
             </DialogTitle>
             <DialogDescription>{t('desc')}</DialogDescription>
           </DialogHeader>
-          {!due.suspended && (
+          {canSuspend && (
             <>
               <div className="space-y-3">
                 <p className="text-sm text-app-text-secondary">{t('suspendHelp')}</p>

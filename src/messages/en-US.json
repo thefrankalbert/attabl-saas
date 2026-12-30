@@ -3500,8 +3500,8 @@
         "planMonths": "{plan}, {count, plural, one {# month} other {# months}}",
         "planTrial": "{plan}, free trial",
         "planNoDuration": "{plan}, unknown length",
-        "lastReminder": "Last reminder on {date}",
-        "noReminder": "No reminder sent",
+        "lastReminder": "Last automatic reminder on {date}",
+        "noReminder": "No automatic reminder sent",
         "noPayment": "No payment recorded",
         "lastCardPayment": "Last payment on {date}: card, see Stripe",
         "lastPayment": "Last payment on {date}: {amount}, {method}",
@@ -3535,14 +3535,19 @@
           "deleteTitle": "Delete: {name}",
           "desc": "Nothing happens before a second confirmation.",
           "suspendHelp": "Suspending closes the menu and the dashboard. Data stays, you can reopen whenever you want.",
-          "deleteHelp": "Deleting moves the restaurant to the trash. After 30 days, it is erased for good."
+          "deleteHelp": "Deleting moves the restaurant to the trash. After 30 days it can no longer be restored and its personal data is anonymised. Orders and payments are kept."
         },
         "lift": {
           "title": "{action}: {name}",
           "staysClosed": "Warning: it will stay closed afterwards ({reason}). The next action, such as the payment, appears once the suspension is lifted.",
           "late": "The suspension is lifted, but its payment is late: then check that it is open.",
           "reopens": "The menu and dashboard are open again. The subscription and its end date do not change."
-        }
+        },
+        "tenantsFailed": {
+          "title": "Restaurants could not be read",
+          "detail": "Reading them failed: nothing is deleted."
+        },
+        "usersFailed": "Accounts could not be read. Reload the page."
       },
       "toggleTheme": "Toggle theme"
     },

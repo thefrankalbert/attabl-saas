@@ -30,7 +30,8 @@ import { mesurerCasse, viewport } from './fixtures/visual';
 
 const JOUR = 24 * 60 * 60 * 1000;
 const HOTEL = 'console-hotel';
-const AUTRES = ['console-essai', 'console-paye', 'console-suspendu'];
+const ECHEANCE = 'console-echeance';
+const AUTRES = ['console-essai', 'console-paye', 'console-suspendu', ECHEANCE];
 const dans = (jours: number) => new Date(Date.now() + jours * JOUR).toISOString();
 
 let session: SessionCookies;
@@ -64,7 +65,12 @@ async function commander(): Promise<number> {
   }
 }
 
-async function console_(browser: Browser, largeur = 1280, sombre = false): Promise<Page> {
+async function console_(
+  browser: Browser,
+  largeur = 1280,
+  sombre = false,
+  onglet = 'Restaurants',
+): Promise<Page> {
   const ctx = await browser.newContext({
     baseURL: journeyEnv.baseURL,
     viewport: viewport(largeur),
@@ -89,7 +95,7 @@ async function console_(browser: Browser, largeur = 1280, sombre = false): Promi
   await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => undefined);
   // La console suit le theme du tableau de bord (cookie, sinon le systeme:
   // `colorScheme` ci-dessus). Elle s'ouvre sur les echeances.
-  await page.getByRole('tab', { name: 'Restaurants' }).click();
+  await page.getByRole('tab', { name: onglet }).click();
   return page;
 }
 
@@ -141,6 +147,13 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
       trial_ends_at: dans(-2),
     });
     for (const slug of AUTRES) await seedTenantWithMenu({ slug });
+    await maj(ECHEANCE, {
+      name: 'Grill du Sahel',
+      subscription_status: 'frozen',
+      freeze_reason: 'trial_expired',
+      is_active: false,
+      trial_ends_at: dans(-2),
+    });
     await maj('console-essai', {
       name: 'Chez Awa',
       subscription_status: 'trial',
@@ -605,6 +618,75 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
         is_active: false,
         suspended_at: null,
       });
+    }
+  });
+
+  test('echeances: un essai fini se garde ouvert, puis attend son paiement', async ({
+    browser,
+  }, info) => {
+    const db = getAdmin();
+    for (const [largeur, sombre, nom] of [
+      [375, true, '375-sombre'],
+      [1280, false, '1280-clair'],
+    ] as const) {
+      const remis = await db
+        .from('tenants')
+        .update({
+          subscription_status: 'frozen',
+          freeze_reason: 'trial_expired',
+          is_active: false,
+          trial_ends_at: dans(-2),
+        })
+        .eq('slug', ECHEANCE)
+        .select('id')
+        .single();
+      expect(remis.error).toBeNull();
+      const tenantId = remis.data?.id as string;
+      expect(
+        (await db.from('subscription_payment_waits').delete().eq('tenant_id', tenantId)).error,
+      ).toBeNull();
+
+      const page = await console_(browser, largeur, sombre, 'Échéances');
+      const l = page
+        .getByRole('listitem')
+        .filter({ has: page.getByRole('heading', { name: 'Grill du Sahel', exact: true }) });
+      const retard = page.getByRole('region', { name: /En retard ou fermés/ });
+      await expect(retard.locator(l)).toContainText('Essai terminé');
+      await l.scrollIntoViewIfNeeded();
+      await capturer(page, info, `echeances-essai-fini-${nom}`);
+
+      // Essai deja fini: le bouton de la ligne dit "Rouvrir" et ouvre "Garder ouvert".
+      await l.getByRole('button', { name: 'Rouvrir' }).click();
+      const fenetre = page.getByRole('dialog');
+      await fenetre.getByLabel('Paiement attendu par').click();
+      await page.getByRole('option', { name: 'Virement' }).click();
+      await fenetre.getByRole('button', { name: 'Garder ouvert', exact: true }).click();
+      await expect(page.getByText(/Restaurant ouvert jusqu'au/)).toBeVisible();
+
+      // Quinze jours devant lui: la ligne passe dans la partie repliee.
+      await page.getByRole('button', { name: /Les autres restaurants/ }).click();
+      await expect(l).toContainText('paiement attendu le');
+      await expect(l).toContainText('Attendu par virement');
+      await expect(l.getByRole('button', { name: 'Enregistrer le paiement' })).toBeVisible();
+      await l.scrollIntoViewIfNeeded();
+      await capturer(page, info, `echeances-paiement-attendu-${nom}`);
+      await page.context().close();
+
+      const attente = await db
+        .from('subscription_payment_waits')
+        .select('expected_method, closed_at')
+        .eq('tenant_id', tenantId)
+        .single();
+      expect(attente.data).toEqual({ expected_method: 'bank_transfer', closed_at: null });
+      const apres = await db
+        .from('tenants')
+        .select('subscription_status, is_active, trial_ends_at')
+        .eq('id', tenantId)
+        .single();
+      expect(apres.data).toMatchObject({ subscription_status: 'trial', is_active: true });
+      expect(new Date(apres.data?.trial_ends_at as string).toISOString()).toBe(
+        `${dans(15).slice(0, 10)}T23:59:00.000Z`,
+      );
     }
   });
 });
