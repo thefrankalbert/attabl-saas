@@ -24,19 +24,24 @@ export function UrgentButton({
     >
       {children}
       {urgent && (
-        <motion.span
+        // Le reflet est coupe par sa propre boite : il n'elargit pas celle du bouton.
+        <span
           aria-hidden
-          className="pointer-events-none absolute inset-y-0 left-0 w-1/3 -skew-x-12 bg-app-bg/25 motion-reduce:hidden"
-          initial={{ x: '-150%' }}
-          animate={{ x: '450%' }}
-          transition={{
-            duration: 0.8,
-            ease: 'easeInOut',
-            delay: 0.4 + rank * 0.12,
-            repeat: 2,
-            repeatDelay: 0.6,
-          }}
-        />
+          className="pointer-events-none absolute inset-0 overflow-hidden motion-reduce:hidden"
+        >
+          <motion.span
+            className="absolute inset-y-0 left-0 w-1/3 -skew-x-12 bg-app-bg/25"
+            initial={{ x: '-150%' }}
+            animate={{ x: '450%' }}
+            transition={{
+              duration: 0.8,
+              ease: 'easeInOut',
+              delay: 0.4 + rank * 0.12,
+              repeat: 2,
+              repeatDelay: 0.6,
+            }}
+          />
+        </span>
       )}
     </Button>
   );
