@@ -3360,8 +3360,196 @@
         "done": "Restaurant open until {date}.",
         "genericError": "The operation did not complete. Try again.",
         "already": "{count, plural, one {Already kept open # time.} other {Already kept open # times.}}",
-        "alreadyUnknown": "Number of earlier extensions: cannot be read right now."
-      }
+        "alreadyUnknown": "Number of earlier extensions: cannot be read right now.",
+        "currentEnd": "Current end: {date}.",
+        "endedSince": "Ended on {date}."
+      },
+      "dueDates": {
+        "tab": "Due dates",
+        "filterLabel": "Filter by urgency",
+        "groups": {
+          "late": {
+            "title": "Late or closed",
+            "short": "Late, closed",
+            "help": "Unpaid, card declined or restaurant closed."
+          },
+          "today": {
+            "title": "To handle today",
+            "short": "Today",
+            "help": "3 days or less, or Orange Money to confirm."
+          },
+          "week": {
+            "title": "7 days or less",
+            "short": "7 days",
+            "help": "To chase or watch this week."
+          },
+          "prepare": {
+            "title": "To prepare",
+            "short": "Prepare",
+            "help": "They pay 3 months or more at once: tell them early."
+          }
+        },
+        "headline": {
+          "group": "{title}: {count, plural, one {# restaurant} other {# restaurants}}",
+          "none": "Nothing urgent this morning",
+          "follow": "{total} to follow, {urgent} urgent"
+        },
+        "showAll": "Show all ({count, plural, one {# restaurant} other {# restaurants}})",
+        "others": "Other restaurants ({count})",
+        "summary": {
+          "unknown": "{count, plural, one {# unknown due date} other {# unknown due dates}}",
+          "awaiting_payment": "{count, plural, one {# payment expected} other {# payments expected}}",
+          "trial": "{count} on trial",
+          "paid": "{count} up to date",
+          "suspended": "{count} suspended"
+        },
+        "nothing": {
+          "title": "No one to chase this morning",
+          "detail": "No late payment, nothing ending within 7 days.",
+          "unknown": "Still to check below: {count, plural, one {# unknown due date} other {# unknown due dates}}."
+        },
+        "failed": {
+          "title": "Due dates could not be read",
+          "detail": "Your restaurants are still there. Reading them failed: late payments may exist without showing here.",
+          "retry": "Try again"
+        },
+        "email": {
+          "ready": "Morning email set up: it goes out as soon as a restaurant needs chasing.",
+          "missingTitle": "Morning email not set up",
+          "missing": "If you do not open this page, nobody warns you about a late payment."
+        },
+        "days": {
+          "left": "Left",
+          "late": "Late",
+          "ended": "Ended",
+          "unit": "{count, plural, one {day} other {days}}",
+          "closed": "Closed",
+          "refused": "Declined",
+          "unpaid": "Unpaid",
+          "inProgress": "Pending",
+          "toCheck": "To check",
+          "today": "Today"
+        },
+        "status": {
+          "suspendedFrozen": "Closed: suspended and frozen",
+          "suspended": "Closed: suspended by you",
+          "closedDeclared": "Closed, payment declared",
+          "omToConfirm": "Orange Money to confirm",
+          "closed": "Closed: {reason}",
+          "cardRefused": "Card declined, still open",
+          "unpaidOpen": "Unpaid, still open",
+          "toWarn": "To warn",
+          "toRenew": "To renew",
+          "trialEnding": "Trial ending soon",
+          "unknown": "Unknown due date",
+          "trial": "On trial",
+          "cardInProgress": "Card charge pending",
+          "upToDate": "Up to date"
+        },
+        "awaited": {
+          "cash": "Expected in cash",
+          "bank_transfer": "Expected by bank transfer",
+          "mobile_money": "Expected by mobile money",
+          "orange_money": "Expected by Orange Money",
+          "check": "Expected by cheque",
+          "card": "Expected by card",
+          "other": "Expected by another method"
+        },
+        "freezes": {
+          "dispute": "payment dispute",
+          "subscription_deleted": "card subscription deleted",
+          "stripe_unpaid": "card unpaid",
+          "trial_expired": "trial over",
+          "past_due_overdue": "card payment overdue",
+          "refund": "payment refunded",
+          "mobile_money_unpaid": "not renewed",
+          "unknown": "unknown cause"
+        },
+        "answer": {
+          "disputed": "Paid, but disputed",
+          "toCheck": "Paid or not: to check",
+          "notPaid": "Not paid yet",
+          "paidUntil": "Paid until {date}",
+          "trialEnded": "Trial over",
+          "freeTrial": "Free trial"
+        },
+        "rest": {
+          "bankHold": "money held by the bank",
+          "expectedOn": "payment expected on {date}",
+          "debitOn": "card charge due {date}",
+          "on": "on {date}",
+          "ends": "ends {date}",
+          "ended": "ended {date}"
+        },
+        "actions": {
+          "liftSuspension": "Lift suspension",
+          "reactivate": "Reactivate",
+          "recordPayment": "Record the payment",
+          "renew": "Renew",
+          "keep_open": "Keep open",
+          "reopen": "Reopen",
+          "confirm_payment": "Confirm the payment"
+        },
+        "why": {
+          "cardDebit": "Stripe is charging the card",
+          "dispute": "Dispute to settle in Stripe",
+          "card": "Card to fix in Stripe",
+          "check": "Cause to check"
+        },
+        "planUnknown": "Unknown plan",
+        "planMonths": "{plan}, {count, plural, one {# month} other {# months}}",
+        "planTrial": "{plan}, free trial",
+        "planNoDuration": "{plan}, unknown length",
+        "lastReminder": "Last automatic reminder on {date}",
+        "noReminder": "No automatic reminder sent",
+        "noPayment": "No payment recorded",
+        "lastCardPayment": "Last payment on {date}: card, see Stripe",
+        "lastPayment": "Last payment on {date}: {amount}, {method}",
+        "methods": {
+          "cash": "cash",
+          "bank_transfer": "bank transfer",
+          "mobile_money": "mobile money",
+          "orange_money": "Orange Money",
+          "check": "cheque",
+          "other": "another method"
+        },
+        "staysClosed": "Will stay closed after: {reason}",
+        "callName": "Call {name}",
+        "writeName": "Email {name}",
+        "menu": {
+          "open": "More actions for {name}",
+          "call": "Call {phone}",
+          "whatsapp": "Message on WhatsApp",
+          "email": "Send an email",
+          "noContact": "No contact on file",
+          "recordPayment": "Record a payment",
+          "keepLonger": "Keep open longer",
+          "team": "See the team",
+          "domain": "Menu address",
+          "view": "See the menu",
+          "delete": "Delete...",
+          "suspendOrDelete": "Suspend or delete..."
+        },
+        "close": {
+          "title": "Suspend or delete: {name}",
+          "deleteTitle": "Delete: {name}",
+          "desc": "Nothing happens before a second confirmation.",
+          "suspendHelp": "Suspending closes the menu and the dashboard. Data stays, you can reopen whenever you want.",
+          "deleteHelp": "Deleting moves the restaurant to the trash. After 30 days it can no longer be restored and its personal data is anonymised. Orders and payments are kept."
+        },
+        "lift": {
+          "title": "{action}: {name}",
+          "staysClosed": "Warning: it will stay closed afterwards ({reason}). The next action, such as the payment, appears once the suspension is lifted.",
+          "late": "The suspension is lifted, but its payment is late: then check that it is open.",
+          "reopens": "The menu and dashboard are open again. The subscription and its end date do not change."
+        },
+        "tenantsFailed": {
+          "title": "Restaurants could not be read",
+          "detail": "Reading them failed: nothing is deleted."
+        },
+        "usersFailed": "Accounts could not be read. Reload the page."
+      },
+      "toggleTheme": "Toggle theme"
     },
     "tenants": {
       "commandCenter": {
