@@ -40,10 +40,13 @@ const over = (fg: number[], alpha: number, bg: number[]) =>
 const css = readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8');
 const block = css.slice(css.indexOf('.admin-shell.dark,'));
 const dark = block.slice(0, block.indexOf('\n}'));
+const vars = new Map(
+  Array.from(dark.matchAll(/^\s*(--[\w-]+):\s*([^;]+);/gm), (m) => [m[1], m[2]]),
+);
 
 /** Valeur d'une variable du bloc sombre, `var(--x)` suivi une fois. */
 function color(name: string): number[] {
-  const v = new RegExp(`\\n\\s*${name}: ([^;]+);`).exec(dark)?.[1];
+  const v = vars.get(name);
   if (!v) throw new Error(`${name} absent`);
   const ref = /^var\((--[\w-]+)\)$/.exec(v);
   if (ref) return color(ref[1]);
@@ -53,9 +56,9 @@ function color(name: string): number[] {
 
 /** `color-mix(in oklch, var(--x) 14%, transparent)` = la couleur a 14 %. */
 function statusBg(status: string) {
-  const m = new RegExp(
-    `--app-status-${status}-bg: color-mix\\(in oklch, var\\((--[\\w-]+)\\) (\\d+)%`,
-  ).exec(dark);
+  const m = /^color-mix\(in oklch, var\((--[\w-]+)\) (\d+)%/.exec(
+    vars.get(`--app-status-${status}-bg`) ?? '',
+  );
   if (!m) throw new Error(`fond ${status} absent`);
   return { rgb: color(m[1]), alpha: Number(m[2]) / 100 };
 }
