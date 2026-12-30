@@ -7448,18 +7448,13 @@
     "account": "Settings"
   },
   "installPrompt": {
-    "installApp": "Install {name}",
-    "subtitle": "Quick one-tap access",
-    "install": "Install",
-    "howTo": "How?",
-    "close": "Close",
-    "iosStep1": "1. Tap Share",
-    "iosStep2": "2. Select Add to Home Screen",
-    "installOnHomeScreen": "Install {appName} on your home screen",
     "installAppShort": "Install the app",
     "sheetBody": "The {name} menu on your home screen, like an app.",
     "iosHowTo": "Tap Share, then Add to Home Screen",
-    "later": "Not now"
+    "later": "Not now",
+    "adminBody": "Add an icon on this device. It opens your restaurant menu.",
+    "installed": "ATTABL is already installed on this device.",
+    "unavailable": "Install is not offered here: look for \"Install app\" in your browser menu (on iPhone or iPad, open ATTABL in Safari)."
   },
   "appShell": {
     "back": "Back"

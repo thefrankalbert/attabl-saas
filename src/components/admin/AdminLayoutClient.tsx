@@ -7,7 +7,6 @@ import { DeviceProvider, useDeviceContext } from '@/contexts/DeviceContext';
 import { SegmentFamilyProvider } from '@/contexts/SegmentFamilyContext';
 import { ShellHeader } from './shell/ShellHeader';
 import { AdminBottomNav } from './AdminBottomNav';
-import { InstallPrompt } from '@/components/shared/InstallPrompt';
 import { ShellSidebar } from './shell/ShellSidebar';
 import { SettingsDialog, type SettingsTab } from './shell/SettingsDialog';
 import { cn } from '@/lib/utils';
@@ -318,14 +317,6 @@ function ShellBody({
           // BottomNavProvider so both always agree.
         )}
       >
-        {/* Dans le flux, en haut de page: une carte flottante recouvrait le contenu.
-            Absente des ecrans immersifs (caisse, cuisine). */}
-        {!immersive && (
-          <InstallPrompt
-            className="static mx-auto mt-4 w-[calc(100%-2rem)] shrink-0 shadow-none"
-            label="Installer ATTABL sur cet appareil : marche même sans réseau."
-          />
-        )}
         <div className="flex-1 min-h-0 flex flex-col w-full">
           <BottomNavProvider value={showBottomNav}>{children}</BottomNavProvider>
         </div>
