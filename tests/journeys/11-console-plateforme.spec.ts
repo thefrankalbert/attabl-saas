@@ -346,6 +346,32 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
     expect(apres.subscription_current_period_start?.slice(0, 10)).toBe(dans(0).slice(0, 10));
   });
 
+  test('une reference deja utilisee ailleurs est refusee, en rouge', async ({ browser }, info) => {
+    for (const [largeur, sombre, nom] of [
+      [375, true, '375-sombre'],
+      [1280, false, '1280-clair'],
+    ] as const) {
+      const page = await console_(browser, largeur, sombre);
+      await ligne(page, 'Hotel du Fleuve').getByRole('button', { name: 'Abonnement' }).click();
+      const fenetre = page.getByRole('dialog');
+      await fenetre.getByLabel('Formule', { exact: true }).click();
+      await page.getByRole('option', { name: 'Pro', exact: true }).click();
+      await fenetre.getByLabel('Montant reçu').fill('79000');
+      await fenetre.getByLabel('Moyen de paiement').click();
+      await page.getByRole('option', { name: 'Virement' }).click();
+      await fenetre.getByLabel('Référence du reçu').fill('VIR-RENOUVELLEMENT');
+      await fenetre.getByRole('button', { name: "Vérifier avant d'activer" }).click();
+      await fenetre.getByRole('button', { name: "Confirmer l'activation" }).click();
+      const refus = fenetre.getByRole('alert').filter({ hasText: 'déjà servi' });
+      await expect(refus).toBeVisible();
+      await refus.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await expect(refus).toBeInViewport({ ratio: 1 });
+      await expect(refus).toHaveClass(/text-status-error/);
+      await capturer(page, info, `refus-reference-${nom}`);
+      await page.context().close();
+    }
+  });
+
   test('une prolongation repetee laisse une seconde ligne de journal', async ({ browser }) => {
     const page = await console_(browser);
     await ligne(page, 'Hotel du Fleuve')

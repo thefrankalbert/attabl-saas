@@ -64,8 +64,9 @@ const PLAN_LABELS: Record<(typeof MANUAL_PLANS)[number], string> = {
   business: 'Business',
 };
 
-/** La variante `destructive` est noire et blanche ici : rien ne disait l'alerte. */
+/** La variante `destructive` est noire et blanche ici : rien ne disait l'alerte ni le refus. */
 const WARNING = 'border-status-warning bg-status-warning-bg text-status-warning';
+const REFUSED = 'border-status-error bg-status-error-bg text-status-error';
 
 export interface ManualSubscriptionTarget {
   id: string;
@@ -358,7 +359,7 @@ export function ManualSubscriptionDialog({
               className="flex flex-col gap-4"
             >
               {form.formState.errors.root && (
-                <Alert variant="destructive">
+                <Alert className={REFUSED}>
                   <AlertDescription className="text-sm">
                     {form.formState.errors.root.message}
                   </AlertDescription>

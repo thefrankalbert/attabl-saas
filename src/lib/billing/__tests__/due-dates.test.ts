@@ -108,6 +108,19 @@ describe('dueDateOf', () => {
       'renew',
     ],
     ['paiement declare', active(2, { declaredPayment: true }), 'confirm_payment'],
+    // La base refuse ces deux-la : tenant_in_dispute, stripe_still_active.
+    ['paiement declare, litige', frozen('dispute', {}, { declaredPayment: true }), 'none'],
+    [
+      'paiement declare, carte encore enregistree',
+      active(2, { declaredPayment: true }, { stripe_subscription_id: 'sub_1' }),
+      'none',
+    ],
+    [
+      'paiement declare, carte impayee',
+      frozen('stripe_unpaid', {}, { declaredPayment: true }),
+      'confirm_payment',
+    ],
+    ['actif sans date', due({}), 'renew'],
     ['carte en retard', active(-5, {}, { stripe_subscription_id: 'sub_1' }), 'none'],
     ['litige', frozen('dispute'), 'none'],
     ['gel sans cause', frozen(null), 'none'],
@@ -118,7 +131,11 @@ describe('dueDateOf', () => {
       active(2, { declaredPayment: true }, { suspended_at: inDays(-1) }),
       'lift_suspension',
     ],
-    ['essai ferme sans gel (ancienne suspension)', trial(3, { is_active: false }), 'none'],
+    [
+      'essai ferme sans gel (ancienne suspension)',
+      trial(3, { is_active: false }),
+      'lift_suspension',
+    ],
   ] as const)('geste mis en avant, %s', (_nom, result, action) => {
     expect(result?.action).toBe(action);
   });

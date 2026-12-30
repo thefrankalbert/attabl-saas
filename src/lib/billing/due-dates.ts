@@ -91,6 +91,8 @@ export interface DueDate {
   freezeReason: string | null;
   /** Prelevee toute seule par Stripe : jamais a relancer. */
   autoRenews: boolean;
+  /** Jamais abonne : essai en cours ou fini. */
+  onTrial: boolean;
   suspended: boolean;
   /** Le service est coupe en ce moment, meme si un paiement est attendu. */
   closed: boolean;
@@ -105,24 +107,33 @@ function daysUntil(end: string, now: number): number {
   return (days > 0 ? Math.ceil(days) : Math.trunc(days)) || 0;
 }
 
-/** Gels qui se reglent dans Stripe, jamais par un paiement saisi a la main. */
-const STRIPE_FREEZES: readonly string[] = [FREEZE_REASONS.DISPUTE, FREEZE_REASONS.STRIPE_UNPAID];
-const CARD_FREEZES: readonly string[] = [...STRIPE_FREEZES, FREEZE_REASONS.PAST_DUE_OVERDUE];
+/** Gels venus de la carte : la date enregistree ne dit rien du retard. */
+const CARD_FREEZES: readonly string[] = [
+  FREEZE_REASONS.DISPUTE,
+  FREEZE_REASONS.STRIPE_UNPAID,
+  FREEZE_REASONS.PAST_DUE_OVERDUE,
+];
 
 function actionOf(
   row: DueTenantRow,
   state: DueState,
+  suspended: boolean,
   onTrial: boolean,
   trialOver: boolean,
   declaredPayment: boolean,
   now: number,
 ): DueAction {
-  if (row.suspended_at) return 'lift_suspension';
+  if (suspended) return 'lift_suspension';
+  // La base refuse tout paiement, meme confirme par une personne, tant qu'une
+  // carte est enregistree ou qu'un litige est ouvert.
+  if (row.stripe_subscription_id || row.freeze_reason === FREEZE_REASONS.DISPUTE) return 'none';
   if (declaredPayment) return 'confirm_payment';
-  if (row.stripe_subscription_id || STRIPE_FREEZES.includes(row.freeze_reason ?? '')) return 'none';
+  if (row.freeze_reason === FREEZE_REASONS.STRIPE_UNPAID) return 'none';
   // Gel sans cause connue : la base refuse de le lever par un paiement.
   if (row.subscription_status === 'frozen' && !row.freeze_reason) return 'none';
   if (state === 'awaiting_payment') return 'renew';
+  // Actif sans date connue : enregistrer sa periode lui en donne une.
+  if (state === 'unknown' && !onTrial) return 'renew';
   if (state !== 'to_chase' && state !== 'late') return 'none';
   if (!onTrial) return 'renew';
   // Meme regle que le bouton et le serveur.
@@ -130,14 +141,19 @@ function actionOf(
   return trialOver ? 'reopen' : 'keep_open';
 }
 
-/** `null` : rien a suivre (resilie ou en pause). */
+/** `null` : rien a suivre (resilie ou en pause, sans paiement a confirmer). */
 export function dueDateOf(row: DueTenantRow, context: DueContext, now: number): DueDate | null {
   const status = row.subscription_status;
-  if (status === 'cancelled' || status === 'paused') return null;
+  const stopped = status === 'cancelled' || status === 'paused';
+  if (stopped && !context.declaredPayment) return null;
 
   const trialOver =
     (status === 'frozen' && row.freeze_reason === 'trial_expired') || isTrialLapsed(row, now);
   const onTrial = status === 'trial' || trialOver;
+  // Ferme sans gel ni date : ancienne suspension, la console la dit suspendue.
+  const suspended =
+    row.suspended_at !== null ||
+    (!row.is_active && !trialOver && ['trial', 'active', 'past_due'].includes(status ?? ''));
   const ownEnd = onTrial ? row.trial_ends_at : row.subscription_current_period_end;
   const wait = context.keptOpen;
   const sameDate = (a: string | null, b: string | null) =>
@@ -201,9 +217,10 @@ export function dueDateOf(row: DueTenantRow, context: DueContext, now: number): 
     expectedMethod: context.declaredPayment ? 'orange_money' : keptOpen ? wait.method : null,
     freezeReason: status === 'frozen' ? row.freeze_reason : null,
     autoRenews,
-    suspended: row.suspended_at !== null,
-    closed: row.suspended_at !== null || !row.is_active || status === 'frozen' || trialOver,
-    action: actionOf(row, state, onTrial, trialOver, context.declaredPayment, now),
+    onTrial,
+    suspended,
+    closed: suspended || !row.is_active || status === 'frozen' || stopped || trialOver,
+    action: actionOf(row, state, suspended, onTrial, trialOver, context.declaredPayment, now),
     contact: context.contact,
     lastReminderAt: context.lastReminderAt,
   };

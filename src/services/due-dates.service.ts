@@ -7,6 +7,7 @@ import {
   type DueDate,
   type DueTenantRow,
 } from '@/lib/billing/due-dates';
+import { freezeReasonLabel } from '@/lib/billing/freeze-reason';
 import { ServiceError } from './errors';
 import type { DueSummaryEmailData, EmailService } from './email.types';
 
@@ -14,6 +15,11 @@ import type { DueSummaryEmailData, EmailService } from './email.types';
 const LATE_MAIL_DAYS = 30;
 /** Un paiement attendu redevient a regarder dans la derniere semaine. */
 const AWAITING_MAIL_DAYS = 7;
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** Une lecture qui ne repond pas ne retient pas le resume du stock. */
+const READ_TIMEOUT_MS = 10_000;
+/** PostgREST coupe la en silence. */
+const MAX_ROWS = 1000;
 
 interface PaymentRow {
   tenant_id: string;
@@ -54,23 +60,24 @@ function latest(dates: unknown[]): string | null {
 
 /**
  * Dernier rappel d'echeance parti : ceux de l'essai (J-7, J-3, J0) ou ceux de la
- * periode payee en cours. Sans adresse, la base note un rappel que personne n'a
+ * periode payee en cours, jamais ceux d'une fin deja repoussee. Sans adresse, la base note un rappel que personne n'a
  * recu : il ne compte pas.
  */
-function lastReminder(row: TenantRow, paid: PaymentRow | undefined): string | null {
+function lastReminder(row: TenantRow, applied: PaymentRow[]): string | null {
   if (!row.owners?.some((o) => o.email)) return null;
   if (row.subscription_status === 'trial' || row.freeze_reason === 'trial_expired') {
+    const from = Date.parse(row.trial_ends_at ?? '') - 8 * DAY_MS;
     return latest(
       Object.entries(row.activation_events ?? {})
-        .filter(([key]) => /^trial_end_j\d+_sent$/.test(key))
+        .filter(([key, at]) => /^trial_end_j\d+_sent$/.test(key) && Date.parse(String(at)) >= from)
         .map(([, at]) => at),
     );
   }
   const end = row.subscription_current_period_end;
-  if (!paid?.reminders_for || !end || Date.parse(paid.reminders_for) !== Date.parse(end)) {
-    return null;
-  }
-  return latest([paid.reminder_d7_at, paid.reminder_d3_at, paid.reminder_d0_at]);
+  const paid = applied.find(
+    (p) => p.reminders_for && end && Date.parse(p.reminders_for) === Date.parse(end),
+  );
+  return paid ? latest([paid.reminder_d7_at, paid.reminder_d3_at, paid.reminder_d0_at]) : null;
 }
 
 /**
@@ -79,8 +86,9 @@ function lastReminder(row: TenantRow, paid: PaymentRow | undefined): string | nu
  * administrateur ou le secret des taches planifiees.
  */
 export async function loadDueDates(admin: SupabaseClient, now: Date): Promise<DueDate[]> {
-  // ponytail: une lecture par table, 1000 lignes PostgREST au plus, les plus
-  // recentes d'abord ; paginer quand les paiements depasseront ce nombre.
+  // ponytail: une lecture par table, 1000 lignes au plus, les plus recentes
+  // d'abord ; paginer des que l'erreur ci-dessous apparait au journal.
+  const signal = AbortSignal.timeout(READ_TIMEOUT_MS);
   const [tenants, payments, keptOpen] = await Promise.all([
     admin
       .from('tenants')
@@ -92,28 +100,34 @@ export async function loadDueDates(admin: SupabaseClient, now: Date): Promise<Du
       .contains('owners.postes', ['owner'])
       .eq('owners.is_active', true)
       .is('owners.deleted_at', null)
-      .order('created_at', { referencedTable: 'owners' }),
+      .order('created_at', { referencedTable: 'owners' })
+      .abortSignal(signal),
     admin
       .from('subscription_mm_payments')
       .select(
         'tenant_id, operator, status, amount, currency, payment_method, transaction_ref, months, billing_interval, decided_at, created_at, reminders_for, reminder_d7_at, reminder_d3_at, reminder_d0_at',
       )
-      .order('created_at', { ascending: false }),
+      .order('created_at', { ascending: false })
+      .abortSignal(signal),
     admin
       .from('subscription_payment_waits')
       .select('tenant_id, expected_method, until, renews_period_end')
-      .is('closed_at', null),
+      .is('closed_at', null)
+      .abortSignal(signal),
   ]);
   const error = tenants.error ?? payments.error ?? keptOpen.error;
   if (error) throw new ServiceError('Échéances illisibles', 'INTERNAL', error);
+  if ([tenants, payments, keptOpen].some((r) => (r.data?.length ?? 0) >= MAX_ROWS)) {
+    logger.error('Echeances: 1000 lignes lues, la liste est peut-etre incomplete');
+  }
 
-  type History = Pick<DueContext, 'lastPayment' | 'declaredPayment' | 'keptOpen'>;
+  type History = Pick<DueContext, 'lastPayment' | 'declaredPayment'>;
   const contexts = new Map<string, History>();
-  const applied = new Map<string, PaymentRow>();
+  const applied = new Map<string, PaymentRow[]>();
   const contextOf = (tenantId: string): History => {
     let context = contexts.get(tenantId);
     if (!context) {
-      context = { lastPayment: null, declaredPayment: false, keptOpen: null };
+      context = { lastPayment: null, declaredPayment: false };
       contexts.set(tenantId, context);
     }
     return context;
@@ -127,8 +141,9 @@ export async function loadDueDates(admin: SupabaseClient, now: Date): Promise<Du
       seen.add(p.tenant_id);
       context.declaredPayment = p.status === 'pending' || p.status === 'needs_review';
     }
-    if (p.status === 'applied' && !context.lastPayment) {
-      applied.set(p.tenant_id, p);
+    if (p.status !== 'applied') continue;
+    applied.set(p.tenant_id, [...(applied.get(p.tenant_id) ?? []), p]);
+    if (!context.lastPayment) {
       context.lastPayment = {
         date: p.decided_at ?? p.created_at,
         amount: Number(p.amount),
@@ -140,12 +155,13 @@ export async function loadDueDates(admin: SupabaseClient, now: Date): Promise<Du
     }
   }
   // Une seule attente ouverte par restaurant (index unique).
+  const waits = new Map<string, DueContext['keptOpen']>();
   for (const w of (keptOpen.data ?? []) as WaitRow[]) {
-    contextOf(w.tenant_id).keptOpen = {
+    waits.set(w.tenant_id, {
       method: w.expected_method,
       until: w.until,
       renewsPeriodEnd: w.renews_period_end,
-    };
+    });
   }
 
   return ((tenants.data ?? []) as TenantRow[])
@@ -154,11 +170,12 @@ export async function loadDueDates(admin: SupabaseClient, now: Date): Promise<Du
         row,
         {
           ...contextOf(row.id),
+          keptOpen: waits.get(row.id) ?? null,
           contact: {
             email: row.owners?.find((o) => o.email)?.email ?? null,
             phone: row.owners?.find((o) => o.phone)?.phone ?? row.phone,
           },
-          lastReminderAt: lastReminder(row, applied.get(row.id)),
+          lastReminderAt: lastReminder(row, applied.get(row.id) ?? []),
         },
         now.getTime(),
       ),
@@ -172,38 +189,51 @@ function dayLabel(iso: string): string {
   return `${day}/${month}/${year}`;
 }
 
-function dueLine({ name, endsAt, daysLeft }: DueDate): string {
-  if (!endsAt || daysLeft === null) return name;
-  const days = Math.abs(daysLeft);
-  const count = days === 0 ? "aujourd'hui" : `${days} jour${days > 1 ? 's' : ''}`;
-  const when = daysLeft < 0 ? `depuis ${count}` : daysLeft === 0 ? count : `dans ${count}`;
-  return `${name} : ${dayLabel(endsAt)} (${when})`;
+/** Pourquoi il est en retard, quand aucune date ne le dit. */
+function lateCause({ freezeReason, closed }: DueDate): string {
+  return (
+    freezeReasonLabel(freezeReason) ??
+    (closed ? 'gelé, cause inconnue' : 'paiement par carte refusé')
+  );
+}
+
+function dueLine(due: DueDate, now: Date): string {
+  const { name, state, endsAt, onTrial } = due;
+  if (state === 'late' && !endsAt) return `${name} : ${lateCause(due)}`;
+  if (state === 'awaiting_payment' && due.closed) return `${name} : fermé, paiement à confirmer`;
+  if (!endsAt) return name;
+  // Des jours de calendrier, comme la date affichee a cote.
+  const day = (at: number) => Math.floor(at / DAY_MS);
+  const left = day(Date.parse(endsAt)) - day(now.getTime());
+  const days = Math.abs(left);
+  const count = `${days} jour${days > 1 ? 's' : ''}`;
+  const when = left < 0 ? `depuis ${count}` : left === 0 ? "aujourd'hui" : `dans ${count}`;
+  const trial = !onTrial ? '' : state === 'late' ? ', essai terminé' : ', essai';
+  return `${name} : ${dayLabel(endsAt)} (${when}${trial})`;
 }
 
 /** Ce qu'il y a a faire ce matin, ou `null`. Calcul pur. */
-export function buildDueSummary(dues: DueDate[]): DueSummaryEmailData['groups'] | null {
+export function buildDueSummary(dues: DueDate[], now: Date): DueSummaryEmailData['groups'] | null {
   const open = dues.filter((d) => !d.suspended);
-  const pick = (title: string, keep: (d: DueDate) => boolean) => ({
-    title,
-    lines: open.filter(keep).map(dueLine),
-  });
-  const actions = [
-    pick(
-      'En retard',
-      (d) => d.state === 'late' && (d.daysLeft === null || d.daysLeft >= -LATE_MAIL_DAYS),
-    ),
-    pick('À relancer', (d) => d.state === 'to_chase'),
-    pick(
-      'Paiement attendu',
-      (d) =>
-        d.state === 'awaiting_payment' && d.daysLeft !== null && d.daysLeft <= AWAITING_MAIL_DAYS,
-    ),
-  ].filter((g) => g.lines.length > 0);
-  if (actions.length === 0) return null;
-  // Une echeance inconnue ne declenche pas d'e-mail a elle seule : elle y serait
-  // chaque matin. Elle s'ajoute quand il y a autre chose a regarder.
-  const unknown = pick('Échéance inconnue', (d) => d.state === 'unknown');
-  return unknown.lines.length > 0 ? [...actions, unknown] : actions;
+  const late = open.filter((d) => d.state === 'late');
+  const recent = late.filter((d) => d.daysLeft !== null && d.daysLeft >= -LATE_MAIL_DAYS);
+  const chase = open.filter((d) => d.state === 'to_chase');
+  const awaiting = open.filter(
+    (d) =>
+      d.state === 'awaiting_payment' &&
+      (d.closed || (d.daysLeft !== null && d.daysLeft <= AWAITING_MAIL_DAYS)),
+  );
+  // Sans date (litige, carte refusee, echeance inconnue), rien ne dit quand
+  // s'arreter : ces lignes s'ajoutent, mais ne font pas partir l'e-mail seules.
+  if (recent.length + chase.length + awaiting.length === 0) return null;
+  return [
+    { title: 'En retard', dues: [...recent, ...late.filter((d) => d.daysLeft === null)] },
+    { title: 'À relancer', dues: chase },
+    { title: 'Paiement attendu', dues: awaiting },
+    { title: 'Échéance inconnue', dues: open.filter((d) => d.state === 'unknown') },
+  ]
+    .filter((g) => g.dues.length > 0)
+    .map((g) => ({ title: g.title, lines: g.dues.map((d) => dueLine(d, now)) }));
 }
 
 /** Adresse d'ATTABL pour ses alertes, ou `null` : la console le signale. */
@@ -223,7 +253,7 @@ export async function sendDueSummary(
   { admin, email, to, appUrl }: DueSummaryDeps,
   now: Date,
 ): Promise<'sent' | 'nothing' | 'no_address' | 'failed'> {
-  const groups = buildDueSummary(await loadDueDates(admin, now));
+  const groups = buildDueSummary(await loadDueDates(admin, now), now);
   if (!groups) return 'nothing';
   if (!to) {
     logger.error('Echeances: MOBILE_MONEY_ALERT_EMAIL absent, resume du matin non envoye');

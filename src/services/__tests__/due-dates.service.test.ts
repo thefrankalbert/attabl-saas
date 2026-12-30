@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { buildDueSummaryEmail } from '../email.template-due-dates';
+import { logger } from '@/lib/logger';
 import { buildDueSummary, loadDueDates, sendDueSummary } from '../due-dates.service';
 
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
@@ -14,7 +15,7 @@ function fakeAdmin(tables: Record<string, Row[]>, failing?: string) {
   const filters: unknown[][] = [];
   const from = (table: string) => {
     const query: Row = {};
-    for (const m of ['select', 'neq', 'is', 'eq', 'order', 'contains']) {
+    for (const m of ['select', 'neq', 'is', 'eq', 'order', 'contains', 'abortSignal']) {
       query[m] = (...args: unknown[]) => {
         if (m !== 'select') filters.push([table, m, ...args]);
         return query;
@@ -61,6 +62,8 @@ const payment = (tenant_id: string, row: Row = {}): Row => ({
   created_at: inDays(-20),
   ...row,
 });
+
+beforeEach(() => vi.mocked(logger.error).mockClear());
 
 describe('loadDueDates', () => {
   it('rattache a chaque restaurant son dernier paiement et son paiement attendu', async () => {
@@ -117,6 +120,13 @@ describe('loadDueDates', () => {
     expect(filters).toContainEqual(['subscription_payment_waits', 'is', 'closed_at', null]);
     expect(filters).toContainEqual(['tenants', 'is', 'deleted_at', null]);
     expect(filters).toContainEqual(['tenants', 'neq', 'slug', '__platform']);
+    // Sans lui, "le plus recent" serait au hasard.
+    expect(filters).toContainEqual([
+      'subscription_mm_payments',
+      'order',
+      'created_at',
+      { ascending: false },
+    ]);
   });
 
   it('contact du proprietaire, a defaut le telephone du restaurant', async () => {
@@ -160,8 +170,15 @@ describe('loadDueDates', () => {
             trial_idle_sent: inDays(0),
           },
         }),
+        tenant('essai-prolonge', {
+          owners,
+          subscription_status: 'trial',
+          trial_ends_at: inDays(14),
+          activation_events: { trial_end_j3_sent: inDays(-1) },
+        }),
       ],
       subscription_mm_payments: [
+        payment('relance'),
         payment('relance', reminded),
         payment('prolonge', reminded),
         payment('sans-adresse', reminded),
@@ -177,7 +194,27 @@ describe('loadDueDates', () => {
       'sans-adresse': null,
       jamais: null,
       essai: inDays(-1),
+      'essai-prolonge': null,
     });
+  });
+
+  it('un paiement a verifier attend une decision, comme un paiement declare', async () => {
+    const { admin } = fakeAdmin({
+      tenants: [tenant('om', { subscription_current_period_end: inDays(-1) })],
+      subscription_mm_payments: [payment('om', { status: 'needs_review' }), payment('om')],
+    });
+    expect((await loadDueDates(admin, NOW))[0]).toMatchObject({
+      state: 'awaiting_payment',
+      action: 'confirm_payment',
+    });
+  });
+
+  it('1000 lignes lues : la liste est peut-etre coupee, le journal le dit', async () => {
+    const rows = (n: number) => Array.from({ length: n }, (_, i) => tenant(`r${i}`));
+    await loadDueDates(fakeAdmin({ tenants: rows(999) }).admin, NOW);
+    expect(logger.error).not.toHaveBeenCalled();
+    await loadDueDates(fakeAdmin({ tenants: rows(1000) }).admin, NOW);
+    expect(logger.error).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('1000 lignes'));
   });
 
   it.each(['tenants', 'subscription_mm_payments', 'subscription_payment_waits'])(
@@ -191,10 +228,14 @@ describe('loadDueDates', () => {
 
 describe('resume du matin', () => {
   const send = vi.fn();
-  const run = (tenants: Row[], to: string | null = 'equipe@example.test') =>
+  const run = (
+    tenants: Row[],
+    to: string | null = 'equipe@example.test',
+    tables: Record<string, Row[]> = {},
+  ) =>
     sendDueSummary(
       {
-        admin: fakeAdmin({ tenants }).admin,
+        admin: fakeAdmin({ tenants, ...tables }).admin,
         email: { sendDueSummaryEmail: send },
         to,
         appUrl: 'https://attabl.test',
@@ -220,6 +261,84 @@ describe('resume du matin', () => {
       ],
       consoleUrl: 'https://attabl.test/admin/platform',
     });
+  });
+
+  it.each([
+    // [fin de periode, ligne attendue ce matin a 06:00 UTC]
+    ['2026-12-29T15:00:00Z', "29/12/2026 (aujourd'hui)"],
+    ['2026-12-30T15:00:00Z', '30/12/2026 (dans 1 jour)'],
+    ['2026-12-28T10:00:00Z', '28/12/2026 (depuis 1 jour)'],
+    ['2026-12-27T10:00:00Z', '27/12/2026 (depuis 2 jours)'],
+  ])('fin %s : les jours suivent la date affichee', async (end, line) => {
+    await run([tenant('a', { subscription_current_period_end: end })]);
+    expect(send.mock.calls[0][1].groups[0].lines).toEqual([`Resto a : ${line}`]);
+  });
+
+  it('un essai se distingue d une dette', async () => {
+    const trial = (id: string, n: number) =>
+      tenant(id, { subscription_status: 'trial', trial_ends_at: inDays(n) });
+    await run([trial('fini', -3), trial('bientot', 5)]);
+    expect(send.mock.calls[0][1].groups.flatMap((g: { lines: string[] }) => g.lines)).toEqual([
+      'Resto fini : 26/12/2026 (depuis 3 jours, essai terminé)',
+      'Resto bientot : 03/01/2027 (dans 5 jours, essai)',
+    ]);
+  });
+
+  it('paiement attendu : la derniere semaine, ou tout de suite si le restaurant est ferme', async () => {
+    const wait = (id: string, n: number) => ({
+      tenant_id: id,
+      expected_method: 'check',
+      until: inDays(n),
+      renews_period_end: null,
+    });
+    const trial = (id: string, n: number) =>
+      tenant(id, { subscription_status: 'trial', trial_ends_at: inDays(n) });
+    const pending = { status: 'pending' };
+    await run(
+      [
+        trial('proche', 5),
+        trial('loin', 20),
+        ends('rembourse', 20, { subscription_status: 'frozen', freeze_reason: 'refund' }),
+        tenant('resilie', { subscription_status: 'cancelled' }),
+      ],
+      'equipe@example.test',
+      {
+        subscription_payment_waits: [wait('proche', 5), wait('loin', 20)],
+        subscription_mm_payments: [payment('rembourse', pending), payment('resilie', pending)],
+      },
+    );
+    expect(send.mock.calls[0][1].groups).toEqual([
+      {
+        title: 'Paiement attendu',
+        lines: [
+          'Resto proche : 03/01/2027 (dans 5 jours, essai)',
+          'Resto rembourse : fermé, paiement à confirmer',
+          'Resto resilie : fermé, paiement à confirmer',
+        ],
+      },
+    ]);
+  });
+
+  it('retard sans date : la cause est dite, sans e-mail a lui seul', async () => {
+    const card = { stripe_subscription_id: 'sub_1' };
+    const undated = [
+      ends('litige', -240, { ...card, subscription_status: 'frozen', freeze_reason: 'dispute' }),
+      ends('refuse', 20, { ...card, subscription_status: 'past_due' }),
+      ends('gel', 20, { subscription_status: 'frozen' }),
+    ];
+    expect(await run(undated)).toBe('nothing');
+    await run([...undated, ends('b', -2)]);
+    expect(send.mock.calls[0][1].groups).toEqual([
+      {
+        title: 'En retard',
+        lines: [
+          'Resto b : 27/12/2026 (depuis 2 jours)',
+          'Resto gel : gelé, cause inconnue',
+          'Resto litige : litige de paiement',
+          'Resto refuse : paiement par carte refusé',
+        ],
+      },
+    ]);
   });
 
   it('rien a faire : aucun e-mail', async () => {
@@ -255,6 +374,6 @@ describe('resume du matin', () => {
     expect(subject).toBe('ATTABL - 1 échéance à regarder');
     expect(html).not.toContain('<img src=x>');
     expect(text).toContain('https://a.test');
-    expect(buildDueSummary([])).toBeNull();
+    expect(buildDueSummary([], NOW)).toBeNull();
   });
 });
