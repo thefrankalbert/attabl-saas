@@ -48,7 +48,7 @@ export interface ExpectedMoney {
   restaurants: number;
   /** `null` : aucun montant connu, a afficher "inconnu". Zero si `restaurants` vaut 0. */
   amounts: Amounts | null;
-  /** Restaurants sans paiement connu (essais compris) : leur montant manque a la somme. */
+  /** Restaurants sans paiement connu : leur montant manque a la somme. */
   unknown: number;
   /** Restaurants preleves par carte : leur montant est chez Stripe, il manque a la somme. */
   byCard: number;
@@ -92,6 +92,12 @@ export interface PlatformDashboard {
   collected: CollectedMonth[] | null;
   late: ExpectedMoney | null;
   expectedWithin30Days: ExpectedMoney | null;
+  /**
+   * Un essai fini ou en cours n'est pas une dette : compte ici, hors des deux
+   * sommes, sauf si son paiement est annonce ou attendu.
+   */
+  endedTrials: number | null;
+  trialsEndingWithin30Days: number | null;
   clients: ClientCounts | null;
   /**
    * Les plus recents d'abord, sans les coupures automatiques (voir `limits`).
@@ -159,28 +165,42 @@ function expectedMoney(dues: DueDate[]): ExpectedMoney {
   };
 }
 
-/** Suspendus par ATTABL : rien a leur reclamer, comme dans le resume du matin. */
-export function lateMoney(dues: DueDate[]): ExpectedMoney {
-  return expectedMoney(dues.filter((d) => !d.suspended && d.state === 'late'));
-}
+/** Un essai sans paiement annonce ni attendu : personne ne doit rien. */
+const owesNothing = (d: DueDate) => d.onTrial && d.state !== 'awaiting_payment';
 
 /** Des jours de calendrier : une attente de 30 jours finit a 23:59 le trentieme. */
 function daysAhead(endsAt: string, now: Date): number {
   return Math.floor(Date.parse(endsAt) / DAY_MS) - Math.floor(now.getTime() / DAY_MS);
 }
 
+/** Suspendus par ATTABL : rien a leur reclamer, comme dans le resume du matin. */
+const isLate = (d: DueDate) => !d.suspended && d.state === 'late';
+
 /** Un paiement deja annonce compte, meme si sa date est passee ou inconnue. */
+const isWithin30Days = (d: DueDate, now: Date) =>
+  !d.suspended &&
+  d.state !== 'late' &&
+  (d.endsAt === null
+    ? d.state === 'awaiting_payment'
+    : daysAhead(d.endsAt, now) <= EXPECTED_WITHIN_DAYS);
+
+export function lateMoney(dues: DueDate[]): ExpectedMoney {
+  return expectedMoney(dues.filter((d) => isLate(d) && !owesNothing(d)));
+}
+
 export function moneyWithin30Days(dues: DueDate[], now: Date): ExpectedMoney {
-  return expectedMoney(
-    dues.filter(
-      (d) =>
-        !d.suspended &&
-        d.state !== 'late' &&
-        (d.endsAt === null
-          ? d.state === 'awaiting_payment'
-          : daysAhead(d.endsAt, now) <= EXPECTED_WITHIN_DAYS),
-    ),
-  );
+  return expectedMoney(dues.filter((d) => isWithin30Days(d, now) && !owesNothing(d)));
+}
+
+export function countTrials(
+  dues: DueDate[],
+  now: Date,
+): Pick<PlatformDashboard, 'endedTrials' | 'trialsEndingWithin30Days'> {
+  const trials = dues.filter(owesNothing);
+  return {
+    endedTrials: trials.filter(isLate).length,
+    trialsEndingWithin30Days: trials.filter((d) => isWithin30Days(d, now)).length,
+  };
 }
 
 type ClientGroup = Exclude<keyof ClientCounts, 'arrivedThisMonth'>;
@@ -358,11 +378,15 @@ export async function loadPlatformDashboard(
   const audit = block('audit log', () => rowsOf<AuditRow>(auditRes));
   const keptOpen = block('payment waits', () => rowsOf<KeptOpenRow>(keptOpenRes));
 
+  const trials = dueDates && block('trials', () => countTrials(dueDates, now));
+
   return {
     limits: LIMITS,
     collected: payments && block('collected', () => collectedByMonth(payments, now)),
     late: dueDates && block('late', () => lateMoney(dueDates)),
     expectedWithin30Days: dueDates && block('expected', () => moneyWithin30Days(dueDates, now)),
+    endedTrials: trials && trials.endedTrials,
+    trialsEndingWithin30Days: trials && trials.trialsEndingWithin30Days,
     clients: tenants && dueDates && block('clients', () => countClients(tenants, dueDates, now)),
     movements:
       tenants && payments && audit && keptOpen

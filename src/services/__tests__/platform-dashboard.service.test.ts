@@ -6,6 +6,7 @@ import type { PlatformTenantRow } from '@/types/platform-admin.types';
 import {
   collectedByMonth,
   countClients,
+  countTrials,
   lateMoney,
   loadPlatformDashboard,
   mergeMovements,
@@ -138,17 +139,23 @@ describe('collectedByMonth', () => {
 
 describe('montants en retard et attendus', () => {
   const dues = [
-    // En retard : 150 000 + 45 000 connus, un essai fini sans paiement, une carte refusee.
+    // En retard : 150 000 + 45 000 connus, une periode finie sans paiement connu, une carte refusee.
     due(active('fini', -2), { amount: 150_000 }),
     due(frozen('gele', 'mobile_money_unpaid'), { amount: 45_000, currency: 'XAF' }),
+    due(active('sans-montant', -1)),
     due(onTrial('essai-fini', -1)),
+    due(frozen('essai-gele', 'trial_expired')),
     due(active('carte-ko', 12, { subscription_status: 'past_due', stripe_subscription_id: 's' })),
     // Suspendu par ATTABL : rien a lui reclamer.
     due(active('suspendu', -5, { suspended_at: inDays(-1), is_active: false }), { amount: 999 }),
-    // Sous 30 jours : 60 000 FCFA et 99 EUR, un essai, une carte.
+    // Sous 30 jours : 60 000 FCFA et 99 EUR, un essai garde ouvert, une carte.
     due(active('j5', 5), { amount: 60_000 }),
     due(active('j30', 30), { amount: 9_900, currency: 'EUR' }),
     due(onTrial('essai', 10)),
+    due(onTrial('essai-loin', 40)),
+    due(onTrial('essai-attendu', 8), null, {
+      keptOpen: { method: 'cash', until: inDays(8), renewsPeriodEnd: null },
+    }),
     due(active('carte', 20, { stripe_subscription_id: 's' }), { amount: 888 }),
     // Trop loin.
     due(active('j31', 31), { amount: 777 }),
@@ -170,6 +177,29 @@ describe('montants en retard et attendus', () => {
       unknown: 1,
       byCard: 1,
     });
+  });
+
+  it('compte les essais a part : personne ne doit rien', () => {
+    expect(countTrials(dues, NOW)).toEqual({ endedTrials: 2, trialsEndingWithin30Days: 1 });
+    // Six essais finis, comme en production le 31/12 : aucun retard.
+    const ended = Array.from({ length: 6 }, (_, i) => due(onTrial(`${i}`, -1 - i)));
+    expect(lateMoney(ended)).toEqual({
+      restaurants: 0,
+      amounts: { fcfa: 0, eur: 0, usd: 0 },
+      unknown: 0,
+      byCard: 0,
+    });
+    expect(countTrials(ended, NOW).endedTrials).toBe(6);
+  });
+
+  it('essai dont le paiement est annonce : attendu, montant inconnu', () => {
+    const declared = due(onTrial('annonce', -1), null, { declaredPayment: true });
+    expect(moneyWithin30Days([declared], NOW)).toMatchObject({
+      restaurants: 1,
+      amounts: null,
+      unknown: 1,
+    });
+    expect(countTrials([declared], NOW)).toEqual({ endedTrials: 0, trialsEndingWithin30Days: 0 });
   });
 
   it('compte un paiement annonce meme si sa date est passee', () => {
@@ -200,7 +230,7 @@ describe('montants en retard et attendus', () => {
   });
 
   it('rend inconnu, jamais zero, quand aucun montant ne se connait', () => {
-    expect(lateMoney([due(onTrial('x', -1))])).toEqual({
+    expect(lateMoney([due(active('x', -1))])).toEqual({
       restaurants: 1,
       amounts: null,
       unknown: 1,
@@ -388,6 +418,7 @@ describe('loadPlatformDashboard', () => {
     const { admin } = fakeAdmin({});
     const noDues = await loadPlatformDashboard(admin, [], null, NOW);
     expect([noDues.late, noDues.expectedWithin30Days, noDues.clients]).toEqual([null, null, null]);
+    expect([noDues.endedTrials, noDues.trialsEndingWithin30Days]).toEqual([null, null]);
     expect(noDues.movements).toEqual([]);
     const noTenants = await loadPlatformDashboard(admin, null, [], NOW);
     expect([noTenants.clients, noTenants.movements]).toEqual([null, null]);
