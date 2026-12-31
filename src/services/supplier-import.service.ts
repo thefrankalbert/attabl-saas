@@ -12,6 +12,7 @@ import {
   type ImportRowError,
 } from '@/lib/excel-parse';
 import type { ParsedSupplierRow, SupplierImportResult } from '@/types/supplier.types';
+import { WORKBOOK_REJECTED, WORKBOOK_REJECTED_MESSAGE } from '@/lib/excel-taille';
 
 // --- Column aliases (tolerant FR / EN, accents/spacing stripped) --
 
@@ -105,7 +106,10 @@ export function createSupplierImportService(supabase: SupabaseClient): SupplierI
       let rawData: unknown[][];
       try {
         rawData = await readFirstSheetRows(buffer);
-      } catch {
+      } catch (error) {
+        if (error instanceof Error && error.message === WORKBOOK_REJECTED) {
+          throw new ServiceError(WORKBOOK_REJECTED_MESSAGE, 'VALIDATION');
+        }
         throw new ServiceError('Le fichier Excel ne contient aucune feuille', 'VALIDATION');
       }
 

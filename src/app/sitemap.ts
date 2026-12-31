@@ -1,5 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { ARTICLES } from '@/app/(marketing)/blog/articles';
+import { storefrontAccess } from '@/lib/billing/storefront-access';
+import { TENANT_LOCK_COLUMNS } from '@/lib/billing/tenant-lock';
 import { isIndexableSite, siteCanonical } from '@/lib/seo';
 import { createAdminClient } from '@/lib/supabase/admin';
 
@@ -42,14 +44,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const supabase = createAdminClient();
     const { data: tenants } = await supabase
       .from('tenants')
-      .select('slug, updated_at')
+      .select(`slug, updated_at, freeze_reason, ${TENANT_LOCK_COLUMNS}`)
       .eq('onboarding_completed', true)
       .is('deleted_at', null);
 
     if (tenants) {
       // La liste indexable de lib/seo; accueil et carte, a leur adresse canonique.
       tenantPages = tenants
-        .filter((tenant) => isIndexableSite(tenant.slug))
+        // Meme regle que la vitrine: une carte fermee ne se propose pas aux moteurs.
+        .filter((tenant) => isIndexableSite(tenant.slug) && storefrontAccess(tenant) !== 'closed')
         .flatMap((tenant) =>
           (['', '/menu'] as const).map((path) => ({
             url: siteCanonical(tenant.slug, path),
