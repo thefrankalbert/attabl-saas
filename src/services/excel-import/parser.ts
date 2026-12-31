@@ -1,5 +1,6 @@
 import { ServiceError } from '../errors';
 import { findHeaderRow, mapHeaders, readFirstSheetRows } from '@/lib/excel-parse';
+import { WORKBOOK_REJECTED } from '@/lib/excel-taille';
 import { COLUMN_ALIASES } from './columns';
 import { excelRowSchema } from './row-schema';
 import { parseBooleanCell } from './cells';
@@ -25,6 +26,9 @@ export async function parseExcelBuffer(
   } catch (error) {
     if (error instanceof Error && error.message === 'EMPTY_WORKBOOK') {
       throw new ServiceError('Le fichier Excel ne contient aucune feuille', 'VALIDATION');
+    }
+    if (error instanceof Error && error.message === WORKBOOK_REJECTED) {
+      throw new ServiceError('Le fichier Excel est illisible ou trop volumineux', 'VALIDATION');
     }
     throw error;
   }
