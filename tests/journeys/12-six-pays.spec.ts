@@ -6,6 +6,9 @@
  *
  * Pays, devise et fuseau ne sont PAS ecrits par le seed: on choisit le pays a
  * l'ecran Adresse de l'onboarding, on lance, puis on lit la base.
+ *
+ * Ordre normal seulement: le pays est choisi, puis la premiere commande est
+ * prise. Le cas inverse n'est pas couvert ici, il a son propre essai ailleurs.
  */
 import { test, expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { hasSeedEnv, journeyEnv } from './fixtures/env';
@@ -105,7 +108,7 @@ let session: SessionCookies | undefined;
 
 const slugDe = (p: Pays): string => `six-pays-${p.code.toLowerCase()}`;
 
-async function preparer(p: Pays): Promise<{ menu: SeededMenu; commande: string }> {
+async function preparer(p: Pays): Promise<SeededMenu> {
   const menu = await seedTenantWithMenu({ slug: slugDe(p), price: PRIX });
   const db = getAdmin();
   // La TVA s'active a la main: 18 % est pose ici pour controler le CALCUL du
@@ -129,9 +132,7 @@ async function preparer(p: Pays): Promise<{ menu: SeededMenu; commande: string }
       { onConflict: 'tenant_id' },
     );
   if (brouillon.error) throw new Error(`seed brouillon ${p.code}: ${brouillon.error.message}`);
-  const commande = `SIX-${p.code}`;
-  await seedOrderRow(menu.tenantId, { orderNumber: commande, total: PRIX, createdAt: INSTANT });
-  return { menu, commande };
+  return menu;
 }
 
 async function lireRestaurant(
@@ -323,7 +324,8 @@ test.describe('12 - Six pays', () => {
   for (const p of PAYS) {
     test(`${p.code} ${p.nom}`, async ({ browser }) => {
       test.setTimeout(180_000);
-      const { menu, commande } = await preparer(p);
+      const menu = await preparer(p);
+      const commande = `SIX-${p.code}`;
       // Apres le seed: seedStaffForTenant reecrit le mot de passe du compte, ce
       // qui ferme toute session ouverte avant.
       session = await sessionProprietaire(PROPRIETAIRE);
@@ -332,6 +334,13 @@ test.describe('12 - Six pays', () => {
         try {
           const page = await ctx.newPage();
           await choisirLePays(page, p, menu.tenantId);
+          // Apres le choix du pays: la devise d'un restaurant qui a deja une
+          // commande ne change plus (trg_tenants_devise_figee).
+          await seedOrderRow(menu.tenantId, {
+            orderNumber: commande,
+            total: PRIX,
+            createdAt: INSTANT,
+          });
           await controlerFacturation(page, p);
           await controlerHeure(page, p, commande);
           await controlerPanier(page, p, menu);
