@@ -310,7 +310,7 @@ export default function PaymentModal({
             </div>
 
             {/* --- RIGHT: Payment Input (full width on mobile) --- */}
-            <div className="flex-1 flex flex-col overflow-y-auto min-h-0 p-3 sm:p-4 lg:p-5 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <div className="flex-1 flex flex-col overflow-y-auto min-h-0 p-3 sm:p-4 lg:p-5 pb-0 sm:pb-0 lg:pb-0 [@media(min-height:376px)]:scroll-pb-20">
               {/* Mobile: compact summary (hidden on desktop) */}
               <div className="flex items-center justify-between mb-3 @3xl:hidden shrink-0">
                 <p className="text-xs font-medium uppercase tracking-widest text-app-text-muted">
@@ -375,28 +375,32 @@ export default function PaymentModal({
                   />
                 )}
 
-                <Button
-                  type="button"
-                  variant="default"
-                  onClick={handleProcessPayment}
-                  disabled={!canValidate || isProcessing}
-                  className={cn(
-                    'w-full min-h-[52px] rounded-xl text-base font-bold shrink-0 touch-manipulation',
-                    canValidate ? '' : 'opacity-60',
-                  )}
-                >
-                  {isProcessing ? (
-                    <HugeiconsIcon
-                      size={20}
-                      icon={Loading03Icon}
-                      strokeWidth={1.5}
-                      className="animate-spin"
-                    />
-                  ) : (
-                    <HugeiconsIcon size={20} icon={Tick02Icon} strokeWidth={1.5} />
-                  )}
-                  {t('validatePayment')}
-                </Button>
+                {/* Seul "Valider" reste accroche en bas, a sa place dans l'ordre.
+                    Ecran tres bas (paysage, clavier) : rien n'est fixe. */}
+                <div className="shrink-0 bg-app-bg border-t border-app-border py-2 [@media(min-height:376px)]:sticky [@media(min-height:376px)]:bottom-0 [@media(min-height:376px)]:z-10">
+                  <Button
+                    type="button"
+                    variant="default"
+                    onClick={handleProcessPayment}
+                    disabled={!canValidate || isProcessing}
+                    className={cn(
+                      'w-full min-h-[52px] rounded-xl text-base font-bold shrink-0 touch-manipulation',
+                      canValidate ? '' : 'opacity-60',
+                    )}
+                  >
+                    {isProcessing ? (
+                      <HugeiconsIcon
+                        size={20}
+                        icon={Loading03Icon}
+                        strokeWidth={1.5}
+                        className="animate-spin"
+                      />
+                    ) : (
+                      <HugeiconsIcon size={20} icon={Tick02Icon} strokeWidth={1.5} />
+                    )}
+                    {t('validatePayment')}
+                  </Button>
+                </div>
 
                 {/* Offrir (comp) - MANAGER only, ORDER mode only. Closes the order for
                 free without a tender; the server re-checks the role. */}
@@ -410,7 +414,7 @@ export default function PaymentModal({
               </div>
 
               {/* Cancel - especes : la validation se fait via le bouton ci-dessus */}
-              <div className="flex shrink-0 mt-auto pt-2 border-t border-app-border @3xl:border-t-0 @3xl:pt-0">
+              <div className="flex shrink-0 mt-auto pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-app-border @3xl:border-t-0 @3xl:pt-0">
                 <Button
                   variant="outline"
                   onClick={onClose}
