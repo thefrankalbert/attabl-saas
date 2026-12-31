@@ -149,7 +149,7 @@ function Ligne({ client, enAttente }: { client: Client; enAttente: boolean }) {
         {formule(client)}
       </TableCell>
       <TableCell className="w-60 py-0">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs xl:min-w-44">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs xl:min-w-[175px]">
           <span className="text-app-text-secondary">{periode(client)}</span>
           <span
             className={cn(
@@ -165,7 +165,7 @@ function Ligne({ client, enAttente }: { client: Client; enAttente: boolean }) {
       <TableCell className="whitespace-nowrap py-0 max-xl:hidden">
         <DernierPaiement client={client} />
       </TableCell>
-      <TableCell className="py-0 pr-3">
+      <TableCell className="py-0 pl-1 pr-3">
         <div className="flex items-center justify-end gap-1">
           <BoutonGeste client={client} />
           <RowMenu
