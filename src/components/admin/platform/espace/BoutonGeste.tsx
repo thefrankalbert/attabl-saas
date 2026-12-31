@@ -9,7 +9,16 @@ import { DISCRET } from './morceaux';
 import { useMots } from './use-mots';
 
 /** Le geste principal d'un client, le meme partout. Rien a faire : on ouvre sa fiche. */
-export function BoutonGeste({ client, className }: { client: Client; className?: string }) {
+export function BoutonGeste({
+  client,
+  court = false,
+  className,
+}: {
+  client: Client;
+  /** "Rouvrir" sans "l'essai", la ou aucun restaurant bloque ne figure. */
+  court?: boolean;
+  className?: string;
+}) {
   const { onGeste, ouvrirFiche, pending, now } = useEspace();
   const { t, td } = useMots();
   const geste = mainGesture(client.due, client.tenant, now);
@@ -27,7 +36,7 @@ export function BoutonGeste({ client, className }: { client: Client; className?:
         className,
       )}
     >
-      {mot}
+      {court && geste?.key === 'reopen' ? td('actions.reactivate') : mot}
     </Button>
   );
 }

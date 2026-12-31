@@ -10,6 +10,7 @@ import messages from '@/messages/fr-FR.json';
 import type { CronHeartbeat } from '@/services/platform-settings.service';
 import { DueDatesPanel } from '../../due-dates/DueDatesPanel';
 import { KeepOpenDialog, type KeepOpenTarget } from '../../KeepOpenDialog';
+import { ATraiter } from '../ATraiter';
 import { aTraiter, clientsDe } from '../client';
 import { EspaceProvider, type Espace } from '../contexte';
 import { PageReglages } from '../PageReglages';
@@ -139,6 +140,17 @@ describe('Echeances parle comme la page Clients', () => {
         within(ligne).getAllByText(messages.admin.platform.espace.etats[c.etat]).length,
       ).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('A traiter, sur la vue d ensemble', () => {
+  it('le mot court de la maquette, le geste entier pour un lecteur d ecran', () => {
+    const { tenant, due } = cas('essaiFini');
+    const clients = clientsDe([tenant], [due!], [], new Date(NOW));
+    montrer(<ATraiter clients={clients} lus />);
+    expect(screen.getByRole('button', { name: "Rouvrir l'essai : essaiFini" })).toHaveTextContent(
+      /^Rouvrir$/,
+    );
   });
 });
 
