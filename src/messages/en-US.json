@@ -3463,7 +3463,9 @@
           "past_due_overdue": "card payment overdue",
           "refund": "payment refunded",
           "mobile_money_unpaid": "not renewed",
-          "unknown": "unknown cause"
+          "unknown": "unknown cause",
+          "cancelled": "subscription cancelled",
+          "paused": "subscription paused"
         },
         "answer": {
           "disputed": "Paid, but disputed",
@@ -3484,8 +3486,8 @@
         "actions": {
           "liftSuspension": "Lift suspension",
           "reactivate": "Reactivate",
-          "recordPayment": "Record the payment",
-          "renew": "Renew",
+          "recordPayment": "Payment",
+          "renew": "Payment",
           "keep_open": "Keep open",
           "reopen": "Reopen",
           "confirm_payment": "Confirm the payment"
@@ -3549,7 +3551,157 @@
         },
         "usersFailed": "Accounts could not be read. Reload the page."
       },
-      "toggleTheme": "Toggle theme"
+      "toggleTheme": "Toggle theme",
+      "espace": {
+        "voirFiche": "View details",
+        "gestePour": "{geste}: {nom}",
+        "reessayer": "Try again",
+        "toutVoir": "View all",
+        "hier": "Yesterday",
+        "carte": "card",
+        "montantInconnu": "Unknown",
+        "restaurantInconnu": "Restaurant not found",
+        "jusquAu": "until {date}",
+        "parVous": "by you",
+        "resteFerme": "still closed",
+        "etats": {
+          "paye": "Up to date",
+          "bientot": "Ending soon",
+          "essai": "On trial",
+          "impaye": "Unpaid",
+          "fini": "Trial ended",
+          "ferme": "Closed",
+          "inconnu": "To check"
+        },
+        "duree": {
+          "jours": "{nombre, plural, one {# day} other {# days}}",
+          "joursCourt": "{nombre} d",
+          "mois": "{nombre, plural, one {# month} other {# months}}"
+        },
+        "delai": {
+          "left": "{duree} left",
+          "late": "{duree} late",
+          "ended": "{duree} ago",
+          "depuis": "{duree} ago",
+          "aujourdhui": "Today"
+        },
+        "raison": {
+          "aujourdhui": "Ends today",
+          "essaiAujourdhui": "Trial, last day",
+          "essai": {
+            "left": "Trial, {duree} left",
+            "late": "Trial ended {duree} ago",
+            "ended": "Trial ended {duree} ago"
+          }
+        },
+        "periode": {
+          "fini": "Ended {date}",
+          "au": "Until {date}",
+          "suspendu": "Suspended {date}",
+          "inconnue": "Date unknown"
+        },
+        "menu": {
+          "titre": "Console menu",
+          "aide": "Pages, clients to follow and account",
+          "ouvrir": "Open the menu",
+          "console": "Console",
+          "pilotage": "Overview",
+          "vue": "Dashboard",
+          "clients": "Clients",
+          "echeances": "Due dates",
+          "paiements": "Payments",
+          "reglages": "Settings"
+        },
+        "suivi": {
+          "titre": "To follow",
+          "retard": "Late"
+        },
+        "recherche": {
+          "titre": "Search for a client",
+          "aide": "Type a name, a city or the menu address, then Enter to open the client.",
+          "rien": "No client matches."
+        },
+        "compte": {
+          "ouvrir": "Account of {nom}",
+          "titre": "Super administrator",
+          "clair": "Switch to light",
+          "sombre": "Switch to dark",
+          "retours": "Beta feedback",
+          "sortir": "My establishments"
+        },
+        "alertes": {
+          "ouvrir": "Waiting for you",
+          "aucune": "Nothing is waiting for you",
+          "echeances": "{nombre, plural, one {# restaurant to handle} other {# restaurants to handle}}",
+          "paiements": "{nombre, plural, one {# payment to check} other {# payments to check}}"
+        },
+        "illisible": {
+          "paiements": "Payments could not be read.",
+          "echeances": "Due dates could not be read.",
+          "clients": "Clients could not be read.",
+          "mouvements": "Activity could not be read."
+        },
+        "encaisse": {
+          "titre": "Collected in {mois}",
+          "titreSeul": "Collected this month",
+          "rien": "No payment this month",
+          "sansComparaison": "No comparison available",
+          "contre": "vs {mois}",
+          "serie": "Collected"
+        },
+        "retard": {
+          "titre": "Late",
+          "nombre": "{nombre, plural, one {# restaurant} other {# restaurants}}",
+          "aRelancer": "to chase",
+          "personne": "Nobody to chase",
+          "essaisFinis": "{nombre, plural, one {Nobody, # ended trial aside} other {Nobody, # ended trials aside}}"
+        },
+        "attendu": {
+          "titre": "Expected in 30 days",
+          "nombre": "{nombre, plural, one {# restaurant, estimate} other {# restaurants, estimate}}",
+          "aucun": "No payment expected",
+          "essais": "{nombre, plural, one {# trial is ending} other {# trials are ending}}"
+        },
+        "manquants": "{total, plural, one {# amount missing} other {# amounts missing}}{carte, plural, =0 {} other {, # by card}}",
+        "clients": {
+          "titre": "Clients",
+          "arrives": "+{nombre} this month",
+          "dont": "{nombre} paying",
+          "trial": "{nombre} on trial",
+          "unpaid": "{nombre} unpaid",
+          "closed": "{nombre} closed",
+          "unknown": "{nombre} to check"
+        },
+        "courbe": {
+          "titre": "Money collected, last {nombre} months",
+          "mois": "{nombre} months",
+          "choisir": "Number of months shown",
+          "vide": "The curve starts with the first recorded payment."
+        },
+        "aTraiter": {
+          "titre": "To handle today",
+          "rien": "Nothing to handle today",
+          "rienDetail": "Nobody is late, nothing ends within 3 days.",
+          "suite": "{nombre, plural, one {View # more} other {View # more}}"
+        },
+        "mouvements": {
+          "titre": "Latest activity",
+          "vide": "Nothing yet. Payments, extensions and closures will show up here.",
+          "payment": "Payment received",
+          "kept_open": "Kept open",
+          "blocked": "Closed",
+          "unblocked": "Suspension lifted",
+          "trashed": "Deleted",
+          "restored": "Restored",
+          "arrived": "Joined"
+        },
+        "arrives": {
+          "titre": "New clients",
+          "nombre": "{nombre} in {mois}",
+          "vide": "No client yet."
+        },
+        "limites": "Card payments not included. A non-card refund still counts, and so do your internal accounts. Automatic closures are not listed in the activity."
+      }
     },
     "tenants": {
       "commandCenter": {

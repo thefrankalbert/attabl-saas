@@ -1,7 +1,9 @@
 // Du type DueDate aux mots de l'ecran. Aucune regle d'echeance ici : etat, urgence
 // et action arrivent deja calcules par loadDueDates. Les fonctions rendent des
 // cles de traduction (admin.platform.dueDates), jamais des phrases.
-import type { DueDate } from '@/lib/billing/due-dates';
+import type { DueAction, DueDate } from '@/lib/billing/due-dates';
+import { keepOpenRefusal } from '@/lib/billing/keep-open';
+import type { PlatformTenantRow } from '@/types/platform-admin.types';
 
 export type GroupId = 'late' | 'today' | 'week' | 'prepare' | 'rest';
 export type Tone = 'red' | 'orange' | 'blue' | 'green' | 'gray';
@@ -32,6 +34,9 @@ const FREEZES = [
   'past_due_overdue',
   'refund',
   'mobile_money_unpaid',
+  // Sans echeance suivie : le statut tient lieu de cause.
+  'cancelled',
+  'paused',
 ];
 const freezeKey = (reason: string | null) =>
   reason && FREEZES.includes(reason) ? reason : 'unknown';
@@ -157,6 +162,32 @@ export function actionKey(d: DueDate): string | null {
   if (d.action === 'renew' && d.state === 'awaiting_payment') return 'recordPayment';
   if (d.action === 'none') return null;
   return d.action;
+}
+
+export interface MainGesture {
+  /** Cle de `dueDates.actions`. */
+  key: string;
+  gesture: Exclude<DueAction, 'none' | 'reopen'>;
+}
+
+/**
+ * LE geste d'un restaurant, le meme partout dans la console. Un abonnement qui finit
+ * bientot se garde ouvert ; une fois la date passee, on enregistre son paiement.
+ * `tenant` porte la regle "peut rester ouvert", la meme que le serveur.
+ */
+export function mainGesture(
+  d: DueDate,
+  tenant: PlatformTenantRow | undefined,
+  now: number,
+): MainGesture | null {
+  const key = actionKey(d);
+  if (!key || d.action === 'none') return null;
+  if (d.action === 'reopen') return { key, gesture: 'keep_open' };
+  const soon = d.action === 'renew' && d.state === 'to_chase';
+  if (soon && tenant && keepOpenRefusal(tenant, now) === null) {
+    return { key: 'keep_open', gesture: 'keep_open' };
+  }
+  return { key, gesture: d.action };
 }
 
 /** Pourquoi une ligne a suivre n'a pas de bouton. */

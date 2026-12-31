@@ -3463,7 +3463,9 @@
           "past_due_overdue": "impayé carte",
           "refund": "paiement remboursé",
           "mobile_money_unpaid": "non renouvelé",
-          "unknown": "cause inconnue"
+          "unknown": "cause inconnue",
+          "cancelled": "abonnement résilié",
+          "paused": "abonnement en pause"
         },
         "answer": {
           "disputed": "Payé, mais contesté",
@@ -3484,8 +3486,8 @@
         "actions": {
           "liftSuspension": "Lever la suspension",
           "reactivate": "Réactiver",
-          "recordPayment": "Enregistrer le paiement",
-          "renew": "Renouveler",
+          "recordPayment": "Paiement",
+          "renew": "Paiement",
           "keep_open": "Garder ouvert",
           "reopen": "Rouvrir",
           "confirm_payment": "Confirmer le paiement"
@@ -3549,7 +3551,157 @@
         },
         "usersFailed": "Les comptes n'ont pas pu être lus. Rechargez la page."
       },
-      "toggleTheme": "Changer de thème"
+      "toggleTheme": "Changer de thème",
+      "espace": {
+        "voirFiche": "Voir la fiche",
+        "gestePour": "{geste} : {nom}",
+        "reessayer": "Réessayer",
+        "toutVoir": "Tout voir",
+        "hier": "Hier",
+        "carte": "carte",
+        "montantInconnu": "Inconnu",
+        "restaurantInconnu": "Restaurant introuvable",
+        "jusquAu": "jusqu'au {date}",
+        "parVous": "par vous",
+        "resteFerme": "reste fermé",
+        "etats": {
+          "paye": "À jour",
+          "bientot": "Bientôt fini",
+          "essai": "En essai",
+          "impaye": "Impayé",
+          "fini": "Essai fini",
+          "ferme": "Fermé",
+          "inconnu": "À vérifier"
+        },
+        "duree": {
+          "jours": "{nombre, plural, one {# jour} other {# jours}}",
+          "joursCourt": "{nombre} j",
+          "mois": "{nombre} mois"
+        },
+        "delai": {
+          "left": "Reste {duree}",
+          "late": "Retard {duree}",
+          "ended": "Depuis {duree}",
+          "depuis": "Depuis {duree}",
+          "aujourdhui": "Aujourd'hui"
+        },
+        "raison": {
+          "aujourdhui": "Finit aujourd'hui",
+          "essaiAujourdhui": "Essai, dernier jour",
+          "essai": {
+            "left": "Essai, reste {duree}",
+            "late": "Essai fini depuis {duree}",
+            "ended": "Essai fini depuis {duree}"
+          }
+        },
+        "periode": {
+          "fini": "Fini le {date}",
+          "au": "Au {date}",
+          "suspendu": "Suspendu le {date}",
+          "inconnue": "Date inconnue"
+        },
+        "menu": {
+          "titre": "Menu de la console",
+          "aide": "Pages, clients à suivre et compte",
+          "ouvrir": "Ouvrir le menu",
+          "console": "Console",
+          "pilotage": "Pilotage",
+          "vue": "Vue d'ensemble",
+          "clients": "Clients",
+          "echeances": "Échéances",
+          "paiements": "Paiements",
+          "reglages": "Réglages"
+        },
+        "suivi": {
+          "titre": "À suivre",
+          "retard": "Retard"
+        },
+        "recherche": {
+          "titre": "Rechercher un client",
+          "aide": "Tapez un nom, une ville ou l'adresse du menu, puis Entrée pour ouvrir la fiche.",
+          "rien": "Aucun client ne correspond."
+        },
+        "compte": {
+          "ouvrir": "Compte de {nom}",
+          "titre": "Super administrateur",
+          "clair": "Passer en clair",
+          "sombre": "Passer en sombre",
+          "retours": "Retours de la bêta",
+          "sortir": "Mes établissements"
+        },
+        "alertes": {
+          "ouvrir": "Ce qui vous attend",
+          "aucune": "Rien ne vous attend",
+          "echeances": "{nombre, plural, one {# restaurant à traiter} other {# restaurants à traiter}}",
+          "paiements": "{nombre, plural, one {# paiement à regarder} other {# paiements à regarder}}"
+        },
+        "illisible": {
+          "paiements": "Les paiements n'ont pas pu être lus.",
+          "echeances": "Les échéances n'ont pas pu être lues.",
+          "clients": "Les clients n'ont pas pu être lus.",
+          "mouvements": "Les mouvements n'ont pas pu être lus."
+        },
+        "encaisse": {
+          "titre": "Encaissé en {mois}",
+          "titreSeul": "Encaissé ce mois",
+          "rien": "Aucun paiement ce mois",
+          "sansComparaison": "Pas de comparaison possible",
+          "contre": "vs {mois}",
+          "serie": "Encaissé"
+        },
+        "retard": {
+          "titre": "En retard",
+          "nombre": "{nombre, plural, one {# restaurant} other {# restaurants}}",
+          "aRelancer": "à relancer",
+          "personne": "Personne à relancer",
+          "essaisFinis": "{nombre, plural, one {Personne, # essai fini à part} other {Personne, # essais finis à part}}"
+        },
+        "attendu": {
+          "titre": "Attendu sous 30 jours",
+          "nombre": "{nombre, plural, one {# restaurant, estimation} other {# restaurants, estimation}}",
+          "aucun": "Aucun paiement prévu",
+          "essais": "{nombre, plural, one {# essai se termine} other {# essais se terminent}}"
+        },
+        "manquants": "{total, plural, one {# montant manque} other {# montants manquent}}{carte, plural, =0 {} other {, dont # par carte}}",
+        "clients": {
+          "titre": "Clients",
+          "arrives": "+{nombre} ce mois",
+          "dont": "{nombre, plural, one {dont # payant} other {dont # payants}}",
+          "trial": "{nombre} en essai",
+          "unpaid": "{nombre, plural, one {# impayé} other {# impayés}}",
+          "closed": "{nombre, plural, one {# fermé} other {# fermés}}",
+          "unknown": "{nombre} à vérifier"
+        },
+        "courbe": {
+          "titre": "Argent encaissé, {nombre} derniers mois",
+          "mois": "{nombre} mois",
+          "choisir": "Nombre de mois affichés",
+          "vide": "La courbe démarre au premier paiement enregistré."
+        },
+        "aTraiter": {
+          "titre": "À traiter aujourd'hui",
+          "rien": "Rien à traiter aujourd'hui",
+          "rienDetail": "Aucun retard, aucune fin dans les 3 jours.",
+          "suite": "{nombre, plural, one {Voir # autre} other {Voir les # autres}}"
+        },
+        "mouvements": {
+          "titre": "Derniers mouvements",
+          "vide": "Rien pour l'instant. Paiements, prolongations et fermetures s'écriront ici.",
+          "payment": "Paiement reçu",
+          "kept_open": "Gardé ouvert",
+          "blocked": "Fermé",
+          "unblocked": "Suspension levée",
+          "trashed": "Supprimé",
+          "restored": "Restauré",
+          "arrived": "Arrivé"
+        },
+        "arrives": {
+          "titre": "Nouveaux arrivés",
+          "nombre": "{nombre} en {mois}",
+          "vide": "Aucun client pour l'instant."
+        },
+        "limites": "Hors paiements par carte. Un remboursement hors carte reste compté, vos comptes internes aussi. Les coupures automatiques ne figurent pas dans les mouvements."
+      }
     },
     "tenants": {
       "commandCenter": {

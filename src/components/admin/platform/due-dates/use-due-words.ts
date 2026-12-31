@@ -27,11 +27,14 @@ export function useDueWords() {
     return locale.startsWith('fr') ? text.replace(/^1 /, '1er ') : text;
   };
 
+  const planName = (plan: string | null) => (plan && PLANS[plan]) || t('planUnknown');
+
   return {
     t,
     day,
+    planName,
     planLine(d: DueDate) {
-      const plan = (d.plan && PLANS[d.plan]) || t('planUnknown');
+      const plan = planName(d.plan);
       if (d.paidMonths) return t('planMonths', { plan, count: d.paidMonths });
       return t(d.onTrial ? 'planTrial' : 'planNoDuration', { plan });
     },
