@@ -50,6 +50,7 @@ const MESSAGES: Record<string, string> = {
   actor_required: 'Auteur de la décision inconnu.',
 };
 
+const MANUAL_MM_OPEN = "Confirmez ou refusez d'abord le paiement Orange Money.";
 const MANUAL_REF_USED = 'Cette référence a déjà servi pour un autre restaurant.';
 const MANUAL_REF_CONFLICT =
   'Cette référence est déjà enregistrée pour ce restaurant avec une autre formule, durée, somme, devise ou mode de paiement. Vérifiez la saisie, ou utilisez une nouvelle référence.';
@@ -130,7 +131,8 @@ type ManualActivationResponse = ActionResponse & {
  * Le super administrateur enregistre une periode payee hors Orange Money
  * automatique (especes, virement, autre mobile money). Garde : super
  * administrateur, code TOTP de moins de 15 minutes (ecriture d'argent).
- * Idempotent sur la reference ; refuse tant qu'un abonnement Stripe vit.
+ * Idempotent sur la reference ; refuse tant qu'un abonnement Stripe vit ou
+ * qu'une declaration Orange Money attend une decision.
  */
 export async function actionManualActivateSubscription(
   input: unknown,
@@ -141,6 +143,10 @@ export async function actionManualActivateSubscription(
     if (!parsed.success) {
       return { error: parsed.error.issues[0]?.message ?? 'Données invalides.' };
     }
+    const service = createManualSubscriptionService(createAdminClient());
+    if (await service.hasOpenMobileMoneyDeclaration(parsed.data.tenantId)) {
+      return { error: MANUAL_MM_OPEN };
+    }
     const h = await headers();
     const brute = getClientIpBruteFromHeaders(h);
     const ip = brute === 'anonymous' ? null : brute;
@@ -149,7 +155,7 @@ export async function actionManualActivateSubscription(
     // Ancien client carte : un abonnement Stripe mort ne bloque pas. Vivant, il
     // reste bloquant (stripe_still_active, verifie dans la fonction SQL).
     await clearDeadStripeSubscription(parsed.data.tenantId);
-    const result = await createManualSubscriptionService(createAdminClient()).activate(
+    const result = await service.activate(
       parsed.data,
       { userId: user.id, email: user.email, ip, userAgent },
       new Date(),

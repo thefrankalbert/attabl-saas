@@ -199,7 +199,8 @@ export function canRecordPayment(
   followed = true,
 ): boolean {
   if (d.action === 'renew') return true;
-  if (!followed) return false;
+  // Orange Money declare : le meme argent paierait deux periodes. On le confirme ou on le refuse d'abord.
+  if (!followed || d.action === 'confirm_payment') return false;
   if (d.autoRenews || d.suspended || NO_MANUAL_PAYMENT.includes(d.freezeReason ?? '')) return false;
   return !(tenant?.subscription_status === 'frozen' && !tenant.freeze_reason);
 }

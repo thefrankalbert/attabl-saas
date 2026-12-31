@@ -20,7 +20,7 @@ describe('le geste principal, etat par etat', () => {
     ['impayeOuvert', { key: 'renew', gesture: 'renew' }, true, true],
     ['impayeFerme', { key: 'renew', gesture: 'renew' }, true, true],
     ['attendu', { key: 'recordPayment', gesture: 'renew' }, true, true],
-    ['orangeMoney', { key: 'confirm_payment', gesture: 'confirm_payment' }, true, true],
+    ['orangeMoney', { key: 'confirm_payment', gesture: 'confirm_payment' }, false, true],
     ['essaiLoin', null, true, true],
     ['essaiFinit', { key: 'keep_open', gesture: 'keep_open' }, true, true],
     ['essaiFini', { key: 'reopen', gesture: 'keep_open' }, true, true],
