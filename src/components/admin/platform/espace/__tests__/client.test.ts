@@ -180,6 +180,16 @@ describe('recherche et filtres', () => {
     expect(correspond(karite, 'dakar')).toBe(false);
   });
 
+  it('chaque mot tape doit y etre, dans n importe quel ordre', () => {
+    const lac = { ...karite, nom: 'Hôtel du Lac', ville: 'Yaoundé' };
+    for (const mots of ['hotel lac', 'LAC  hotel', 'lac yaounde', '']) {
+      expect(correspond(lac, mots), mots).toBe(true);
+    }
+    for (const mots of ['zzz', 'paris', 'hotel paris']) {
+      expect(correspond(lac, mots), mots).toBe(false);
+    }
+  });
+
   it('l etat, la formule et la recherche se cumulent', () => {
     expect(filtrer(clients, libre)).toHaveLength(clients.length);
     expect(noms(filtrer(clients, { ...libre, groupe: 'trial' })).sort()).toEqual([

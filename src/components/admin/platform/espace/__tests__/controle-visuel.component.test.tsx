@@ -141,14 +141,23 @@ describe('Echeances parle comme la page Clients', () => {
       ).toBeGreaterThan(0);
     }
   });
+
+  it('le total a suivre se tait quand il repete le nombre a traiter', () => {
+    const urgents = aTraiter(clients);
+    montrer(<DueDatesPanel clients={urgents} emailReady />);
+    expect(screen.queryByText(/à suivre en tout/)).toBeNull();
+    cleanup();
+    montrer(<DueDatesPanel clients={clients} emailReady />);
+    expect(screen.getByText(/à traiter aujourd'hui, \d+ à suivre en tout$/)).toBeInTheDocument();
+  });
 });
 
 describe('A traiter, sur la vue d ensemble', () => {
-  it('le mot court de la maquette, le geste entier pour un lecteur d ecran', () => {
+  it('un essai fini : "Rouvrir", le mot de la maquette, partout', () => {
     const { tenant, due } = cas('essaiFini');
     const clients = clientsDe([tenant], [due!], [], new Date(NOW));
     montrer(<ATraiter clients={clients} lus />);
-    expect(screen.getByRole('button', { name: "Rouvrir l'essai : essaiFini" })).toHaveTextContent(
+    expect(screen.getByRole('button', { name: 'Rouvrir : essaiFini' })).toHaveTextContent(
       /^Rouvrir$/,
     );
   });

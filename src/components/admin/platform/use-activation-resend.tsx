@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { actionResendActivation } from '@/app/actions/platform-admin';
-import type { useReverification } from '@/components/shared/mfa/ReverificationDialog';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -20,10 +19,11 @@ import { ActivationLinkPanel, type ActivationLinkOutcome } from './ActivationLin
 import { cn } from '@/lib/utils';
 import { ACCENT, FENETRE } from './espace/morceaux';
 import { useFocusReturn } from './use-focus-return';
+import type { Reverifiable } from './use-serveur';
 
 /** "Renvoyer le lien" d'activation, et la fenetre qui dit ce qui est parti. */
 export function useActivationResend(
-  reverifiable: ReturnType<typeof useReverification>['reverifiable'],
+  reverifiable: Reverifiable,
   startTransition: (fn: () => Promise<void>) => void,
 ) {
   const focusReturn = useFocusReturn();

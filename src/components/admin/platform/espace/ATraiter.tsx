@@ -71,7 +71,7 @@ export function ATraiter({ clients, lus }: { clients: Client[]; lus: boolean }) 
                   {raison(c)}
                 </span>
               </Button>
-              <BoutonGeste client={c} court />
+              <BoutonGeste client={c} />
             </li>
           ))}
         </ul>

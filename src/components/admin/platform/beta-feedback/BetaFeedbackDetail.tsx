@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { Loading03Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { actionUpdateBetaFeedback } from '@/app/actions/beta-feedback';
-import { useReverification } from '@/components/shared/mfa/ReverificationDialog';
+import { useServeur } from '../use-serveur';
 import { STATUTS_RETOUR, type StatutRetour } from '@/lib/validations/beta-feedback.schema';
 import type { BetaFeedbackRow } from '@/services/beta-feedback.service';
 import { Button } from '@/components/ui/button';
@@ -124,7 +124,7 @@ function DetailBody({ row }: { row: BetaFeedbackRow }) {
   const locale = useLocale();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const { reverifiable, dialog } = useReverification();
+  const { reverifiable, dialog } = useServeur();
   const [statut, setStatut] = useState<StatutRetour>(row.statut);
   const [note, setNote] = useState(row.note_interne ?? '');
 

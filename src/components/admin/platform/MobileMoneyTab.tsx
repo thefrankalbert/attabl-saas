@@ -4,13 +4,13 @@ import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { useReverification } from '@/components/shared/mfa/ReverificationDialog';
 import {
   actionDecideMobileMoneyPayment,
   actionSetMobileMoneyBalance,
 } from '@/app/actions/mobile-money-admin';
 import type { MobileMoneyReview } from '@/services/mobile-money-review.service';
 import { MobileMoneyReviewPanel } from './MobileMoneyReviewPanel';
+import { useServeur } from './use-serveur';
 
 /** Onglet "Paiements" de la console : decisions avec code TOTP recent. */
 export function MobileMoneyTab({
@@ -24,7 +24,7 @@ export function MobileMoneyTab({
   const t = useTranslations('admin.platform');
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const { reverifiable, dialog } = useReverification();
+  const { reverifiable, dialog } = useServeur();
   const run = (
     action: () => Promise<{ success?: boolean; error?: string; code?: string }>,
     done: () => void,

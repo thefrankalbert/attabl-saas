@@ -6,7 +6,6 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { actionImpersonateTenant } from '@/app/actions/platform-admin';
 import { useShellTheme } from '@/components/admin/tenants/CommandCenterShell';
-import { useReverification } from '@/components/shared/mfa/ReverificationDialog';
 import { ComptesDialog } from './ComptesDialog';
 import { ConfirmActionDialog, type ConfirmActionState } from './ConfirmActionDialog';
 import type { PlatformConsoleProps } from './console-props';
@@ -32,6 +31,7 @@ import {
 } from './ManualSubscriptionDialog';
 import type { ActionResult } from './tenant-confirms';
 import { useActivationResend } from './use-activation-resend';
+import { useServeur } from './use-serveur';
 
 /** La console : ses donnees, ses fenetres et la page ouverte. */
 export function PlatformConsole({
@@ -58,7 +58,7 @@ export function PlatformConsole({
   const t = useTranslations('admin.platform');
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const { reverifiable, dialog } = useReverification();
+  const { reverifiable, dialog } = useServeur();
   const { isDark, toggle } = useShellTheme(initialDark, followsSystemTheme);
   const { vue, id, aller, ouvrirFiche } = useNavigation();
 
@@ -82,10 +82,7 @@ export function PlatformConsole({
   /** Run a server action, surface the outcome, refresh server data on success. */
   function run(fn: () => Promise<ActionResult>) {
     startTransition(async () => {
-      // Reseau coupe : le dire, sans perdre la fenetre ouverte.
-      const res = await reverifiable(fn).catch((): ActionResult => ({
-        error: t('createClient.genericError'),
-      }));
+      const res = await reverifiable(fn);
       if (res.error) {
         toast.error(res.error);
       } else {
@@ -98,9 +95,10 @@ export function PlatformConsole({
 
   function impersonate(tenantId: string) {
     startTransition(async () => {
-      const res = await reverifiable(() => actionImpersonateTenant(tenantId)).catch(() => null);
-      if (!res || res.error || !res.slug) {
-        toast.error(res?.error ?? t('createClient.genericError'));
+      const echec = t('createClient.genericError');
+      const res = await reverifiable(() => actionImpersonateTenant(tenantId), echec);
+      if (res.error || !res.slug) {
+        toast.error(res.error ?? echec);
         return;
       }
       window.open(`/sites/${res.slug}`, '_blank', 'noopener,noreferrer');

@@ -144,7 +144,11 @@ export async function actionManualActivateSubscription(
       return { error: parsed.error.issues[0]?.message ?? 'Données invalides.' };
     }
     const service = createManualSubscriptionService(createAdminClient());
-    if (await service.hasOpenMobileMoneyDeclaration(parsed.data.tenantId)) {
+    const { tenantId, reference } = parsed.data;
+    if (
+      (await service.hasOpenMobileMoneyDeclaration(tenantId)) &&
+      !(await service.isRecorded(tenantId, reference))
+    ) {
       return { error: MANUAL_MM_OPEN };
     }
     const h = await headers();

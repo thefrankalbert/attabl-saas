@@ -2934,7 +2934,7 @@
         "restaurants": "Restaurants reached",
         "escalated": "Escalated to a manager",
         "resolvedWithin": "Resolved within 5 min",
-        "medianResolve": "Median time to resolve",
+        "medianResolve": "Half resolved in under",
         "opened": "Opened by the recipient",
         "muted": "People who muted it",
         "rules": {
@@ -2987,6 +2987,7 @@
       "cancel": "Cancel",
       "working": "Working...",
       "done": "Done",
+      "sansReponse": "No response: we can't tell whether it went through. Reload the page and check before trying again.",
       "doneStillClosed": "Done, but the restaurant stays closed: its subscription or its block keeps it from opening.",
       "settings": {
         "cronTitle": "Scheduled jobs",
@@ -3295,6 +3296,7 @@
         "cancel": "Cancel",
         "submit": "Review before activating",
         "saving": "Saving...",
+        "sansReponse": "No response: we can't tell whether the payment was recorded. Reload the page and check the customer file. If it isn't there, try again with the same reference.",
         "genericError": "Activation failed.",
         "applied": "Subscription active until {date}.",
         "alreadyApplied": "Already recorded: subscription active until {date}.",
@@ -3379,7 +3381,8 @@
         "headline": {
           "group": "{title}: {count, plural, one {# restaurant} other {# restaurants}}",
           "none": "Nothing urgent this morning",
-          "follow": "{urgent, plural, =0 {Nothing to handle today} other {# to handle today}}, {total} to follow in all"
+          "urgent": "{count, plural, =0 {Nothing to handle today} other {# to handle today}}",
+          "follow": "{total} to follow in all"
         },
         "showAll": "Show all ({count, plural, one {# restaurant} other {# restaurants}})",
         "others": "Other restaurants ({count})",
@@ -3464,9 +3467,8 @@
           "recordPayment": "Payment",
           "renew": "Payment",
           "keep_open": "Keep open",
-          "reopen": "Reopen trial",
-          "confirm_payment": "Confirm the payment",
-          "reopenWaiting": "Reopen while waiting"
+          "reopen": "Reopen",
+          "confirm_payment": "Confirm the payment"
         },
         "why": {
           "cardDebit": "Stripe is charging the card",

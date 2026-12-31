@@ -206,10 +206,8 @@ export function canRecordPayment(
 }
 
 /** Le mot du geste "garder ouvert", vrai aussi pour un restaurant deja ferme. */
-export const keepOpenKey = (d: DueDate) => {
-  if (d.action === 'reopen') return 'reopen';
-  return d.closed ? 'reopenWaiting' : 'keep_open';
-};
+export const keepOpenKey = (d: DueDate) =>
+  d.closed || d.action === 'reopen' ? 'reopen' : 'keep_open';
 
 /** "Garder ouvert" : meme regle que le serveur, tant que cela prolonge quelque chose. */
 export const canKeepOpen = (d: DueDate, tenant: PlatformTenantRow | undefined, now: number) =>

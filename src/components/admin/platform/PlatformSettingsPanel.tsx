@@ -8,9 +8,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { actionUpdateSupportContact } from '@/app/actions/platform-admin';
-import { useReverification } from '@/components/shared/mfa/ReverificationDialog';
 import { cn } from '@/lib/utils';
 import { ACCENT, Carte } from './espace/morceaux';
+import { useServeur } from './use-serveur';
 
 /** Le numero du support, commun a tous les restaurants. */
 export function PlatformSettingsPanel({ supportPhone }: { supportPhone: string }) {
@@ -18,7 +18,7 @@ export function PlatformSettingsPanel({ supportPhone }: { supportPhone: string }
   const router = useRouter();
   const [phone, setPhone] = useState(supportPhone);
   const [isPending, startTransition] = useTransition();
-  const { reverifiable, dialog } = useReverification();
+  const { reverifiable, dialog } = useServeur();
 
   const save = () =>
     startTransition(async () => {

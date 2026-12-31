@@ -2,6 +2,7 @@
 
 import { createContext, useContext } from 'react';
 import type { DueGesture } from '../due-dates/RowMenu';
+import type { Reverifiable } from '../use-serveur';
 import type { Client } from './client';
 
 export const VUES = ['vue', 'clients', 'echeances', 'paiements', 'reglages'] as const;
@@ -18,7 +19,7 @@ export interface Espace {
   /** Relire les donnees du serveur. */
   relire: () => void;
   /** Rejoue une action apres un nouveau code, quand le serveur en demande un. */
-  reverifiable: <T extends { code?: string }>(fn: () => Promise<T>) => Promise<T>;
+  reverifiable: Reverifiable;
 }
 
 const EspaceContexte = createContext<Espace | null>(null);

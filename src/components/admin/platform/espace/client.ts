@@ -236,12 +236,12 @@ const sansAccent = (s: string) =>
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase();
 
-/** Nom, ville ou adresse du menu, sans tenir compte des accents ni des majuscules. */
+/** Chaque mot tape, dans n'importe quel ordre : nom, ville ou adresse du menu, sans accents ni majuscules. */
 export function correspond(client: Client, recherche: string): boolean {
-  const cherche = sansAccent(recherche.trim());
-  return [client.nom, client.ville ?? '', client.tenant.slug].some((s) =>
-    sansAccent(s).includes(cherche),
-  );
+  const ou = sansAccent([client.nom, client.ville, client.tenant.slug].join(' '));
+  return sansAccent(recherche)
+    .split(/\s+/)
+    .every((mot) => ou.includes(mot));
 }
 
 export interface Filtres {

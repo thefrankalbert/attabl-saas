@@ -45,8 +45,7 @@ import { cn } from '@/lib/utils';
 import { ActivationLinkPanel, type ActivationLinkOutcome } from './ActivationLinkPanel';
 import { ACCENT, CHOIX, FENETRE } from './espace/morceaux';
 import { useFocusReturn } from './use-focus-return';
-
-type Reverifiable = <T extends { code?: string }>(fn: () => Promise<T>) => Promise<T>;
+import type { Reverifiable } from './use-serveur';
 
 const DEFAULTS: CreateClientFormValues = {
   restaurantName: '',
@@ -97,9 +96,9 @@ export function CreateClientDialog({
   }
 
   async function onSubmit(values: CreateClientInput) {
-    const res = await reverifiable(() => actionCreateClient(values)).catch(() => null);
-    if (!res?.success) {
-      form.setError('root', { message: res?.error ?? t('genericError') });
+    const res = await reverifiable(() => actionCreateClient(values));
+    if (!res.success) {
+      form.setError('root', { message: res.error ?? t('genericError') });
       return;
     }
     setOutcome({

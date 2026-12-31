@@ -67,6 +67,24 @@ describe('useReverification', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
+  it('reseau coupe pendant le code: dit sous le champ, le code peut se retaper', async () => {
+    const action = vi.fn().mockResolvedValueOnce(refus).mockResolvedValueOnce({ ok: true });
+    actionVerifyMfaCode
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValue({ success: true });
+    render(<Harness action={action} />);
+    await userEvent.click(screen.getByRole('button', { name: 'lancer' }));
+    const envoyer = async () => {
+      await userEvent.type(await screen.findByRole('textbox'), '123456');
+      await userEvent.click(screen.getByRole('button', { name: 'reverificationSubmit' }));
+    };
+    await envoyer();
+    expect(await screen.findByRole('alert')).toHaveTextContent('errors.failed');
+    expect(action).toHaveBeenCalledTimes(1);
+    await envoyer();
+    await waitFor(() => expect(dernier).toEqual({ ok: true }));
+  });
+
   it('annulation: l action n est PAS rejouee, le refus d origine est rendu', async () => {
     const action = vi.fn().mockResolvedValue(refus);
     render(<Harness action={action} />);

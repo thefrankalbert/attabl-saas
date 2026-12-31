@@ -16,10 +16,9 @@ export function useHistorique(tenantId: string, now: number): Historique {
 
   useEffect(() => {
     let actif = true;
-    reverifiable(() => actionGetClientHistory(tenantId))
-      .then((res) => res.history ?? 'rate')
-      .catch(() => 'rate' as const)
-      .then((valeur) => actif && setLu({ cle, valeur }));
+    void reverifiable(() => actionGetClientHistory(tenantId)).then(
+      (res) => actif && setLu({ cle, valeur: res.history ?? 'rate' }),
+    );
     return () => {
       actif = false;
     };

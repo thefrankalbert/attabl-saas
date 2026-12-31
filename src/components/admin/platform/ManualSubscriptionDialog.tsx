@@ -58,8 +58,7 @@ import { proposeReceiptNumber } from '@/lib/billing/receipt-number';
 import { cn } from '@/lib/utils';
 import { ACCENT, CHOIX, FENETRE } from './espace/morceaux';
 import { useFocusReturn } from './use-focus-return';
-
-type Reverifiable = <T extends { code?: string }>(fn: () => Promise<T>) => Promise<T>;
+import type { Reverifiable } from './use-serveur';
 
 const PLAN_LABELS: Record<(typeof MANUAL_PLANS)[number], string> = {
   starter: 'Starter',
@@ -146,14 +145,16 @@ export function ManualSubscriptionDialog({
     let cancelled = false;
     setState(null);
     setLoadError(null);
-    void reverifiable(() => actionGetManualSubscriptionState(targetId)).then((res) => {
-      if (cancelled) return;
-      if (res.state) {
-        setState(res.state);
-        const current = MANUAL_PLANS.find((p) => p === paidPlan(res.state!));
-        if (current && !form.getValues('plan')) form.setValue('plan', current);
-      } else setLoadError(res.error ?? t('loadError'));
-    });
+    void reverifiable(() => actionGetManualSubscriptionState(targetId), t('loadError')).then(
+      (res) => {
+        if (cancelled) return;
+        if (res.state) {
+          setState(res.state);
+          const current = MANUAL_PLANS.find((p) => p === paidPlan(res.state!));
+          if (current && !form.getValues('plan')) form.setValue('plan', current);
+        } else setLoadError(res.error ?? t('loadError'));
+      },
+    );
     return () => {
       cancelled = true;
     };
@@ -200,13 +201,14 @@ export function ManualSubscriptionDialog({
   async function onConfirm() {
     if (!pending) return;
     setSaving(true);
-    const res = await reverifiable(() => actionManualActivateSubscription(pending)).catch(
-      () => null,
+    const res = await reverifiable(
+      () => actionManualActivateSubscription(pending),
+      t('sansReponse'),
     );
     setSaving(false);
-    if (!res?.success) {
+    if (!res.success) {
       setPending(null);
-      form.setError('root', { message: res?.error ?? t('genericError') });
+      form.setError('root', { message: res.error ?? t('genericError') });
       return;
     }
     toast.success(

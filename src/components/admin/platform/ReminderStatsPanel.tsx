@@ -17,7 +17,7 @@ export function ReminderStatsPanel({ stats }: { stats: ReminderRuleStats[] }) {
         {stats.map((s) => (
           <Carte key={s.rule} className="p-4">
             <p className="text-sm font-semibold text-app-text">{t(`rules.${s.rule}`)}</p>
-            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-[13px] max-md:text-sm">
+            <dl className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-2 text-[13px] max-md:text-sm">
               <dt className="text-app-text-muted">{t('sent')}</dt>
               <dd className="tabular-nums text-right">{s.sent}</dd>
               <dt className="text-app-text-muted">{t('restaurants')}</dt>

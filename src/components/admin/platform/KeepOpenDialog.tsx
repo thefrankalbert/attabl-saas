@@ -42,8 +42,7 @@ import { actionKeepTenantOpen } from '@/app/actions/platform-admin';
 import { cn } from '@/lib/utils';
 import { ACCENT, CHOIX, FENETRE } from './espace/morceaux';
 import { useFocusReturn } from './use-focus-return';
-
-type Reverifiable = <T extends { code?: string }>(fn: () => Promise<T>) => Promise<T>;
+import type { Reverifiable } from './use-serveur';
 
 export interface KeepOpenTarget {
   id: string;
@@ -105,9 +104,9 @@ export function KeepOpenDialog({
   const day = (value: Date) => format.dateTime(value, { dateStyle: 'long' });
 
   async function onSubmit(values: KeepOpenInput) {
-    const res = await reverifiable(() => actionKeepTenantOpen(values)).catch(() => null);
-    if (!res?.until) {
-      toast.error(res?.error ?? t('genericError'));
+    const res = await reverifiable(() => actionKeepTenantOpen(values));
+    if (!res.until) {
+      toast.error(res.error ?? t('genericError'));
       return;
     }
     toast.success(t('done', { date: day(new Date(res.until)) }));

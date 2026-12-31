@@ -2934,7 +2934,7 @@
         "restaurants": "Restaurants concernés",
         "escalated": "Dont transmis au responsable",
         "resolvedWithin": "Réglés en moins de 5 min",
-        "medianResolve": "Temps médian pour régler",
+        "medianResolve": "La moitié réglés en moins de",
         "opened": "Ouverts par le destinataire",
         "muted": "Personnes qui l'ont coupé",
         "rules": {
@@ -2987,6 +2987,7 @@
       "cancel": "Annuler",
       "working": "En cours...",
       "done": "Action effectuée",
+      "sansReponse": "Pas de réponse : impossible de savoir si c'est fait. Rechargez la page et vérifiez avant de recommencer.",
       "doneStillClosed": "C'est fait, mais le restaurant reste fermé : son abonnement ou son blocage l'empêche d'ouvrir.",
       "settings": {
         "cronTitle": "Tâches planifiées",
@@ -3295,6 +3296,7 @@
         "cancel": "Annuler",
         "submit": "Vérifier avant d'activer",
         "saving": "Enregistrement...",
+        "sansReponse": "Pas de réponse : impossible de savoir si le paiement est enregistré. Rechargez la page et regardez sa fiche. S'il n'y est pas, recommencez avec la même référence.",
         "genericError": "Activation impossible.",
         "applied": "Abonnement activé jusqu'au {date}.",
         "alreadyApplied": "Déjà enregistré : abonnement actif jusqu'au {date}.",
@@ -3379,7 +3381,8 @@
         "headline": {
           "group": "{title} : {count, plural, one {# restaurant} other {# restaurants}}",
           "none": "Rien d'urgent ce matin",
-          "follow": "{urgent, plural, =0 {Rien à traiter aujourd'hui} other {# à traiter aujourd'hui}}, {total} à suivre en tout"
+          "urgent": "{count, plural, =0 {Rien à traiter aujourd'hui} other {# à traiter aujourd'hui}}",
+          "follow": "{total} à suivre en tout"
         },
         "showAll": "Tout voir ({count, plural, one {# restaurant} other {# restaurants}})",
         "others": "Les autres restaurants ({count})",
@@ -3464,9 +3467,8 @@
           "recordPayment": "Paiement",
           "renew": "Paiement",
           "keep_open": "Garder ouvert",
-          "reopen": "Rouvrir l'essai",
-          "confirm_payment": "Confirmer le paiement",
-          "reopenWaiting": "Rouvrir en attendant"
+          "reopen": "Rouvrir",
+          "confirm_payment": "Confirmer le paiement"
         },
         "why": {
           "cardDebit": "Stripe prélève la carte",

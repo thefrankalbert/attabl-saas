@@ -30,7 +30,9 @@ export function ReverificationDialog({ open, onResolve }: ReverificationDialogPr
   const t = useTranslations('mfa');
 
   const verify = async (code: string): Promise<string | null> => {
-    const result = await actionVerifyMfaCode({ code });
+    // Reponse perdue : le dire sous le champ, le code se retape.
+    const result = await actionVerifyMfaCode({ code }).catch(() => null);
+    if (!result) return t('errors.failed');
     if (!result.success) return t(`errors.${result.error}`);
     onResolve(true);
     return null;

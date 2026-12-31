@@ -58,6 +58,7 @@ export function DueDatesPanel({
   byGroup.rest.sort(
     (a, b) => Number(b.due.state === 'unknown') - Number(a.due.state === 'unknown'),
   );
+  const urgents = aTraiter(clients).length;
   const chosen = GROUPS.find((g) => g.id === filter && counts[g.id] > 0);
   const visible = GROUPS.filter((g) => counts[g.id] > 0 && (!chosen || chosen.id === g.id));
 
@@ -71,7 +72,13 @@ export function DueDatesPanel({
             })
           : followed === 0
             ? t('headline.none')
-            : t('headline.follow', { total: followed, urgent: aTraiter(clients).length })}
+            : [
+                t('headline.urgent', { count: urgents }),
+                // Tous a traiter : le meme nombre ne se dit pas deux fois.
+                urgents < followed && t('headline.follow', { total: followed }),
+              ]
+                .filter(Boolean)
+                .join(', ')}
       </h2>
 
       {!emailReady && <MorningEmail ready={false} />}

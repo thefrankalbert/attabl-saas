@@ -112,6 +112,24 @@ describe('actionManualActivateSubscription', () => {
     },
   );
 
+  it('saisie deja enregistree rejouee : la base repond, malgre une declaration arrivee depuis', async () => {
+    const recu = { tenant_id: TENANT, operator: 'manual', status: 'applied' };
+    mm.rows = [
+      { tenant_id: TENANT, status: 'pending' },
+      { ...recu, transaction_ref: 'RECU-2026-001' },
+    ];
+    rpc.mockResolvedValueOnce({ data: { outcome: 'already_applied' }, error: null });
+    expect(await actionManualActivateSubscription(VALID)).toMatchObject({ alreadyApplied: true });
+    // Temoins : autre reference, ou meme reference chez un autre restaurant.
+    for (const autre of [{ transaction_ref: 'AUTRE-01' }, { tenant_id: 'autre' }]) {
+      mm.rows = [mm.rows[0], { ...recu, transaction_ref: 'RECU-2026-001', ...autre }];
+      expect((await actionManualActivateSubscription(VALID)).error).toMatch(
+        /^Confirmez ou refusez/,
+      );
+    }
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+
   it('declarations illisibles : refus avec une erreur, jamais de passage', async () => {
     mm.error = { message: 'boom' };
     const res = await actionManualActivateSubscription(VALID);
