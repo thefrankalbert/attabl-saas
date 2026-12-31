@@ -59,9 +59,6 @@ vi.mock('@/components/admin/NotificationCenter', () => ({
 vi.mock('@/components/admin/AdminContentWrapper', () => ({
   AdminContentWrapper: stub('AdminContentWrapper'),
 }));
-vi.mock('@/components/admin/OnboardingResumeDialog', () => ({
-  OnboardingResumeDialog: stub('OnboardingResumeDialog'),
-}));
 vi.mock('@/contexts/SoundContext', () => ({ SoundProvider: stub('SoundProvider') }));
 vi.mock('@/components/admin/LockedSubscriptionRedirect', () => ({
   LockedSubscriptionRedirect: stub('LockedSubscriptionRedirect'),

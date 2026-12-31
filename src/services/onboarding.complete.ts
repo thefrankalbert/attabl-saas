@@ -206,6 +206,10 @@ async function runLaunch(
     if (isTenantNameConflictError(tenantError)) {
       throw new ServiceError('RESTAURANT_NAME_TAKEN', 'CONFLICT', tenantError);
     }
+    // Des commandes existent deja: la base fige la devise (trg_tenants_devise_figee).
+    if ((tenantError as { hint?: string }).hint === 'tenants_devise_figee') {
+      throw new ServiceError('CURRENCY_LOCKED', 'CONFLICT', tenantError);
+    }
     logger.error('Failed to update tenant during onboarding completion', tenantError, {
       tenantId,
     });

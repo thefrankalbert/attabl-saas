@@ -1,7 +1,7 @@
 /**
  * Appends the `?site=<slug>` of the current onboarding page to an API path.
  *
- * `/onboarding?site=B` sets up establishment B (the "resume" dialog of B links
+ * `/onboarding?site=B` sets up establishment B (the admin space of B redirects
  * there). Every API call made from the onboarding must name B too, otherwise
  * the server picks the default (most recent unfinished) establishment, which
  * for an owner of two unfinished restaurants is the other one. The server only

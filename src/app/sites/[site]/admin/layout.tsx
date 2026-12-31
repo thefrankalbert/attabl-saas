@@ -30,7 +30,7 @@ import { AdminBreadcrumbs } from '@/components/admin/AdminBreadcrumbs';
 import { NotificationCenter } from '@/components/admin/NotificationCenter';
 import { SupportWhatsappButton } from '@/components/admin/SupportWhatsappButton';
 import { AdminContentWrapper } from '@/components/admin/AdminContentWrapper';
-import { OnboardingResumeDialog } from '@/components/admin/OnboardingResumeDialog';
+import { OnboardingGate } from '@/components/admin/OnboardingGate';
 import { SoundProvider } from '@/contexts/SoundContext';
 import {
   kitchenMayFinishForTenant,
@@ -38,6 +38,7 @@ import {
   resolveDisplayedSubscriptionStatus,
 } from '@/lib/billing/lapsed-trial';
 import { LockedSubscriptionRedirect } from '@/components/admin/LockedSubscriptionRedirect';
+import { tenantLockReason } from '@/lib/billing/tenant-lock';
 import { isTrialActive } from '@/lib/plans/features';
 import type { SubscriptionStatus } from '@/types/billing';
 import type { PermissionMap, Poste } from '@/types/permission.types';
@@ -90,10 +91,9 @@ export default async function AdminLayout({
     redirectToLogin();
   }
 
-  const showOnboardingResume = tenant.onboarding_completed === false;
-
   let adminUser: AdminUser | null = null;
   let viaSuperAdmin = false;
+  let isPlatformOperator = false;
 
   if (authError || !user) {
     redirectToLogin();
@@ -105,7 +105,9 @@ export default async function AdminLayout({
     // super-admin check and ultimately redirectToUnauthorized().
     const { data: adminData } = await supabase
       .from('admin_users')
-      .select('id, user_id, tenant_id, email, full_name, postes, is_active, permission_overrides')
+      .select(
+        'id, user_id, tenant_id, email, full_name, postes, is_active, is_super_admin, permission_overrides',
+      )
       .eq('user_id', user.id)
       .eq('tenant_id', tenant.id)
       .eq('is_active', true)
@@ -113,6 +115,7 @@ export default async function AdminLayout({
       .maybeSingle();
 
     if (adminData) {
+      isPlatformOperator = adminData.is_super_admin === true;
       adminUser = {
         id: adminData.id,
         user_id: adminData.user_id,
@@ -229,6 +232,23 @@ export default async function AdminLayout({
     trial_ends_at: tenant.trial_ends_at,
   });
 
+  // Installation inachevee: le proprietaire la termine avant d'entrer. Dans
+  // l'espace, il pouvait prendre une commande avec la devise par defaut de la
+  // base (XAF); la devise etait alors figee et le lancement refuse a vie.
+  // Pas les autres postes (l'installation est l'affaire du proprietaire), ni la
+  // plateforme, ni un restaurant coupe: il ne prend aucune commande, et la garde
+  // de l'abonnement l'envoie payer.
+  const mustFinishOnboarding =
+    tenant.onboarding_completed === false &&
+    !viaSuperAdmin &&
+    !isPlatformOperator &&
+    adminUser?.postes.includes('owner') === true &&
+    tenantLockReason({
+      is_active: tenant.is_active,
+      suspended_at: tenant.suspended_at,
+      subscription_status: displayedStatus,
+    }) === null;
+
   // Fin d'essai sans abonnement: la carte reste visible 7 jours apres
   // `trial_ends_at` (decision produit du 2026-11-09, regle dans
   // lib/billing/storefront-access). Le bandeau de gel donne ce compte a
@@ -244,7 +264,6 @@ export default async function AdminLayout({
   // Pas de ligne de membre: aucun poste, donc aucun droit (l'ancien repli sur
   // "administrateur" dessinait la navigation complete a un inconnu).
   const postes: Poste[] = adminUser?.postes ?? [];
-  const userIsOwner = postes.includes('owner');
 
   // Niveaux effectifs pour la navigation et tout l'ecran: la MEME resolution
   // que le serveur (reglage par personne, cumul des postes, reglages du
@@ -276,117 +295,117 @@ export default async function AdminLayout({
     // Fuseau du RESTAURANT pour tout le tableau de bord (useTimeZone, useFormatter):
     // sans lui, chaque ecran affichait l'heure de l'appareil ou celle du serveur (D051).
     <NextIntlClientProvider timeZone={resolveTenantTimezone(tenant)}>
-      <div>
-        {/* Owner only: the onboarding (and its save/complete routes) is the
-          owner's job; a waiter or a cook was offered a button leading to a
-          screen they could not finish. */}
-        {showOnboardingResume && userIsOwner && <OnboardingResumeDialog tenantSlug={tenant.slug} />}
-        <QueryProvider appVersion={APP_VERSION}>
-          <SoundProvider
-            tenantId={tenant.id}
-            notificationSoundId={tenant.notification_sound_id ?? undefined}
-          >
-            {/* Au-dessus du shell: barre laterale, barre du bas, menu du compte et
+      <OnboardingGate tenantSlug={mustFinishOnboarding ? tenant.slug : null}>
+        <div>
+          <QueryProvider appVersion={APP_VERSION}>
+            <SoundProvider
+              tenantId={tenant.id}
+              notificationSoundId={tenant.notification_sound_id ?? undefined}
+            >
+              {/* Au-dessus du shell: barre laterale, barre du bas, menu du compte et
               pages lisent tous les MEMES droits effectifs que le serveur. */}
-            <PermissionsProvider postes={postes} levels={navLevels}>
-              <PaymentMethodsProvider methods={tenantPaymentMethods}>
-                <AdminLayoutClient
-                  isDevMode={false}
-                  basePath={`/sites/${tenantSlug}/admin`}
-                  navPermissions={navLevels}
-                  tenant={{
-                    name: tenant.name,
-                    slug: tenant.slug,
-                    logo_url: tenant.logo_url ?? undefined,
-                    // Essai actif: tout est ouvert (offre Business). Le menu affiche
-                    // "Essai" plutot que le plan choisi a l'inscription, qui ferait
-                    // proposer de "debloquer" ce qui est deja ouvert.
-                    subscription_plan: isTrialActive(
-                      tenant.subscription_status as SubscriptionStatus | null,
-                      tenant.trial_ends_at,
-                    )
-                      ? 'trial'
-                      : (tenant.subscription_plan ?? undefined),
-                    subscription_status: displayedStatus ?? undefined,
-                    trial_ends_at: tenant.trial_ends_at ?? null,
-                    establishment_type: tenant.establishment_type ?? undefined,
-                    city: tenant.city ?? undefined,
-                  }}
-                  userName={adminUser?.name || user.email || ''}
-                  userEmail={user.email ?? undefined}
-                  userTenants={userTenants}
-                  notifications={
-                    <>
-                      <SupportWhatsappButton />
-                      <NotificationCenter tenantId={tenant.id} userId={adminUser?.user_id} />
-                    </>
-                  }
-                  breadcrumbs={
-                    <AdminBreadcrumbs establishmentType={tenant.establishment_type ?? undefined} />
-                  }
-                  statusBar={<OfflineIndicator />}
-                  appVersion={APP_VERSION}
-                  trialNotice={
-                    isTrialActive(
-                      tenant.subscription_status as SubscriptionStatus | null,
-                      tenant.trial_ends_at,
-                    ) ? (
-                      <TrialNotice
-                        tenantSlug={tenantSlug}
-                        trialEndsAt={tenant.trial_ends_at ?? null}
+              <PermissionsProvider postes={postes} levels={navLevels}>
+                <PaymentMethodsProvider methods={tenantPaymentMethods}>
+                  <AdminLayoutClient
+                    isDevMode={false}
+                    basePath={`/sites/${tenantSlug}/admin`}
+                    navPermissions={navLevels}
+                    tenant={{
+                      name: tenant.name,
+                      slug: tenant.slug,
+                      logo_url: tenant.logo_url ?? undefined,
+                      // Essai actif: tout est ouvert (offre Business). Le menu affiche
+                      // "Essai" plutot que le plan choisi a l'inscription, qui ferait
+                      // proposer de "debloquer" ce qui est deja ouvert.
+                      subscription_plan: isTrialActive(
+                        tenant.subscription_status as SubscriptionStatus | null,
+                        tenant.trial_ends_at,
+                      )
+                        ? 'trial'
+                        : (tenant.subscription_plan ?? undefined),
+                      subscription_status: displayedStatus ?? undefined,
+                      trial_ends_at: tenant.trial_ends_at ?? null,
+                      establishment_type: tenant.establishment_type ?? undefined,
+                      city: tenant.city ?? undefined,
+                    }}
+                    userName={adminUser?.name || user.email || ''}
+                    userEmail={user.email ?? undefined}
+                    userTenants={userTenants}
+                    notifications={
+                      <>
+                        <SupportWhatsappButton />
+                        <NotificationCenter tenantId={tenant.id} userId={adminUser?.user_id} />
+                      </>
+                    }
+                    breadcrumbs={
+                      <AdminBreadcrumbs
+                        establishmentType={tenant.establishment_type ?? undefined}
                       />
-                    ) : null
-                  }
-                  initialSidebarCollapsed={initialSidebarCollapsed}
-                  initialDark={initialDark}
-                  followsSystemTheme={followsSystemTheme}
-                >
-                  <OutboxIdentity userId={adminUser?.user_id} tenantId={tenant.id} />
-                  <OrderReadyAlert tenantId={tenant.id} adminUserId={adminUser?.id} />
-                  <CommandPalette establishmentType={tenant.establishment_type ?? undefined} />
-                  <ShortcutsProvider basePath={`/sites/${tenantSlug}/admin`}>
-                    <AdminIdleWrapper
-                      idleTimeoutMinutes={tenant.idle_timeout_minutes ?? null}
-                      screenLockMode={tenant.screen_lock_mode ?? 'overlay'}
-                      tenantName={tenant.name}
-                    >
-                      <SubscriptionProvider
-                        tenant={
-                          tenant
-                            ? {
-                                subscription_plan: tenant.subscription_plan,
-                                subscription_status: displayedStatus,
-                                trial_ends_at: tenant.trial_ends_at,
-                              }
-                            : null
-                        }
-                        tenantSlug={tenantSlug}
-                      >
-                        {/* Hors du wrapper: doit tourner sur TOUTES les routes, caisse et cuisine comprises. */}
-                        <LockedSubscriptionRedirect
+                    }
+                    statusBar={<OfflineIndicator />}
+                    appVersion={APP_VERSION}
+                    trialNotice={
+                      isTrialActive(
+                        tenant.subscription_status as SubscriptionStatus | null,
+                        tenant.trial_ends_at,
+                      ) ? (
+                        <TrialNotice
                           tenantSlug={tenantSlug}
-                          kitchenMayFinish={kitchenMayFinish}
+                          trialEndsAt={tenant.trial_ends_at ?? null}
                         />
-                        <AdminContentWrapper
-                          chrome={
-                            <SubscriptionBanners
-                              tenantSlug={tenantSlug}
-                              menuDaysLeft={menuDaysLeft}
-                              cardPaymentOpen={isCardPaymentOpen()}
-                            />
+                      ) : null
+                    }
+                    initialSidebarCollapsed={initialSidebarCollapsed}
+                    initialDark={initialDark}
+                    followsSystemTheme={followsSystemTheme}
+                  >
+                    <OutboxIdentity userId={adminUser?.user_id} tenantId={tenant.id} />
+                    <OrderReadyAlert tenantId={tenant.id} adminUserId={adminUser?.id} />
+                    <CommandPalette establishmentType={tenant.establishment_type ?? undefined} />
+                    <ShortcutsProvider basePath={`/sites/${tenantSlug}/admin`}>
+                      <AdminIdleWrapper
+                        idleTimeoutMinutes={tenant.idle_timeout_minutes ?? null}
+                        screenLockMode={tenant.screen_lock_mode ?? 'overlay'}
+                        tenantName={tenant.name}
+                      >
+                        <SubscriptionProvider
+                          tenant={
+                            tenant
+                              ? {
+                                  subscription_plan: tenant.subscription_plan,
+                                  subscription_status: displayedStatus,
+                                  trial_ends_at: tenant.trial_ends_at,
+                                }
+                              : null
                           }
+                          tenantSlug={tenantSlug}
                         >
-                          {children}
-                        </AdminContentWrapper>
-                      </SubscriptionProvider>
-                    </AdminIdleWrapper>
-                  </ShortcutsProvider>
-                </AdminLayoutClient>
-              </PaymentMethodsProvider>
-            </PermissionsProvider>
-          </SoundProvider>
-        </QueryProvider>
-      </div>
+                          {/* Hors du wrapper: doit tourner sur TOUTES les routes, caisse et cuisine comprises. */}
+                          <LockedSubscriptionRedirect
+                            tenantSlug={tenantSlug}
+                            kitchenMayFinish={kitchenMayFinish}
+                          />
+                          <AdminContentWrapper
+                            chrome={
+                              <SubscriptionBanners
+                                tenantSlug={tenantSlug}
+                                menuDaysLeft={menuDaysLeft}
+                                cardPaymentOpen={isCardPaymentOpen()}
+                              />
+                            }
+                          >
+                            {children}
+                          </AdminContentWrapper>
+                        </SubscriptionProvider>
+                      </AdminIdleWrapper>
+                    </ShortcutsProvider>
+                  </AdminLayoutClient>
+                </PaymentMethodsProvider>
+              </PermissionsProvider>
+            </SoundProvider>
+          </QueryProvider>
+        </div>
+      </OnboardingGate>
     </NextIntlClientProvider>
   );
 }

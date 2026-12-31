@@ -632,6 +632,9 @@ export function useOnboarding() {
         if (result.error === 'RESTAURANT_NAME_TAKEN') {
           throw new Error(t('nameTaken'));
         }
+        if (result.error === 'CURRENCY_LOCKED') {
+          throw new Error(t('currencyLocked'));
+        }
         if (result.error === 'ONBOARDING_IN_PROGRESS') {
           throw new Error(t('launchInProgress'));
         }

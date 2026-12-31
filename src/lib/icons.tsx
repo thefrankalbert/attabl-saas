@@ -68,7 +68,6 @@ import {
   QrCodeIcon,
   RefreshIcon,
   Restaurant01Icon,
-  Rocket01Icon,
   RotateCcwIcon,
   SaladIcon,
   SandwichIcon,
@@ -176,7 +175,6 @@ export const Plus = make(PlusSignIcon);
 export const Popcorn = make(PopcornIcon);
 export const QrCode = make(QrCodeIcon);
 export const RefreshCw = make(RefreshIcon);
-export const Rocket = make(Rocket01Icon);
 export const RotateCcw = make(RotateCcwIcon);
 export const Salad = make(SaladIcon);
 export const Sandwich = make(SandwichIcon);

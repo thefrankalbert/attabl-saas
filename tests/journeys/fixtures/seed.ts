@@ -187,7 +187,8 @@ export async function seedTenantWithMenu(
 
   const { data: tenant, error: tErr } = await db
     .from('tenants')
-    .insert({ slug, name: `Journey Test ${slug}`, is_active: true })
+    // Installation finie: sinon l'espace renvoie le proprietaire a /onboarding.
+    .insert({ slug, name: `Journey Test ${slug}`, is_active: true, onboarding_completed: true })
     .select('id')
     .single();
   if (tErr || !tenant) throw new Error(`seed tenant echec: ${tErr?.message}`);
@@ -389,7 +390,7 @@ export async function seedCoupon(
  */
 export async function seedOrderRow(
   tenantId: string,
-  opts: { orderNumber?: string; total?: number } = {},
+  opts: { orderNumber?: string; total?: number; createdAt?: string } = {},
 ): Promise<string> {
   assertNotProduction();
   const db = getAdmin();
@@ -409,6 +410,8 @@ export async function seedOrderRow(
       tax_amount: 0,
       total,
       preparation_zone: 'kitchen',
+      // Absent: la base pose now(). Le role service garde la valeur fournie.
+      ...(opts.createdAt ? { created_at: opts.createdAt } : {}),
     })
     .select('id')
     .single();
