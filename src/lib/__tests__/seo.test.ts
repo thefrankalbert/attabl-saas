@@ -1,8 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
 
+// Deux restaurants en service: le plan du site ecarte aussi une vitrine fermee.
+const enService = { is_active: true, subscription_status: 'active' };
 const rows = [
-  { slug: 'radisson-blu-n-djamena', updated_at: '2026-12-01T00:00:00Z' },
-  { slug: 'restaurant-fictif', updated_at: '2026-12-01T00:00:00Z' },
+  { slug: 'radisson-blu-n-djamena', updated_at: '2026-12-01T00:00:00Z', ...enService },
+  { slug: 'restaurant-fictif', updated_at: '2026-12-01T00:00:00Z', ...enService },
 ];
 
 vi.mock('@/lib/supabase/admin', () => ({
