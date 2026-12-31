@@ -81,7 +81,7 @@ export async function requireSuperAdmin(
   } = await supabase.auth.getUser();
 
   if (error || !user) {
-    throw new AuthError('Non authentifie', 401);
+    throw new AuthError('Non authentifié', 401);
   }
 
   // Mot de passe a definir (lien de recuperation ou d'activation): aucun geste de plateforme.

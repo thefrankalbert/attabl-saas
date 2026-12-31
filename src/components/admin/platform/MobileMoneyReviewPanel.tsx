@@ -2,11 +2,11 @@
 
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { CheckCircle2, TriangleAlert } from '@/lib/icons';
+import { Alert02Icon, CheckmarkCircle02Icon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -34,6 +34,8 @@ import type {
   MobileMoneyReview,
   MobileMoneyReviewItem,
 } from '@/services/mobile-money-review.service';
+import { cn } from '@/lib/utils';
+import { ACCENT, Carte, CHOIX, DISCRET, FENETRE } from './espace/morceaux';
 import {
   fcfa,
   MobileMoneyConfirmDialog,
@@ -41,6 +43,7 @@ import {
 } from './MobileMoneyConfirmDialog';
 import { MobileMoneyBalanceDialog } from './MobileMoneyBalanceDialog';
 import { MobileMoneyOrphanList } from './MobileMoneyOrphanList';
+import { useFocusReturn } from './use-focus-return';
 
 /** Telephone muet au-dela : alerte affichee. */
 const SILENT_MS = 6 * 3600 * 1000;
@@ -64,6 +67,7 @@ export function MobileMoneyReviewPanel({
   onDecide: (decision: MobileMoneyDecision, done: () => void) => void;
   onSetBalance: (deviceId: string, balanceCents: number, done: () => void) => void;
 }) {
+  const focusReturn = useFocusReturn();
   const t = useTranslations('admin.platform.mobileMoney');
   const locale = useLocale();
   const [toConfirm, setToConfirm] = useState<MobileMoneyReviewItem | null>(null);
@@ -112,7 +116,7 @@ export function MobileMoneyReviewPanel({
     <div className="flex gap-2">
       <Button
         size="sm"
-        className="min-h-11 flex-1 lg:min-h-9"
+        className={cn(ACCENT, 'min-h-11 flex-1 lg:min-h-9')}
         disabled={pending}
         onClick={() => setToConfirm(i)}
       >
@@ -134,22 +138,22 @@ export function MobileMoneyReviewPanel({
     <div className="space-y-4">
       <div>
         <div className="flex items-center gap-2">
-          <h2 className="text-lg font-semibold">{t('title')}</h2>
+          <h2 className="text-base font-semibold tracking-tight">{t('title')}</h2>
           <Badge variant={review.items.length > 0 ? 'warning' : 'secondary'}>
             {review.items.length}
           </Badge>
         </div>
-        <p className="mt-1 text-sm text-app-text-muted">{t('subtitle')}</p>
+        <p className="mt-1 text-[13px] text-app-text-muted max-md:text-sm">{t('subtitle')}</p>
       </div>
 
       <Alert
         className={
           silent
             ? 'border-status-error/40 bg-status-error-bg [&>svg]:text-status-error'
-            : '[&>svg]:text-status-success'
+            : 'border-foreground/[0.09] bg-app-card [&>svg]:text-status-success dark:border-foreground/[0.07] dark:bg-foreground/[0.03]'
         }
       >
-        {silent ? <TriangleAlert className="size-4" /> : <CheckCircle2 className="size-4" />}
+        <HugeiconsIcon icon={silent ? Alert02Icon : CheckmarkCircle02Icon} className="size-4" />
         <AlertTitle>{t(silent ? 'deviceSilent' : 'deviceOk')}</AlertTitle>
         <AlertDescription>
           {device && lastSignal > 0
@@ -171,7 +175,7 @@ export function MobileMoneyReviewPanel({
       )}
 
       {device && (
-        <div className="flex flex-col gap-2 rounded-lg border border-app-border p-3 sm:flex-row sm:items-center sm:justify-between">
+        <Carte className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <p
             className={
               device.balanceSet ? 'text-sm text-app-text-muted' : 'text-sm text-status-warning'
@@ -181,14 +185,14 @@ export function MobileMoneyReviewPanel({
           </p>
           <Button
             size="sm"
-            variant="outline"
-            className="min-h-11 shrink-0 sm:min-h-9"
+            variant="ghost"
+            className={cn(DISCRET, 'min-h-11 shrink-0 text-[13px] lg:min-h-9')}
             disabled={pending}
             onClick={() => setBalanceFor(device.deviceId)}
           >
             {t('balanceButton')}
           </Button>
-        </div>
+        </Carte>
       )}
 
       {review.items.length === 0 ? (
@@ -197,58 +201,54 @@ export function MobileMoneyReviewPanel({
         <>
           <div className="space-y-3 lg:hidden">
             {review.items.map((i) => (
-              <Card key={i.id}>
-                <CardContent className="space-y-3 p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="font-medium">{i.restaurant}</p>
-                      <p className="text-xs text-app-text-muted">{formula(i)}</p>
-                    </div>
-                    <p className="font-semibold tabular-nums">{fcfa(i.expected)}</p>
+              <Carte key={i.id} className="space-y-3 p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-medium">{i.restaurant}</p>
+                    <p className="text-xs text-app-text-muted">{formula(i)}</p>
                   </div>
-                  <p className="text-sm text-status-warning">{reasonText(i)}</p>
-                  <p className="font-mono text-sm break-all">{i.transactionRef}</p>
-                  {details(i)}
-                  {actions(i)}
-                </CardContent>
-              </Card>
+                  <p className="font-semibold tabular-nums">{fcfa(i.expected)}</p>
+                </div>
+                <p className="text-sm text-status-warning">{reasonText(i)}</p>
+                <p className="font-mono text-sm break-all">{i.transactionRef}</p>
+                {details(i)}
+                {actions(i)}
+              </Carte>
             ))}
           </div>
 
-          <Card className="hidden lg:block">
-            <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t('colRestaurant')}</TableHead>
-                    <TableHead>{t('colAmount')}</TableHead>
-                    <TableHead>{t('colTransaction')}</TableHead>
-                    <TableHead>{t('colProblem')}</TableHead>
-                    <TableHead className="w-48" />
+          <Carte className="max-lg:hidden">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('colRestaurant')}</TableHead>
+                  <TableHead>{t('colAmount')}</TableHead>
+                  <TableHead>{t('colTransaction')}</TableHead>
+                  <TableHead>{t('colProblem')}</TableHead>
+                  <TableHead className="w-48" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {review.items.map((i) => (
+                  <TableRow key={i.id}>
+                    <TableCell>
+                      <div className="font-medium">{i.restaurant}</div>
+                      <div className="text-xs text-app-text-muted">{formula(i)}</div>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap tabular-nums">
+                      {fcfa(i.expected)}
+                    </TableCell>
+                    <TableCell className="text-sm">
+                      <div className="font-mono break-all">{i.transactionRef}</div>
+                      {details(i)}
+                    </TableCell>
+                    <TableCell className="text-sm text-status-warning">{reasonText(i)}</TableCell>
+                    <TableCell>{actions(i)}</TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {review.items.map((i) => (
-                    <TableRow key={i.id}>
-                      <TableCell>
-                        <div className="font-medium">{i.restaurant}</div>
-                        <div className="text-xs text-app-text-muted">{formula(i)}</div>
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap tabular-nums">
-                        {fcfa(i.expected)}
-                      </TableCell>
-                      <TableCell className="text-sm">
-                        <div className="font-mono break-all">{i.transactionRef}</div>
-                        {details(i)}
-                      </TableCell>
-                      <TableCell className="text-sm text-status-warning">{reasonText(i)}</TableCell>
-                      <TableCell>{actions(i)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
+                ))}
+              </TableBody>
+            </Table>
+          </Carte>
         </>
       )}
 
@@ -271,7 +271,7 @@ export function MobileMoneyReviewPanel({
       />
 
       <Dialog open={toRefuse !== null} onOpenChange={(o) => !o && setToRefuse(null)}>
-        <DialogContent className="sm:max-w-sm">
+        <DialogContent {...focusReturn} className={cn(FENETRE, 'sm:max-w-sm')}>
           <DialogHeader>
             <DialogTitle>
               {t('refuseTitle', { restaurant: toRefuse?.restaurant ?? '' })}
@@ -285,7 +285,7 @@ export function MobileMoneyReviewPanel({
             <SelectTrigger aria-label={t('refuseReasonLabel')}>
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className={CHOIX}>
               {REFUSE_REASONS.map((r) => (
                 <SelectItem key={r} value={r}>
                   {t(`refuseReasons.${r}`)}
@@ -296,7 +296,7 @@ export function MobileMoneyReviewPanel({
           <DialogFooter>
             <Button
               variant="destructive"
-              className="min-h-11 w-full sm:min-h-9"
+              className="min-h-11 w-full"
               disabled={pending}
               onClick={() =>
                 toRefuse &&

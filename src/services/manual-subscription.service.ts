@@ -55,6 +55,41 @@ const HISTORY_LIMIT = 20;
 
 export function createManualSubscriptionService(admin: SupabaseClient) {
   return {
+    /**
+     * Une declaration Orange Money attend une decision (`pending` ou
+     * `needs_review`, les seuls statuts ouverts : aucun n'expire). Une saisie
+     * manuelle ferait payer deux periodes au meme argent. Lecture ratee : erreur.
+     * ponytail: lecture sans verrou, une declaration arrivee juste apres passe ;
+     * le controle dans manual_activate_subscription (migration) fermerait la course.
+     */
+    async hasOpenMobileMoneyDeclaration(tenantId: string): Promise<boolean> {
+      const { data, error } = await admin
+        .from('subscription_mm_payments')
+        .select('id')
+        .eq('tenant_id', tenantId)
+        .in('status', ['pending', 'needs_review'])
+        .limit(1);
+      if (error || !data) {
+        throw new ServiceError(
+          "Paiements Orange Money illisibles : rien n'a été enregistré. Réessayez.",
+          'INTERNAL',
+        );
+      }
+      return data.length > 0;
+    },
+
+    /** Deja ecrit pour ce restaurant : la base repondra "deja enregistre", sans rien ajouter. */
+    async isRecorded(tenantId: string, reference: string): Promise<boolean> {
+      const { data } = await admin
+        .from('subscription_mm_payments')
+        .select('id')
+        .eq('tenant_id', tenantId)
+        .eq('operator', 'manual')
+        .eq('transaction_ref', reference)
+        .limit(1);
+      return (data?.length ?? 0) > 0;
+    },
+
     async activate(
       input: ManualActivationInput,
       actor: ManualActor,

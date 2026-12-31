@@ -28,3 +28,14 @@ export function cronSilenceLimitMs(schedule: string): number {
   if (schedule === '0 * * * *') return 2 * 60 * MINUTE_MS;
   return 25 * 60 * MINUTE_MS;
 }
+
+/** Le rythme d'une tache en mots simples : chaque minute, chaque heure, ou l'heure du jour (UTC, l'heure de Ouagadougou). */
+export function cronRhythm(schedule: string): {
+  every: 'minute' | 'hour' | 'night' | 'morning';
+  hour: number;
+} {
+  if (schedule === '* * * * *') return { every: 'minute', hour: 0 };
+  if (schedule === '0 * * * *') return { every: 'hour', hour: 0 };
+  const hour = Number(schedule.split(' ')[1]);
+  return { every: hour < 6 ? 'night' : 'morning', hour };
+}

@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { actionResendActivation } from '@/app/actions/platform-admin';
-import type { useReverification } from '@/components/shared/mfa/ReverificationDialog';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -17,12 +16,17 @@ import {
 } from '@/components/ui/dialog';
 import type { PlatformTenantRow } from '@/types/platform-admin.types';
 import { ActivationLinkPanel, type ActivationLinkOutcome } from './ActivationLinkPanel';
+import { cn } from '@/lib/utils';
+import { ACCENT, FENETRE } from './espace/morceaux';
+import { useFocusReturn } from './use-focus-return';
+import type { Reverifiable } from './use-serveur';
 
 /** "Renvoyer le lien" d'activation, et la fenetre qui dit ce qui est parti. */
 export function useActivationResend(
-  reverifiable: ReturnType<typeof useReverification>['reverifiable'],
+  reverifiable: Reverifiable,
   startTransition: (fn: () => Promise<void>) => void,
 ) {
+  const focusReturn = useFocusReturn();
   const t = useTranslations('admin.platform.createClient');
   const router = useRouter();
   const [outcome, setOutcome] = useState<ActivationLinkOutcome | null>(null);
@@ -46,14 +50,14 @@ export function useActivationResend(
 
   const linkDialog = (
     <Dialog open={outcome !== null} onOpenChange={(o) => !o && setOutcome(null)}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent {...focusReturn} className={cn(FENETRE, 'sm:max-w-lg')}>
         <DialogHeader>
           <DialogTitle>{t('resendTitle')}</DialogTitle>
           <DialogDescription>{outcome?.restaurantName}</DialogDescription>
         </DialogHeader>
         {outcome && <ActivationLinkPanel outcome={outcome} />}
         <DialogFooter>
-          <Button className="min-h-[44px]" onClick={() => setOutcome(null)}>
+          <Button className={cn(ACCENT, 'min-h-[44px]')} onClick={() => setOutcome(null)}>
             {t('close')}
           </Button>
         </DialogFooter>

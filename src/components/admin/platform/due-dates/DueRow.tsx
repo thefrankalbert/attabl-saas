@@ -1,81 +1,18 @@
 'use client';
 
-import { CalendarClock, CreditCard, HelpCircle, Lock, Mail, Phone } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { Call02Icon, Mail01Icon } from '@hugeicons/core-free-icons';
+import { HugeiconsIcon } from '@hugeicons/react';
 import { Button } from '@/components/ui/button';
-import { Item, ItemActions, ItemContent, ItemMedia } from '@/components/ui/item';
 import type { DueDate } from '@/lib/billing/due-dates';
-import type { PlatformTenantRow } from '@/types/platform-admin.types';
 import { cn } from '@/lib/utils';
-import {
-  actionKey,
-  daysBlock,
-  isUrgent,
-  noActionKey,
-  paymentOf,
-  remainingBlock,
-  statusOf,
-  type Tone,
-} from './presentation';
-import { RowMenu, type DueGesture } from './RowMenu';
-import { UrgentButton } from './UrgentButton';
+import { BoutonGeste } from '../espace/BoutonGeste';
+import { tonDe, type Client } from '../espace/client';
+import { useEspace } from '../espace/contexte';
+import { DISCRET, EtatBadge, FILET, Initiales, PETIT } from '../espace/morceaux';
+import { useMots } from '../espace/use-mots';
+import { isUrgent, noActionKey, paymentOf, remainingBlock } from './presentation';
+import { RowMenu } from './RowMenu';
 import { useDueWords } from './use-due-words';
-
-const BLOCK: Record<Tone, string> = {
-  red: 'bg-status-error-bg text-status-error',
-  orange: 'bg-status-warning-bg text-status-warning',
-  blue: 'bg-status-info-bg text-status-info',
-  green: 'bg-app-elevated text-app-text-secondary',
-  gray: 'bg-app-elevated text-app-text-secondary',
-};
-
-const BADGE = {
-  red: 'destructive',
-  orange: 'warning',
-  blue: 'info',
-  green: 'success',
-  gray: 'secondary',
-} as const;
-
-/** La variante `destructive` du badge est pleine : ici, le rouge pale du jeton. */
-const BADGE_RED = 'border-transparent bg-status-error-bg text-status-error';
-
-const WORD_ICONS = {
-  closed: Lock,
-  refused: CreditCard,
-  unpaid: CreditCard,
-  inProgress: CreditCard,
-  toCheck: HelpCircle,
-  today: CalendarClock,
-};
-
-/** Le nombre de jours, lisible a bout de bras : "Reste 3 jours", "Retard 5 jours". */
-function Days({ due, now, tone }: { due: DueDate; now: number; tone: Tone }) {
-  const { t } = useDueWords();
-  const block = daysBlock(due, now);
-  const Icon = 'word' in block ? WORD_ICONS[block.word] : null;
-  return (
-    <ItemMedia
-      className={cn(
-        'row-span-2 w-16 flex-col gap-0.5 self-start rounded-lg py-2 text-xs font-medium md:self-center lg:row-span-1',
-        BLOCK[tone],
-      )}
-    >
-      {'word' in block ? (
-        <>
-          {Icon && <Icon className="my-1 size-6" aria-hidden />}
-          <span>{t(`days.${block.word}`)}</span>
-        </>
-      ) : (
-        <>
-          <span>{t(`days.${block.label}`)}</span>
-          <span className="text-2xl leading-none font-semibold tabular-nums">{block.days}</span>
-          <span>{t('days.unit', { count: block.days })}</span>
-        </>
-      )}
-    </ItemMedia>
-  );
-}
 
 /** Joindre le gerant sans ouvrir le menu : appel, sinon e-mail. */
 function Reach({ due }: { due: DueDate }) {
@@ -83,110 +20,105 @@ function Reach({ due }: { due: DueDate }) {
   const { phone, email } = due.contact;
   if (!phone && !email) return null;
   return (
-    <Button asChild variant="outline" size="icon" className="size-11 shrink-0 text-app-text">
+    <Button
+      asChild
+      variant="ghost"
+      size="icon"
+      className={cn(DISCRET, 'size-8 shrink-0 max-lg:size-11')}
+    >
       {phone ? (
         <a href={`tel:${phone.replace(/ /g, '')}`} aria-label={t('callName', { name: due.name })}>
-          <Phone />
+          <HugeiconsIcon icon={Call02Icon} />
         </a>
       ) : (
         <a href={`mailto:${email}`} aria-label={t('writeName', { name: due.name })}>
-          <Mail />
+          <HugeiconsIcon icon={Mail01Icon} />
         </a>
       )}
     </Button>
   );
 }
 
-export function DueRow({
-  due,
-  tenant,
-  now,
-  rank,
-  disabled,
-  onGesture,
-}: {
-  due: DueDate;
-  tenant: PlatformTenantRow | undefined;
-  now: number;
-  rank: number;
-  disabled: boolean;
-  onGesture: (due: DueDate, gesture: DueGesture) => void;
-}) {
+/**
+ * Une echeance : meme nom, memes initiales, meme etat et meme raison que sur les pages
+ * Clients et Vue d'ensemble, plus la reponse a "est-ce paye ?". Les paliers comptent les
+ * 248 px du menu : deux colonnes a partir de `lg` (liste de 736 px), une seule rangee a partir de `xl`.
+ */
+export function DueRow({ client }: { client: Client }) {
+  const { due, tenant } = client;
   const { t, day, planLine, lastPayment, lastReminder } = useDueWords();
-  const status = statusOf(due);
+  const { raison, periode } = useMots();
+  const { now, ouvrirFiche, onGeste } = useEspace();
   const urgent = isUrgent(due);
   const explanation = noActionKey(due);
-  const button = actionKey(due);
   const { answer, rest } = paymentOf(due, now);
   const block = due.suspended ? remainingBlock(due) : null;
   // L'annee ne s'ecrit que pour une date lointaine.
   const date = rest?.date ? day(rest.date, (due.daysLeft ?? 0) > 180) : '';
-  const badge = status.freeze
-    ? t('status.closed', { reason: t(`freezes.${status.freeze}`) })
-    : status.method
-      ? t(`awaited.${status.method}`)
-      : t(`status.${status.key}`);
-
-  function act() {
-    if (due.action === 'reopen') onGesture(due, 'keep_open');
-    else if (due.action !== 'none') onGesture(due, due.action);
-  }
 
   return (
-    <Item
-      role="listitem"
-      className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-3 gap-y-1 p-3 md:grid-cols-[auto_minmax(0,1fr)_15rem_auto] md:gap-x-4 md:gap-y-1.5 md:p-4 lg:grid-cols-[auto_minmax(0,1fr)_minmax(0,18rem)_15rem_auto]"
+    <li
+      className={cn(
+        'grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 border-t px-3 py-3 first:border-t-0 lg:grid-cols-[auto_minmax(0,1fr)_12rem_auto] lg:px-4 xl:grid-cols-[auto_minmax(0,1fr)_minmax(0,21rem)_12rem_auto] xl:gap-x-4',
+        FILET,
+      )}
     >
-      <Days due={due} now={now} tone={status.tone} />
+      <Initiales nom={client.nom} className="self-start max-md:size-9 xl:self-center" />
 
-      <ItemContent className="min-w-0 gap-1 md:self-end lg:self-center">
-        <h3 className="text-base leading-snug font-semibold text-pretty break-words">{due.name}</h3>
-        <Badge
-          variant={BADGE[status.tone]}
-          className={cn('w-fit', status.tone === 'red' && BADGE_RED)}
-        >
-          {badge}
-        </Badge>
-      </ItemContent>
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <h4 className="min-w-0 text-[13px] font-medium leading-5 text-app-text max-md:text-[15px]">
+            <Button
+              variant="ghost"
+              onClick={() => ouvrirFiche(client.id)}
+              className="h-auto justify-start whitespace-normal rounded-md p-0 text-left text-[length:inherit] font-medium leading-[inherit] text-app-text hover:bg-transparent max-lg:relative max-lg:z-[1] max-lg:-my-2 max-lg:min-h-11"
+            >
+              {client.nom}
+            </Button>
+          </h4>
+          <EtatBadge etat={client.etat} />
+        </div>
+        <p className={cn('text-app-text-muted', PETIT)}>
+          <span className={tonDe(client)}>{due.suspended ? periode(client) : raison(client)}</span>
+          {` · ${planLine(due)}`}
+        </p>
+      </div>
 
-      <div className="col-span-2 col-start-2 row-start-2 min-w-0 text-sm text-app-text-secondary md:col-span-1 md:col-start-2 md:space-y-0.5 lg:col-start-3 lg:row-start-1">
-        <p>
-          <span className="font-semibold text-app-text">{t(`answer.${answer}`, { date })}</span>
+      <div
+        className={cn(
+          'col-span-2 col-start-2 row-start-2 text-app-text-muted lg:col-span-1 lg:col-start-2 xl:col-start-3 xl:row-start-1',
+          PETIT,
+        )}
+      >
+        <p className="text-app-text-secondary">
+          <span className="font-medium text-app-text">{t(`answer.${answer}`, { date })}</span>
           {rest && rest.key !== 'date' && `, ${t(`rest.${rest.key}`, { date })}`}
         </p>
-        {/* Sur telephone, ces deux lignes sont en tete du menu "..." : la liste reste courte. */}
-        <p className="hidden md:block">{planLine(due)}</p>
-        <p className="hidden md:block">{lastPayment(due)}</p>
+        {/* Au telephone, cette ligne est en tete du menu "..." : la liste reste courte. */}
+        <p className="max-md:hidden">{lastPayment(due)}</p>
         {block && <p>{t('staysClosed', { reason: t(`freezes.${block}`) })}</p>}
         {urgent && <p>{lastReminder(due)}</p>}
       </div>
 
-      {(button || explanation) && (
-        <ItemActions className="col-span-3 row-start-3 mt-1 gap-2 md:col-span-1 md:col-start-3 md:row-span-2 md:row-start-1 md:mt-0 lg:col-start-4 lg:row-span-1">
-          {button && (
-            <UrgentButton
-              urgent={urgent}
-              rank={rank}
-              className="min-w-0 flex-1 px-3"
-              disabled={disabled}
-              onClick={act}
-            >
-              {t(`actions.${button}`)}
-            </UrgentButton>
-          )}
-          {explanation && <p className="flex-1 text-sm font-medium">{t(`why.${explanation}`)}</p>}
-          {urgent && <Reach due={due} />}
-        </ItemActions>
-      )}
+      <div className="col-span-3 row-start-3 mt-1 flex flex-wrap items-center gap-2 lg:col-span-1 lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:justify-end xl:col-start-4 xl:row-span-1">
+        {explanation && (
+          <p className={cn('basis-full text-app-text-secondary lg:text-right', PETIT)}>
+            {t(`why.${explanation}`)}
+          </p>
+        )}
+        <BoutonGeste client={client} className="flex-1 max-lg:h-11 lg:flex-none" />
+        {urgent && <Reach due={due} />}
+      </div>
 
-      <div className="col-start-3 row-start-1 -mt-1 -mr-2 self-start md:col-start-4 md:row-span-2 md:mt-0 md:self-center lg:col-start-5 lg:row-span-1">
+      <div className="col-start-3 row-start-1 self-start lg:col-start-4 lg:row-span-2 lg:self-center xl:col-start-5 xl:row-span-1">
         <RowMenu
           due={due}
           tenant={tenant}
           now={now}
-          onGesture={(gesture) => onGesture(due, gesture)}
+          onGesture={(gesture) => onGeste(client, gesture)}
+          className="size-8 text-app-text-muted max-lg:size-11"
         />
       </div>
-    </Item>
+    </li>
   );
 }

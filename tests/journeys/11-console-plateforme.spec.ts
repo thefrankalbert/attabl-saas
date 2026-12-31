@@ -4,7 +4,8 @@
  * Tout passe par le VRAI ecran de la console, avec un super administrateur en
  * double authentification, sur la base locale: essai termine et gele ->
  * commande refusee -> "Garder ouvert" -> commande acceptee -> gel de la nuit
- * sans effet -> prolongation -> abonnement paye.
+ * sans effet -> prolongation -> abonnement paye. Les gestes se font depuis la fiche
+ * du client, et les chiffres de la vue d'ensemble suivent la base.
  */
 import { createHmac } from 'node:crypto';
 import {
@@ -31,6 +32,7 @@ import { mesurerCasse, viewport } from './fixtures/visual';
 const JOUR = 24 * 60 * 60 * 1000;
 const HOTEL = 'console-hotel';
 const ECHEANCE = 'console-echeance';
+const CHIFFRES = ['console-chiffre-paye', 'console-chiffre-retard', 'console-chiffre-attendu'];
 const AUTRES = ['console-essai', 'console-paye', 'console-suspendu', ECHEANCE];
 const dans = (jours: number) => new Date(Date.now() + jours * JOUR).toISOString();
 
@@ -69,7 +71,7 @@ async function console_(
   browser: Browser,
   largeur = 1280,
   sombre = false,
-  onglet = 'Restaurants',
+  ecran: 'Clients' | 'Échéances' | "Vue d'ensemble" = 'Clients',
 ): Promise<Page> {
   const ctx = await browser.newContext({
     baseURL: journeyEnv.baseURL,
@@ -89,18 +91,65 @@ async function console_(
   });
   const page = await ctx.newPage();
   await page.goto('/admin/platform');
-  await expect(page.getByRole('heading', { name: 'Console plateforme' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: "Vue d'ensemble" })).toBeVisible();
   // Le titre vient du serveur: sans attendre la suite, un clic partirait avant
   // que les boutons repondent.
   await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => undefined);
   // La console suit le theme du tableau de bord (cookie, sinon le systeme:
-  // `colorScheme` ci-dessus). Elle s'ouvre sur les echeances.
-  await page.getByRole('tab', { name: onglet }).click();
+  // `colorScheme` ci-dessus). Elle s'ouvre sur la vue d'ensemble; le menu mene au reste.
+  if (ecran !== "Vue d'ensemble") {
+    if (largeur < 768) await page.getByRole('button', { name: 'Ouvrir le menu' }).click();
+    await page
+      .locator('[data-sidebar="sidebar"]')
+      .getByRole('button', { name: ecran, exact: true })
+      .click();
+    await expect(page.getByRole('heading', { level: 1, name: ecran })).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  }
   return page;
 }
 
-const ligne = (page: Page, nom: string) =>
-  page.locator('main li').filter({ has: page.getByText(nom, { exact: true }) });
+/** Cherche le client dans la liste, ouvre sa fiche et rend la page de la fiche. */
+async function fiche(page: Page, nom: string): Promise<Locator> {
+  const main = page.locator('main#main-content');
+  const retour = main.getByRole('button', { name: 'Retour aux clients' });
+  if (await retour.isVisible()) await retour.click();
+  await main.getByRole('searchbox', { name: 'Rechercher un nom, une ville' }).fill(nom);
+  await main
+    .getByRole('button')
+    .filter({ has: page.getByText(nom, { exact: true }) })
+    .first()
+    .click();
+  await expect(main.getByRole('heading', { level: 2, name: nom, exact: true })).toBeVisible();
+  return main;
+}
+
+const PAIEMENT = 'Enregistrer un paiement';
+
+/** Une carte de chiffre de la vue d'ensemble : son grand nombre, et le petit dessous. */
+async function chiffre(page: Page, titre: RegExp) {
+  const carte = page
+    .locator('main#main-content section')
+    .filter({ has: page.getByRole('heading', { level: 2, name: titre }) });
+  const grand = await carte.locator('p').first().innerText();
+  const lire = (texte: string, forme: RegExp) =>
+    Number((forme.exec(texte)?.[1] ?? '0').replace(/\D/g, ''));
+  const tout = await carte.innerText();
+  return {
+    fcfa: lire(grand, /([\d\s]+)FCFA/),
+    total: lire(grand, /^(\d+)/),
+    payants: lire(tout, /dont (\d+) payant/),
+    restaurants: lire(tout, /(\d+) restaurant/),
+    impayes: lire(tout, /(\d+) impay/),
+  };
+}
+
+const chiffres = async (page: Page) => ({
+  encaisse: await chiffre(page, /^Encaissé en/),
+  retard: await chiffre(page, /^En retard/),
+  attendu: await chiffre(page, /^Attendu sous 30 jours/),
+  clients: await chiffre(page, /^Clients/),
+});
 
 /** Espace entre deux boutons, empiles (telephone) ou cote a cote. */
 async function ecart(a: Locator, b: Locator): Promise<number> {
@@ -175,7 +224,7 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
 
   test.afterAll(async () => {
     if (!hasSeedEnv()) return;
-    for (const slug of [HOTEL, ...AUTRES]) await teardownTenantBySlug(slug);
+    for (const slug of [HOTEL, ...AUTRES, ...CHIFFRES]) await teardownTenantBySlug(slug);
   });
 
   test('un essai termine se lit comme tel, avec les deux gestes qui marchent', async ({
@@ -185,29 +234,35 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
     for (const largeur of [375, 1280]) {
       for (const sombre of [false, true]) {
         const page = await console_(browser, largeur, sombre);
-        const l = ligne(page, 'Hotel du Fleuve');
-        await expect(l.getByText('Essai terminé', { exact: true })).toBeVisible();
-        await expect(l.getByRole('button', { name: /Garder ouvert/ })).toBeVisible();
-        await expect(l.getByRole('button', { name: 'Abonnement' })).toBeVisible();
-        await expect(l.getByRole('button', { name: 'Réactiver' })).toHaveCount(0);
         const nom = `${largeur}-${sombre ? 'sombre' : 'clair'}`;
-        // Sur telephone, l'hotel est sous la ligne de flottaison: la capture le montre.
-        await l.scrollIntoViewIfNeeded();
         await capturer(page, info, `liste-${nom}`);
-        await l.getByRole('button', { name: /Garder ouvert/ }).click();
+        // Le meme geste dans la liste et sur la fiche.
+        if (largeur === 1280) {
+          await expect(
+            page.getByRole('button', { name: 'Rouvrir : Hotel du Fleuve' }),
+          ).toBeVisible();
+        }
+        const l = await fiche(page, 'Hotel du Fleuve');
+        await expect(l.getByText('Essai fini', { exact: true })).toBeVisible();
+        await expect(l.getByRole('button', { name: 'Rouvrir' })).toBeVisible();
+        await expect(l.getByRole('button', { name: PAIEMENT })).toBeVisible();
+        await expect(l.getByRole('button', { name: 'Lever le blocage' })).toHaveCount(0);
+        await capturer(page, info, `fiche-${nom}`);
+        await l.getByRole('button', { name: 'Rouvrir' }).click();
         await expect(page.getByRole('dialog')).toBeVisible();
         await capturer(page, info, `fenetre-${nom}`);
         await page.context().close();
       }
     }
-    // Temoins: suspendu garde "Reactiver", paye n'a rien a attendre.
+    // Temoins: bloque par ATTABL, il se rouvre sans paiement, paye n'a rien a attendre.
     const page = await console_(browser);
-    await expect(
-      ligne(page, 'La Terrasse').getByRole('button', { name: 'Réactiver' }),
-    ).toBeVisible();
-    await expect(
-      ligne(page, 'Le Baobab').getByRole('button', { name: /Garder ouvert/ }),
-    ).toHaveCount(0);
+    const suspendu = await fiche(page, 'La Terrasse');
+    await expect(suspendu.getByText('Fermé par vous', { exact: true })).toBeVisible();
+    await expect(suspendu.getByRole('button', { name: 'Rouvrir', exact: true })).toBeVisible();
+    await expect(suspendu.getByRole('button', { name: PAIEMENT })).toHaveCount(0);
+    const paye = await fiche(page, 'Le Baobab');
+    await expect(paye.getByRole('button', { name: PAIEMENT })).toBeVisible();
+    await expect(paye.getByRole('button', { name: /Garder ouvert|Rouvrir/ })).toHaveCount(0);
     await page.context().close();
   });
 
@@ -216,11 +271,11 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
     request,
   }, info) => {
     const page = await console_(browser);
-    await ligne(page, 'Hotel du Fleuve')
-      .getByRole('button', { name: /Garder ouvert/ })
-      .click();
+    const l = await fiche(page, 'Hotel du Fleuve');
+    await l.getByRole('button', { name: 'Rouvrir' }).click();
     const fenetre = page.getByRole('dialog');
-    const valider = fenetre.getByRole('button', { name: 'Garder ouvert', exact: true });
+    // Il est ferme : la fenetre parle de rouvrir.
+    const valider = fenetre.getByRole('button', { name: 'Rouvrir', exact: true });
 
     await valider.click();
     await expect(fenetre.getByText('Choisissez le moyen de paiement attendu')).toBeVisible();
@@ -242,7 +297,8 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
     expect(new Date(apres.trial_ends_at as string).toISOString()).toBe(
       `${dans(15).slice(0, 10)}T23:59:00.000Z`,
     );
-    await expect(ligne(page, 'Hotel du Fleuve').getByText('Essai', { exact: true })).toBeVisible();
+    await expect(l.getByText('En essai', { exact: true })).toBeVisible();
+    await expect(l.getByText('Attendu par virement')).toBeVisible();
     await capturer(page, info, 'apres-1280-clair');
     await page.context().close();
 
@@ -302,16 +358,17 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
       [1280, false, '1280-clair'],
     ] as const) {
       const page = await console_(browser, largeur, sombre);
-      const l = ligne(page, 'Le Baobab');
-      await l.getByRole('button', { name: /Garder ouvert/ }).click();
+      const l = await fiche(page, 'Le Baobab');
+      await l.getByRole('button', { name: 'Garder ouvert', exact: true }).click();
       const fenetre = page.getByRole('dialog');
       await fenetre.getByLabel('Paiement attendu par').click();
       await page.getByRole('option', { name: 'Virement' }).click();
       await fenetre.getByRole('button', { name: 'Garder ouvert', exact: true }).click();
       await expect(page.getByText(/Restaurant ouvert jusqu'au/)).toBeVisible();
-      await expect(l.getByText(/Gardé ouvert jusqu'au .*, paiement attendu/)).toBeVisible();
-      await expect(l.getByText('Actif', { exact: true })).toBeVisible();
-      await l.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await expect(l.getByText('Gardé ouvert, paiement attendu')).toBeVisible();
+      await expect(l.getByText('Attendu par virement')).toBeVisible();
+      // La periode payee est finie: garde ouvert, mais pas encore paye.
+      await expect(l.getByText('Impayé', { exact: true })).toBeVisible();
       await capturer(page, info, `renouvellement-attente-${nom}`);
       await page.context().close();
     }
@@ -337,7 +394,8 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
       [1280, false, '1280-clair'],
     ] as const) {
       const page = await console_(browser, largeur, sombre);
-      await ligne(page, 'Le Baobab').getByRole('button', { name: 'Abonnement' }).click();
+      const l = await fiche(page, 'Le Baobab');
+      await l.getByRole('button', { name: PAIEMENT }).click();
       const fenetre = page.getByRole('dialog');
       await expect(fenetre.getByLabel('Formule', { exact: true })).toHaveText('Pro');
       await fenetre.getByLabel('Montant reçu').fill('79000');
@@ -366,7 +424,8 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
       [1280, false, '1280-clair'],
     ] as const) {
       const page = await console_(browser, largeur, sombre);
-      await ligne(page, 'Hotel du Fleuve').getByRole('button', { name: 'Abonnement' }).click();
+      const l = await fiche(page, 'Hotel du Fleuve');
+      await l.getByRole('button', { name: PAIEMENT }).click();
       const fenetre = page.getByRole('dialog');
       await fenetre.getByLabel('Formule', { exact: true }).click();
       await page.getByRole('option', { name: 'Pro', exact: true }).click();
@@ -388,9 +447,8 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
 
   test('une prolongation repetee laisse une seconde ligne de journal', async ({ browser }) => {
     const page = await console_(browser);
-    await ligne(page, 'Hotel du Fleuve')
-      .getByRole('button', { name: /Garder ouvert/ })
-      .click();
+    const l = await fiche(page, 'Hotel du Fleuve');
+    await l.getByRole('button', { name: 'Garder ouvert', exact: true }).click();
     const fenetre = page.getByRole('dialog');
     await expect(fenetre.getByText('Déjà gardé ouvert 1 fois.')).toBeVisible();
     await fenetre.getByLabel("Durée, à partir d'aujourd'hui").click();
@@ -433,7 +491,8 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
       [1280, false, '1280-clair'],
     ] as const) {
       const page = await console_(browser, largeur, sombre);
-      await ligne(page, 'Hotel du Fleuve').getByRole('button', { name: 'Abonnement' }).click();
+      const l = await fiche(page, 'Hotel du Fleuve');
+      await l.getByRole('button', { name: PAIEMENT }).click();
       const fenetre = page.getByRole('dialog');
       // Jamais paye: rien n'est choisi d'avance, et rien ne passe sans ces choix.
       const reference = fenetre.getByLabel('Référence du reçu');
@@ -475,7 +534,8 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
       [1280, false, '1280-clair'],
     ] as const) {
       const page = await console_(browser, largeur, sombre);
-      await ligne(page, 'Le Baobab').getByRole('button', { name: 'Abonnement' }).click();
+      const l = await fiche(page, 'Le Baobab');
+      await l.getByRole('button', { name: PAIEMENT }).click();
       const fenetre = page.getByRole('dialog');
       const formule = fenetre.getByLabel('Formule', { exact: true });
       const verifier = fenetre.getByRole('button', { name: "Vérifier avant d'activer" });
@@ -515,7 +575,8 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
     browser,
   }) => {
     const page = await console_(browser);
-    await ligne(page, 'Hotel du Fleuve').getByRole('button', { name: 'Abonnement' }).click();
+    const l = await fiche(page, 'Hotel du Fleuve');
+    await l.getByRole('button', { name: PAIEMENT }).click();
     const fenetre = page.getByRole('dialog');
     await fenetre.getByLabel('Formule', { exact: true }).click();
     await page.getByRole('option', { name: 'Starter' }).click();
@@ -526,10 +587,10 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
     await fenetre.getByRole('button', { name: "Vérifier avant d'activer" }).click();
     await fenetre.getByRole('button', { name: "Confirmer l'activation" }).click();
     await expect(page.getByText(/Abonnement activé jusqu'au/)).toBeVisible();
-    await expect(ligne(page, 'Hotel du Fleuve').getByText(/Payé jusqu'au/)).toBeVisible();
-    await expect(
-      ligne(page, 'Hotel du Fleuve').getByRole('button', { name: /Garder ouvert/ }),
-    ).toHaveCount(0);
+    await expect(l.getByText('À jour', { exact: true })).toBeVisible();
+    await expect(l.getByText('Période payée', { exact: true })).toBeVisible();
+    await expect(l.getByText(/^Jusqu'au /)).toBeVisible();
+    await expect(l.getByRole('button', { name: /Garder ouvert|Rouvrir/ })).toHaveCount(0);
     await page.context().close();
 
     expect(await etat()).toMatchObject({ subscription_status: 'active', is_active: true });
@@ -548,16 +609,23 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
       expect(error).toBeNull();
     };
     await carte('sub_parcours_console');
+    // Bloquer et supprimer partent de la meme fenetre, ouverte par le menu de la fiche.
+    const fermer = async (page: Page, nom: string, bouton: 'Bloquer' | 'Supprimer') => {
+      const l = await fiche(page, nom);
+      await l.getByRole('button', { name: `Autres actions pour ${nom}` }).click();
+      await page.getByRole('menuitem', { name: 'Bloquer ou supprimer...' }).click();
+      await page.getByRole('dialog').getByRole('button', { name: bouton, exact: true }).click();
+    };
     for (const [largeur, sombre, nom] of [
       [375, true, '375-sombre'],
       [1280, false, '1280-clair'],
     ] as const) {
       const page = await console_(browser, largeur, sombre);
       for (const [bouton, texte, image] of [
-        ['Suspendre', /abonnement par carte continue d'être prélevé/, 'carte-suspendre'],
+        ['Bloquer', /abonnement par carte continue d'être prélevé/, 'carte-suspendre'],
         ['Supprimer', /abonnement par carte sera arrêté tout de suite/, 'carte-supprimer'],
       ] as const) {
-        await ligne(page, 'Le Baobab').getByRole('button', { name: bouton, exact: true }).click();
+        await fermer(page, 'Le Baobab', bouton);
         await expect(page.getByText(texte)).toBeInViewport({ ratio: 1 });
         // La fenetre tient entre les deux bords de l'ecran.
         const cadre = await page.getByRole('dialog').boundingBox();
@@ -568,7 +636,7 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
         await expect(page.getByText(texte)).toHaveCount(0);
       }
       // Temoin: sans carte, aucun de ces messages.
-      await ligne(page, 'Chez Awa').getByRole('button', { name: 'Supprimer', exact: true }).click();
+      await fermer(page, 'Chez Awa', 'Supprimer');
       await expect(page.getByText('Supprimer ce restaurant ?')).toBeVisible();
       await expect(page.getByText(/abonnement par carte/)).toHaveCount(0);
       await page.context().close();
@@ -595,13 +663,15 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
         .eq('slug', 'console-suspendu');
       expect(error).toBeNull();
       const page = await console_(browser, largeur, sombre);
-      const l = ligne(page, 'La Terrasse');
-      const lever = l.getByRole('button', { name: 'Lever la suspension' });
+      const l = await fiche(page, 'La Terrasse');
+      const lever = l.getByRole('button', { name: 'Lever le blocage' });
       await expect(lever).toBeVisible();
-      await expect(l.getByRole('button', { name: 'Réactiver' })).toHaveCount(0);
-      await l.scrollIntoViewIfNeeded();
+      await expect(l.getByRole('button', { name: 'Rouvrir', exact: true })).toHaveCount(0);
       await capturer(page, info, `suspendu-gele-avant-${nom}`);
       await lever.click();
+      const fenetre = page.getByRole('dialog');
+      await expect(fenetre.getByText(/il restera fermé après/)).toBeVisible();
+      await fenetre.getByRole('button', { name: 'Lever le blocage', exact: true }).click();
       await expect(page.getByText(/le restaurant reste fermé/)).toBeVisible();
       await expect(lever).toHaveCount(0);
       await capturer(page, info, `suspendu-gele-apres-${nom}`);
@@ -651,23 +721,25 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
         .getByRole('listitem')
         .filter({ has: page.getByRole('heading', { name: 'Grill du Sahel', exact: true }) });
       const retard = page.getByRole('region', { name: /En retard ou fermés/ });
-      await expect(retard.locator(l)).toContainText('Essai terminé');
+      await expect(retard.locator(l)).toContainText('Essai fini');
       await l.scrollIntoViewIfNeeded();
       await capturer(page, info, `echeances-essai-fini-${nom}`);
 
-      // Essai deja fini: le bouton de la ligne dit "Rouvrir" et ouvre "Garder ouvert".
+      // Essai deja fini: le bouton de la ligne et sa fenetre disent "Rouvrir".
       await l.getByRole('button', { name: 'Rouvrir' }).click();
       const fenetre = page.getByRole('dialog');
       await fenetre.getByLabel('Paiement attendu par').click();
       await page.getByRole('option', { name: 'Virement' }).click();
-      await fenetre.getByRole('button', { name: 'Garder ouvert', exact: true }).click();
+      await fenetre.getByRole('button', { name: 'Rouvrir', exact: true }).click();
       await expect(page.getByText(/Restaurant ouvert jusqu'au/)).toBeVisible();
 
       // Quinze jours devant lui: la ligne passe dans la partie repliee.
       await page.getByRole('button', { name: /Les autres restaurants/ }).click();
       await expect(l).toContainText('paiement attendu le');
-      await expect(l).toContainText('Attendu par virement');
-      await expect(l.getByRole('button', { name: 'Enregistrer le paiement' })).toBeVisible();
+      await expect(l).toContainText('virement');
+      await expect(
+        l.getByRole('button', { name: 'Paiement : Grill du Sahel', exact: true }),
+      ).toBeVisible();
       await l.scrollIntoViewIfNeeded();
       await capturer(page, info, `echeances-paiement-attendu-${nom}`);
       await page.context().close();
@@ -688,5 +760,81 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
         `${dans(15).slice(0, 10)}T23:59:00.000Z`,
       );
     }
+  });
+
+  test("vue d'ensemble: encaisse, en retard, attendu et clients suivent la base", async ({
+    browser,
+  }, info) => {
+    const db = getAdmin();
+    const avant = await console_(browser, 1280, false, "Vue d'ensemble");
+    const depart = await chiffres(avant);
+    await avant.context().close();
+
+    const { data: compte } = await db
+      .from('admin_users')
+      .select('user_id')
+      .eq('is_super_admin', true)
+      .limit(1)
+      .single();
+    // Paye aujourd'hui pour 3 mois; paye il y a 33 jours pour 1 mois, donc fini;
+    // paye il y a 10 jours pour 1 mois, donc attendu sous 30 jours.
+    for (const [slug, nom, jours, mois, montant] of [
+      ['console-chiffre-paye', 'Table du Chiffre', 0, 3, 149_000],
+      ['console-chiffre-retard', 'Retard du Chiffre', -33, 1, 39_000],
+      ['console-chiffre-attendu', 'Attente du Chiffre', -10, 1, 79_000],
+    ] as const) {
+      const { tenantId } = await seedTenantWithMenu({ slug });
+      const maj = await db.from('tenants').update({ name: nom }).eq('id', tenantId);
+      expect(maj.error).toBeNull();
+      const paye = await db.rpc('manual_activate_subscription', {
+        p_tenant_id: tenantId,
+        p_plan: 'pro',
+        p_months: mois,
+        p_amount: montant,
+        p_currency: 'XOF',
+        p_method: 'bank_transfer',
+        p_ref: `VIR-${slug.toUpperCase()}`,
+        p_note: null,
+        p_actor: compte?.user_id,
+        p_actor_email: null,
+        p_ip: null,
+        p_user_agent: null,
+        p_now: dans(jours),
+      });
+      expect(paye.data, JSON.stringify(paye.error)).toMatchObject({ outcome: 'applied' });
+    }
+    // Il y a 10 jours, c'etait peut-etre le mois d'avant.
+    const memeMois = dans(-10).slice(0, 7) === dans(0).slice(0, 7);
+
+    for (const [largeur, sombre, nom] of [
+      [375, true, '375-sombre'],
+      [1280, false, '1280-clair'],
+    ] as const) {
+      const page = await console_(browser, largeur, sombre, "Vue d'ensemble");
+      const apres = await chiffres(page);
+      expect(apres.encaisse.fcfa - depart.encaisse.fcfa, 'encaisse ce mois').toBe(
+        149_000 + (memeMois ? 79_000 : 0),
+      );
+      expect(apres.retard.fcfa - depart.retard.fcfa, 'en retard').toBe(39_000);
+      expect(apres.retard.restaurants - depart.retard.restaurants).toBe(1);
+      expect(apres.attendu.fcfa - depart.attendu.fcfa, 'attendu sous 30 jours').toBe(79_000);
+      expect(apres.attendu.restaurants - depart.attendu.restaurants).toBe(1);
+      expect(apres.clients.total - depart.clients.total, 'clients').toBe(3);
+      expect(apres.clients.payants - depart.clients.payants).toBe(2);
+      expect(apres.clients.impayes - depart.clients.impayes).toBe(1);
+      await capturer(page, info, `vue-${nom}`);
+      await page.context().close();
+    }
+
+    // Le meme client, le meme etat et le meme geste dans la liste.
+    const page = await console_(browser);
+    await page.getByRole('radio', { name: /^Impayés/ }).click();
+    await page
+      .getByRole('searchbox', { name: 'Rechercher un nom, une ville' })
+      .fill('Retard du Chiffre');
+    const rang = page.getByRole('row').filter({ hasText: 'Retard du Chiffre' });
+    await expect(rang).toContainText('Impayé');
+    await expect(rang.getByRole('button', { name: 'Paiement : Retard du Chiffre' })).toBeVisible();
+    await page.context().close();
   });
 });

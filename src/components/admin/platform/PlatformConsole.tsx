@@ -1,39 +1,39 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Tabs, TabsContent } from '@/components/ui/tabs';
-import { CreateClientDialog } from './CreateClientDialog';
-import { useActivationResend } from './use-activation-resend';
+import { actionImpersonateTenant } from '@/app/actions/platform-admin';
+import { useShellTheme } from '@/components/admin/tenants/CommandCenterShell';
+import { ComptesDialog } from './ComptesDialog';
 import { ConfirmActionDialog, type ConfirmActionState } from './ConfirmActionDialog';
-import { CommandCenterShell, useShellTheme } from '@/components/admin/tenants/CommandCenterShell';
-import { ReminderStatsPanel } from './ReminderStatsPanel';
-import { PlatformSettingsPanel } from './PlatformSettingsPanel';
-import { MobileMoneyTab } from './MobileMoneyTab';
+import type { PlatformConsoleProps } from './console-props';
+import { CreateClientDialog } from './CreateClientDialog';
+import { CloseOptionsDialog } from './due-dates/CloseOptionsDialog';
+import { DueDatesPanel } from './due-dates/DueDatesPanel';
+import { useDueGestures } from './due-dates/use-due-gestures';
+import { clientsDe, nombresDe } from './espace/client';
+import { PageClients } from './espace/PageClients';
+import { EspaceProvider } from './espace/contexte';
+import { Coquille } from './espace/Coquille';
+import { Fiche } from './espace/Fiche';
+import { FicheIntrouvable } from './espace/FicheIntrouvable';
+import { PagePaiements } from './espace/PagePaiements';
+import { PageReglages } from './espace/PageReglages';
+import { LISTE_VIDE } from './espace/use-liste';
+import { useNavigation } from './espace/use-navigation';
+import { VueEnsemble } from './espace/VueEnsemble';
+import { KeepOpenDialog, type KeepOpenTarget } from './KeepOpenDialog';
 import {
   ManualSubscriptionDialog,
   type ManualSubscriptionTarget,
 } from './ManualSubscriptionDialog';
-import { KeepOpenDialog, type KeepOpenTarget } from './KeepOpenDialog';
-import { TenantList } from './TenantList';
-import { TrashList } from './TrashList';
-import { useTenantViews } from './use-tenant-views';
-import type { PlatformConsoleProps } from './console-props';
-import { ConsoleHeader } from './ConsoleHeader';
-import { useDueGestures } from './due-dates/use-due-gestures';
 import type { ActionResult } from './tenant-confirms';
-import { CloseOptionsDialog } from './due-dates/CloseOptionsDialog';
-import { DueDatesPanel } from './due-dates/DueDatesPanel';
-import { ReadFailed } from './due-dates/DueStates';
-import { useReverification } from '@/components/shared/mfa/ReverificationDialog';
-import { actionImpersonateTenant } from '@/app/actions/platform-admin';
+import { useActivationResend } from './use-activation-resend';
+import { useServeur } from './use-serveur';
 
-type ConsoleTab = 'due' | 'active' | 'payments' | 'settings';
-
+/** La console : ses donnees, ses fenetres et la page ouverte. */
 export function PlatformConsole({
   tenants,
   users,
@@ -41,6 +41,8 @@ export function PlatformConsole({
   dueDates,
   tenantsFailed = false,
   usersFailed = false,
+  dashboard,
+  accountName,
   reminderStats,
   heartbeats,
   morningSummaryReady,
@@ -48,7 +50,6 @@ export function PlatformConsole({
   mobileMoneyReview,
   renderedAt,
   keepOpenCounts,
-  renewalWaits,
   pendingActivations,
   pendingTruncated,
   initialDark,
@@ -57,24 +58,26 @@ export function PlatformConsole({
   const t = useTranslations('admin.platform');
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const { reverifiable, dialog } = useReverification();
+  const { reverifiable, dialog } = useServeur();
   const { isDark, toggle } = useShellTheme(initialDark, followsSystemTheme);
+  const { vue, id, aller, ouvrirFiche } = useNavigation();
 
-  const [tab, setTab] = useState<ConsoleTab>('due');
-  const [expanded, setExpanded] = useState<string | null>(null);
+  const [liste, setListe] = useState(LISTE_VIDE);
   const [confirm, setConfirm] = useState<ConfirmActionState | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [subscriptionTarget, setSubscriptionTarget] = useState<ManualSubscriptionTarget | null>(
     null,
   );
   const [keepOpenTarget, setKeepOpenTarget] = useState<KeepOpenTarget | null>(null);
-  const now = new Date(renderedAt).getTime();
+  const [comptesDe, setComptesDe] = useState<string | null>(null);
+  const now = Date.parse(renderedAt);
   const { resendActivation, linkDialog } = useActivationResend(reverifiable, startTransition);
 
-  const { query, search, showOnly, visible, deletedTenants, usersByTenant } = useTenantViews(
-    tenants,
-    users,
+  const clients = useMemo(
+    () => clientsDe(tenants, dueDates, users, new Date(renderedAt)),
+    [tenants, dueDates, users, renderedAt],
   );
+  const ouvert = id ? clients.find((c) => c.id === id) : undefined;
 
   /** Run a server action, surface the outcome, refresh server data on success. */
   function run(fn: () => Promise<ActionResult>) {
@@ -92,152 +95,140 @@ export function PlatformConsole({
 
   function impersonate(tenantId: string) {
     startTransition(async () => {
-      const res = await reverifiable(() => actionImpersonateTenant(tenantId));
+      const echec = t('createClient.genericError');
+      const res = await reverifiable(() => actionImpersonateTenant(tenantId), echec);
       if (res.error || !res.slug) {
-        toast.error(res.error ?? t('done'));
+        toast.error(res.error ?? echec);
         return;
       }
       window.open(`/sites/${res.slug}`, '_blank', 'noopener,noreferrer');
     });
   }
 
-  const retry = () => startTransition(() => router.refresh());
-
-  function subscribe(tn: { id: string; name: string; currency: string | null }) {
-    setSubscriptionTarget({ id: tn.id, name: tn.name, currency: tn.currency });
-  }
-
-  function keepOpen(tn: { id: string; name: string }, currentEnd?: string | null) {
-    setKeepOpenTarget({
-      id: tn.id,
-      name: tn.name,
-      openedAt: Date.now(),
-      already: keepOpenCounts ? (keepOpenCounts[tn.id] ?? 0) : null,
-      currentEnd,
-    });
-  }
+  const relire = () => startTransition(() => router.refresh());
 
   const { onDueGesture, closing, setClosing, confirmClosing } = useDueGestures({
     tenants,
     run,
     onConfirm: setConfirm,
-    onSubscription: subscribe,
-    onKeepOpen: keepOpen,
+    onSubscription: (tn) =>
+      setSubscriptionTarget({ id: tn.id, name: tn.name, currency: tn.currency }),
+    onKeepOpen: (tn, currentEnd, closed) =>
+      setKeepOpenTarget({
+        id: tn.id,
+        name: tn.name,
+        openedAt: Date.now(),
+        already: keepOpenCounts ? (keepOpenCounts[tn.id] ?? 0) : null,
+        currentEnd,
+        closed,
+      }),
     onImpersonate: impersonate,
-    onTeam: (due) => {
-      showOnly(due);
-      setExpanded(due.id);
-      setTab('active');
-    },
-    onPayments: () => setTab('payments'),
+    onTeam: (due) => setComptesDe(due.id),
+    onFile: (due) => ouvrirFiche(due.id),
+    onPayments: () => aller('paiements'),
   });
 
-  return (
-    <CommandCenterShell isDark={isDark}>
-      <Tabs
-        value={tab}
-        onValueChange={(v) => setTab(v as ConsoleTab)}
-        className="flex min-h-0 flex-1 flex-col"
-      >
-        <ConsoleHeader
-          appVersion={appVersion}
-          toReview={mobileMoneyReview?.items.length ?? 0}
-          isDark={isDark}
-          onToggleTheme={toggle}
+  function page() {
+    if (vue === 'echeances') {
+      return (
+        <div className="mx-auto w-full max-w-5xl p-4 md:p-5">
+          <DueDatesPanel
+            clients={tenantsFailed || !dueDates ? null : clients}
+            emailReady={morningSummaryReady}
+          />
+        </div>
+      );
+    }
+    if (vue === 'paiements') {
+      return (
+        <PagePaiements
+          review={mobileMoneyReview}
+          renderedAt={renderedAt}
+          mouvements={dashboard.movements}
+          clients={clients}
         />
+      );
+    }
+    if (vue === 'reglages') {
+      return (
+        <PageReglages
+          heartbeats={heartbeats}
+          supportPhone={supportPhone}
+          morningSummaryReady={morningSummaryReady}
+          reminderStats={reminderStats}
+          corbeille={tenantsFailed ? null : tenants.filter((x) => x.deleted_at)}
+          run={run}
+        />
+      );
+    }
+    if (vue === 'clients' && ouvert) {
+      return (
+        <Fiche
+          key={ouvert.id}
+          client={ouvert}
+          dernierLien={pendingActivations?.[ouvert.id]}
+          onRetour={() => aller('clients')}
+          onRenvoyer={() => resendActivation(ouvert.tenant)}
+        />
+      );
+    }
+    if (vue === 'clients' && id && !tenantsFailed) {
+      return <FicheIntrouvable onRetour={() => aller('clients')} />;
+    }
+    if (vue === 'clients') {
+      return (
+        <PageClients
+          clients={clients}
+          etat={liste}
+          onEtat={setListe}
+          enAttente={pendingActivations ?? {}}
+          lectures={{
+            tenants: !tenantsFailed,
+            echeances: dueDates !== null,
+            comptes: !usersFailed,
+            activations: pendingActivations !== null,
+            activationsCoupees: pendingTruncated,
+          }}
+          onNouveau={() => setCreateOpen(true)}
+        />
+      );
+    }
+    return (
+      <VueEnsemble
+        chiffres={dashboard}
+        clients={clients}
+        tenantsLus={!tenantsFailed}
+        echeancesLues={dueDates !== null}
+      />
+    );
+  }
 
-        <main
-          id="main-content"
-          className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 md:py-6"
-        >
-          <div className="mx-auto w-full max-w-5xl">
-            <TabsContent value="due" className="mt-0">
-              <DueDatesPanel
-                dues={dueDates}
-                tenants={tenants}
-                renderedAt={renderedAt}
-                emailReady={morningSummaryReady}
-                pending={isPending}
-                onGesture={onDueGesture}
-                onRetry={retry}
-              />
-            </TabsContent>
-
-            <TabsContent value="active" className="mt-0">
-              <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
-                <Input
-                  value={query}
-                  onChange={(e) => search(e.target.value)}
-                  placeholder={t('searchPlaceholder')}
-                  aria-label={t('searchPlaceholder')}
-                  className="h-11 sm:max-w-xs"
-                />
-                <Button className="min-h-[44px] shrink-0" onClick={() => setCreateOpen(true)}>
-                  {t('createClient.open')}
-                </Button>
-              </div>
-              {usersFailed && (
-                <p role="alert" className="mb-3 text-sm text-status-error">
-                  {t('dueDates.usersFailed')}
-                </p>
-              )}
-              {tenantsFailed ? (
-                <ReadFailed what="tenantsFailed" onRetry={retry} pending={isPending} />
-              ) : (
-                <>
-                  {pendingTruncated && (
-                    <p className="mb-3 text-xs text-app-text-secondary">
-                      {t('createClient.pendingTruncated')}
-                    </p>
-                  )}
-                  {visible.length === 0 ? (
-                    <p className="py-10 text-center text-sm text-app-text-muted">
-                      {t('noResults')}
-                    </p>
-                  ) : (
-                    <TenantList
-                      tenants={visible}
-                      usersByTenant={usersFailed ? null : usersByTenant}
-                      expanded={expanded}
-                      onExpand={setExpanded}
-                      now={now}
-                      isPending={isPending}
-                      renewalWaits={renewalWaits}
-                      pendingActivations={pendingActivations}
-                      run={run}
-                      onConfirm={setConfirm}
-                      onKeepOpen={(tn) => keepOpen(tn)}
-                      onSubscription={subscribe}
-                      onResend={resendActivation}
-                      onImpersonate={impersonate}
-                    />
-                  )}
-                </>
-              )}
-            </TabsContent>
-
-            <TabsContent value="payments" className="mt-0">
-              <MobileMoneyTab review={mobileMoneyReview} renderedAt={renderedAt} />
-            </TabsContent>
-            <TabsContent value="settings" className="mt-0 flex flex-col gap-8">
-              <PlatformSettingsPanel
-                morningSummaryReady={morningSummaryReady}
-                heartbeats={heartbeats}
-                supportPhone={supportPhone}
-              />
-              <section className="flex flex-col gap-3">
-                <h2 className="text-sm font-semibold text-app-text">{t('reminders.tab')}</h2>
-                <ReminderStatsPanel stats={reminderStats} />
-              </section>
-              {tenantsFailed ? (
-                <ReadFailed what="tenantsFailed" onRetry={retry} pending={isPending} />
-              ) : (
-                <TrashList tenants={deletedTenants} now={now} isPending={isPending} run={run} />
-              )}
-            </TabsContent>
-          </div>
-        </main>
-      </Tabs>
+  return (
+    <EspaceProvider
+      value={{
+        now,
+        pending: isPending,
+        aller,
+        ouvrirFiche,
+        onGeste: (client, geste) => onDueGesture(client.due, geste),
+        relire,
+        reverifiable,
+      }}
+    >
+      <Coquille
+        vue={vue}
+        surListe={vue === 'clients' && !id}
+        clients={clients}
+        comptes={nombresDe(
+          clients,
+          { tenants: !tenantsFailed, echeances: dueDates !== null },
+          mobileMoneyReview?.items.length ?? null,
+        )}
+        compte={{ nom: accountName, isDark, onTheme: toggle }}
+        appVersion={appVersion}
+      >
+        {page()}
+      </Coquille>
 
       <CloseOptionsDialog
         due={closing}
@@ -245,6 +236,14 @@ export function PlatformConsole({
         onClose={() => setClosing(null)}
         onSuspend={() => confirmClosing('suspend')}
         onDelete={() => confirmClosing('remove')}
+      />
+      <ComptesDialog
+        tenant={tenants.find((x) => x.id === comptesDe) ?? null}
+        comptes={usersFailed ? null : users.filter((u) => u.tenant_id === comptesDe)}
+        pending={isPending}
+        onClose={() => setComptesDe(null)}
+        run={run}
+        onConfirm={setConfirm}
       />
       <ConfirmActionDialog state={confirm} onClose={() => setConfirm(null)} pending={isPending} />
       <CreateClientDialog
@@ -264,6 +263,6 @@ export function PlatformConsole({
         reverifiable={reverifiable}
       />
       {dialog}
-    </CommandCenterShell>
+    </EspaceProvider>
   );
 }

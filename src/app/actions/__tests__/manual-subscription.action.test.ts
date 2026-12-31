@@ -35,7 +35,22 @@ vi.mock('@/lib/billing/orange-money/close-card-checkouts', () => ({
 }));
 
 const rpc = vi.fn();
-vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ rpc }) }));
+// Les declarations en base, filtrees comme le demande la requete.
+const mm = vi.hoisted(() => ({
+  rows: [] as Record<string, string>[],
+  error: null as { message: string } | null,
+}));
+const from = () => {
+  let rows = mm.rows;
+  const q = {
+    select: () => q,
+    eq: (c: string, v: string) => ((rows = rows.filter((r) => r[c] === v)), q),
+    in: (c: string, v: string[]) => ((rows = rows.filter((r) => v.includes(r[c]))), q),
+    limit: async () => (mm.error ? { data: null, error: mm.error } : { data: rows, error: null }),
+  };
+  return q;
+};
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ rpc, from }) }));
 
 const { actionManualActivateSubscription } = await import('../mobile-money-admin');
 
@@ -53,6 +68,8 @@ const VALID = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mm.rows = [];
+  mm.error = null;
   requireSuperAdmin.mockResolvedValue({ user: { id: 'super-1', email: 'super@attabl.test' } });
   rpc.mockResolvedValue({
     data: { outcome: 'applied', period_end: '2027-02-10T09:00:00+00:00' },
@@ -82,6 +99,53 @@ describe('actionManualActivateSubscription', () => {
     );
     expect(clearDead).toHaveBeenCalledWith(TENANT);
     expect(closeCheckouts).toHaveBeenCalledWith(TENANT);
+  });
+
+  it.each(['pending', 'needs_review'])(
+    'declaration Orange Money %s : refus, rien n est ecrit',
+    async (status) => {
+      mm.rows = [{ tenant_id: TENANT, status }];
+      const res = await actionManualActivateSubscription(VALID);
+      expect(res).toEqual({ error: "Confirmez ou refusez d'abord le paiement Orange Money." });
+      expect(clearDead).not.toHaveBeenCalled();
+      expect(rpc).not.toHaveBeenCalled();
+    },
+  );
+
+  it('saisie deja enregistree rejouee : la base repond, malgre une declaration arrivee depuis', async () => {
+    const recu = { tenant_id: TENANT, operator: 'manual', status: 'applied' };
+    mm.rows = [
+      { tenant_id: TENANT, status: 'pending' },
+      { ...recu, transaction_ref: 'RECU-2026-001' },
+    ];
+    rpc.mockResolvedValueOnce({ data: { outcome: 'already_applied' }, error: null });
+    expect(await actionManualActivateSubscription(VALID)).toMatchObject({ alreadyApplied: true });
+    // Temoins : autre reference, ou meme reference chez un autre restaurant.
+    for (const autre of [{ transaction_ref: 'AUTRE-01' }, { tenant_id: 'autre' }]) {
+      mm.rows = [mm.rows[0], { ...recu, transaction_ref: 'RECU-2026-001', ...autre }];
+      expect((await actionManualActivateSubscription(VALID)).error).toMatch(
+        /^Confirmez ou refusez/,
+      );
+    }
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+
+  it('declarations illisibles : refus avec une erreur, jamais de passage', async () => {
+    mm.error = { message: 'boom' };
+    const res = await actionManualActivateSubscription(VALID);
+    expect(res.success).toBeUndefined();
+    expect(res.error).toContain('Orange Money illisibles');
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it('declaration deja tranchee, ou d un autre restaurant : ne bloque pas', async () => {
+    mm.rows = [
+      { tenant_id: TENANT, status: 'refused' },
+      { tenant_id: TENANT, status: 'applied' },
+      { tenant_id: 'autre', status: 'pending' },
+    ];
+    expect((await actionManualActivateSubscription(VALID)).success).toBe(true);
+    expect(rpc).toHaveBeenCalledTimes(1);
   });
 
   it('refuse un non super administrateur, sans rien ecrire', async () => {

@@ -41,9 +41,11 @@ import {
   type CreateClientInput,
 } from '@/lib/validations/platform-client.schema';
 import { actionCreateClient } from '@/app/actions/platform-admin';
+import { cn } from '@/lib/utils';
 import { ActivationLinkPanel, type ActivationLinkOutcome } from './ActivationLinkPanel';
-
-type Reverifiable = <T extends { code?: string }>(fn: () => Promise<T>) => Promise<T>;
+import { ACCENT, CHOIX, FENETRE } from './espace/morceaux';
+import { useFocusReturn } from './use-focus-return';
+import type { Reverifiable } from './use-serveur';
 
 const DEFAULTS: CreateClientFormValues = {
   restaurantName: '',
@@ -76,6 +78,7 @@ export function CreateClientDialog({
   onOpenChange: (open: boolean) => void;
   reverifiable: Reverifiable;
 }) {
+  const focusReturn = useFocusReturn();
   const t = useTranslations('admin.platform.createClient');
   const router = useRouter();
   const [outcome, setOutcome] = useState<ActivationLinkOutcome | null>(null);
@@ -94,7 +97,7 @@ export function CreateClientDialog({
 
   async function onSubmit(values: CreateClientInput) {
     const res = await reverifiable(() => actionCreateClient(values));
-    if (res.error || !res.success) {
+    if (!res.success) {
       form.setError('root', { message: res.error ?? t('genericError') });
       return;
     }
@@ -112,7 +115,7 @@ export function CreateClientDialog({
 
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent {...focusReturn} className={cn(FENETRE, 'sm:max-w-lg')}>
         <DialogHeader>
           <DialogTitle>{outcome ? t('doneTitle') : t('title')}</DialogTitle>
           <DialogDescription>{outcome ? t('doneDesc') : t('desc')}</DialogDescription>
@@ -122,7 +125,7 @@ export function CreateClientDialog({
           <>
             <ActivationLinkPanel outcome={outcome} />
             <DialogFooter>
-              <Button className="min-h-[44px]" onClick={() => close(false)}>
+              <Button className={cn(ACCENT, 'min-h-[44px]')} onClick={() => close(false)}>
                 {t('close')}
               </Button>
             </DialogFooter>
@@ -210,7 +213,12 @@ export function CreateClientDialog({
                             <SelectValue />
                           </SelectTrigger>
                         </FormControl>
-                        <SelectContent className="max-h-[var(--radix-select-content-available-height)]">
+                        <SelectContent
+                          className={cn(
+                            CHOIX,
+                            'max-h-[var(--radix-select-content-available-height)]',
+                          )}
+                        >
                           {CLIENT_COUNTRIES.map((c) => (
                             <SelectItem key={c.name} value={c.name}>
                               {c.name}
@@ -249,10 +257,10 @@ export function CreateClientDialog({
                             <SelectValue />
                           </SelectTrigger>
                         </FormControl>
-                        <SelectContent>
+                        <SelectContent className={CHOIX}>
                           {CLIENT_CURRENCIES.map((c) => (
                             <SelectItem key={c} value={c}>
-                              {c}
+                              {t(`currencies.${c}`)}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -273,7 +281,7 @@ export function CreateClientDialog({
                             <SelectValue />
                           </SelectTrigger>
                         </FormControl>
-                        <SelectContent>
+                        <SelectContent className={CHOIX}>
                           {CLIENT_PLANS.map((p) => (
                             <SelectItem key={p} value={p}>
                               {PLAN_LABELS[p]}
@@ -297,7 +305,7 @@ export function CreateClientDialog({
                 </Button>
                 <Button
                   type="submit"
-                  className="min-h-[44px]"
+                  className={cn(ACCENT, 'min-h-[44px]')}
                   disabled={form.formState.isSubmitting}
                 >
                   {form.formState.isSubmitting ? t('working') : t('submit')}

@@ -1,14 +1,16 @@
 // Du type DueDate aux mots de l'ecran. Aucune regle d'echeance ici : etat, urgence
 // et action arrivent deja calcules par loadDueDates. Les fonctions rendent des
 // cles de traduction (admin.platform.dueDates), jamais des phrases.
-import type { DueDate } from '@/lib/billing/due-dates';
+import type { DueAction, DueDate } from '@/lib/billing/due-dates';
+import { keepOpenRefusal } from '@/lib/billing/keep-open';
+import type { PlatformTenantRow } from '@/types/platform-admin.types';
 
 export type GroupId = 'late' | 'today' | 'week' | 'prepare' | 'rest';
-export type Tone = 'red' | 'orange' | 'blue' | 'green' | 'gray';
+export type Tone = 'red' | 'orange' | 'blue';
 
 export const GROUPS: { id: Exclude<GroupId, 'rest'>; tone: Tone }[] = [
   { id: 'late', tone: 'red' },
-  { id: 'today', tone: 'red' },
+  { id: 'today', tone: 'orange' },
   { id: 'week', tone: 'orange' },
   { id: 'prepare', tone: 'blue' },
 ];
@@ -21,7 +23,7 @@ export function calendarDays(endsAt: string, now: number): number {
 }
 
 /** Date passee depuis peu : Stripe preleve encore la carte, le service la dit `paid`. */
-export const cardInProgress = (d: DueDate) =>
+const cardInProgress = (d: DueDate) =>
   !d.suspended && !d.closed && d.state === 'paid' && d.daysLeft !== null && d.daysLeft <= 0;
 
 const FREEZES = [
@@ -32,6 +34,9 @@ const FREEZES = [
   'past_due_overdue',
   'refund',
   'mobile_money_unpaid',
+  // Sans echeance suivie : le statut tient lieu de cause.
+  'cancelled',
+  'paused',
 ];
 const freezeKey = (reason: string | null) =>
   reason && FREEZES.includes(reason) ? reason : 'unknown';
@@ -86,40 +91,36 @@ const METHODS = ['cash', 'bank_transfer', 'mobile_money', 'orange_money', 'check
 export const methodKey = (method: string | null) =>
   method && METHODS.includes(method) ? method : 'other';
 
-/** L'etat en mots, avec son ton : la couleur ne parle jamais seule. */
+/** L'etat detaille en mots. L'etat court et sa couleur : `Etat` dans espace/client.ts. */
 export function statusOf(d: DueDate): {
   key: string;
-  tone: Tone;
   freeze?: string;
   method?: string;
 } {
   if (d.suspended) {
-    return { key: remainingBlock(d) ? 'suspendedFrozen' : 'suspended', tone: 'gray' };
+    return { key: remainingBlock(d) ? 'suspendedFrozen' : 'suspended' };
   }
-  const hot: Tone = isUrgent(d) ? 'red' : 'orange';
   if (d.action === 'confirm_payment') {
-    return { key: d.closed ? 'closedDeclared' : 'omToConfirm', tone: hot };
+    return { key: d.closed ? 'closedDeclared' : 'omToConfirm' };
   }
   if (d.closed) {
     const reason = d.freezeReason ?? (d.onTrial ? 'trial_expired' : null);
-    return { key: 'closed', tone: 'red', freeze: freezeKey(reason) };
+    return { key: 'closed', freeze: freezeKey(reason) };
   }
   switch (d.state) {
     case 'late':
-      return { key: d.autoRenews ? 'cardRefused' : 'unpaidOpen', tone: 'red' };
+      return { key: d.autoRenews ? 'cardRefused' : 'unpaidOpen' };
     case 'awaiting_payment':
-      return { key: 'awaited', tone: hot, method: methodKey(d.expectedMethod) };
+      return { key: 'awaited', method: methodKey(d.expectedMethod) };
     case 'to_chase':
-      if (d.urgency === 'notice') return { key: 'toWarn', tone: 'blue' };
-      return { key: d.onTrial ? 'trialEnding' : 'toRenew', tone: hot };
+      if (d.urgency === 'notice') return { key: 'toWarn' };
+      return { key: d.onTrial ? 'trialEnding' : 'toRenew' };
     case 'unknown':
-      return { key: 'unknown', tone: 'orange' };
+      return { key: 'unknown' };
     case 'trial':
-      return { key: 'trial', tone: 'gray' };
+      return { key: 'trial' };
     case 'paid':
-      return cardInProgress(d)
-        ? { key: 'cardInProgress', tone: 'orange' }
-        : { key: 'upToDate', tone: 'green' };
+      return cardInProgress(d) ? { key: 'cardInProgress' } : { key: 'upToDate' };
   }
 }
 
@@ -158,6 +159,59 @@ export function actionKey(d: DueDate): string | null {
   if (d.action === 'none') return null;
   return d.action;
 }
+
+export interface MainGesture {
+  /** Cle de `dueDates.actions`. */
+  key: string;
+  gesture: Exclude<DueAction, 'none' | 'reopen'>;
+}
+
+/**
+ * LE geste d'un restaurant, le meme partout dans la console. Un abonnement qui finit
+ * bientot se garde ouvert ; une fois la date passee, on enregistre son paiement.
+ * `tenant` porte la regle "peut rester ouvert", la meme que le serveur.
+ */
+export function mainGesture(
+  d: DueDate,
+  tenant: PlatformTenantRow | undefined,
+  now: number,
+): MainGesture | null {
+  const key = actionKey(d);
+  if (!key || d.action === 'none') return null;
+  if (d.action === 'reopen') return { key, gesture: 'keep_open' };
+  const soon = d.action === 'renew' && d.state === 'to_chase';
+  if (soon && tenant && keepOpenRefusal(tenant, now) === null) {
+    return { key: 'keep_open', gesture: 'keep_open' };
+  }
+  return { key, gesture: d.action };
+}
+
+/** Gels que la base refuse de lever par un paiement saisi ici. */
+const NO_MANUAL_PAYMENT = ['dispute', 'stripe_unpaid'];
+/** La duree la plus longue de "Garder ouvert" : au-dela, rien ne prolongerait. */
+const LONGEST_KEEP_OPEN = 30;
+
+/** Un paiement peut-il s'ecrire a la main ? Jamais une carte, jamais avant la suspension levee. */
+export function canRecordPayment(
+  d: DueDate,
+  tenant: PlatformTenantRow | undefined,
+  /** Faux : aucune echeance lue pour lui. Sans geste "Paiement", on ne propose rien. */
+  followed = true,
+): boolean {
+  if (d.action === 'renew') return true;
+  // Orange Money declare : le meme argent paierait deux periodes. On le confirme ou on le refuse d'abord.
+  if (!followed || d.action === 'confirm_payment') return false;
+  if (d.autoRenews || d.suspended || NO_MANUAL_PAYMENT.includes(d.freezeReason ?? '')) return false;
+  return !(tenant?.subscription_status === 'frozen' && !tenant.freeze_reason);
+}
+
+/** Le mot du geste "garder ouvert", vrai aussi pour un restaurant deja ferme. */
+export const keepOpenKey = (d: DueDate) =>
+  d.closed || d.action === 'reopen' ? 'reopen' : 'keep_open';
+
+/** "Garder ouvert" : meme regle que le serveur, tant que cela prolonge quelque chose. */
+export const canKeepOpen = (d: DueDate, tenant: PlatformTenantRow | undefined, now: number) =>
+  !!tenant && keepOpenRefusal(tenant, now) === null && (d.daysLeft ?? 0) < LONGEST_KEEP_OPEN;
 
 /** Pourquoi une ligne a suivre n'a pas de bouton. */
 export function noActionKey(d: DueDate): string | null {

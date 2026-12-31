@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { CRON_JOBS, cronSilenceLimitMs } from '../cron-jobs';
+import { CRON_JOBS, cronRhythm, cronSilenceLimitMs } from '../cron-jobs';
 
 describe('CRON_JOBS', () => {
   it('dit la meme chose que vercel.json (chemin et frequence)', () => {
@@ -18,6 +18,21 @@ describe('CRON_JOBS', () => {
     expect(cronSilenceLimitMs('* * * * *')).toBe(10 * 60_000);
     expect(cronSilenceLimitMs('0 2 * * *')).toBe(25 * 3_600_000);
   });
+  it('dit le rythme de chaque tache sans jargon', () => {
+    const dits = Object.fromEntries(
+      Object.entries(CRON_JOBS).map(([job, schedule]) => [job, cronRhythm(schedule)]),
+    );
+    expect(dits).toEqual({
+      reminders: { every: 'minute', hour: 0 },
+      'freeze-expired-trials': { every: 'night', hour: 2 },
+      'reconcile-payments': { every: 'night', hour: 3 },
+      'trial-idle-emails': { every: 'morning', hour: 9 },
+      'mobile-money': { every: 'hour', hour: 0 },
+      'stock-verification': { every: 'night', hour: 4 },
+      'stock-digest': { every: 'morning', hour: 6 },
+    });
+  });
+
   it('chaque tache a son libelle dans la console, en francais et en anglais', () => {
     // Verification super administrateur du 2026-12-19 (KO-2): `mobile-money`
     // affichait la cle brute faute de libelle.

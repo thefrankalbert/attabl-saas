@@ -55,8 +55,10 @@ import {
   previewManualPeriod,
 } from '@/lib/billing/manual-period';
 import { proposeReceiptNumber } from '@/lib/billing/receipt-number';
-
-type Reverifiable = <T extends { code?: string }>(fn: () => Promise<T>) => Promise<T>;
+import { cn } from '@/lib/utils';
+import { ACCENT, CHOIX, FENETRE } from './espace/morceaux';
+import { useFocusReturn } from './use-focus-return';
+import type { Reverifiable } from './use-serveur';
 
 const PLAN_LABELS: Record<(typeof MANUAL_PLANS)[number], string> = {
   starter: 'Starter',
@@ -118,7 +120,9 @@ export function ManualSubscriptionDialog({
   reverifiable: Reverifiable;
 }) {
   const t = useTranslations('admin.platform.manualSubscription');
+  const focusReturn = useFocusReturn();
   const tMm = useTranslations('admin.platform.mobileMoney');
+  const tDevise = useTranslations('admin.platform.createClient.currencies');
   const format = useFormatter();
   const router = useRouter();
   const [state, setState] = useState<ManualSubscriptionState | null>(null);
@@ -131,6 +135,8 @@ export function ManualSubscriptionDialog({
     defaultValues: defaultsFor(target),
   });
 
+  // Le restaurant n'a pas de champ visible : son erreur se dit au meme endroit.
+  const refus = form.formState.errors.root ?? form.formState.errors.tenantId;
   const method = useWatch({ control: form.control, name: 'method' });
 
   const targetId = target?.id ?? null;
@@ -139,14 +145,16 @@ export function ManualSubscriptionDialog({
     let cancelled = false;
     setState(null);
     setLoadError(null);
-    void reverifiable(() => actionGetManualSubscriptionState(targetId)).then((res) => {
-      if (cancelled) return;
-      if (res.state) {
-        setState(res.state);
-        const current = MANUAL_PLANS.find((p) => p === paidPlan(res.state!));
-        if (current && !form.getValues('plan')) form.setValue('plan', current);
-      } else setLoadError(res.error ?? t('loadError'));
-    });
+    void reverifiable(() => actionGetManualSubscriptionState(targetId), t('loadError')).then(
+      (res) => {
+        if (cancelled) return;
+        if (res.state) {
+          setState(res.state);
+          const current = MANUAL_PLANS.find((p) => p === paidPlan(res.state!));
+          if (current && !form.getValues('plan')) form.setValue('plan', current);
+        } else setLoadError(res.error ?? t('loadError'));
+      },
+    );
     return () => {
       cancelled = true;
     };
@@ -193,9 +201,12 @@ export function ManualSubscriptionDialog({
   async function onConfirm() {
     if (!pending) return;
     setSaving(true);
-    const res = await reverifiable(() => actionManualActivateSubscription(pending));
+    const res = await reverifiable(
+      () => actionManualActivateSubscription(pending),
+      t('sansReponse'),
+    );
     setSaving(false);
-    if (res.error || !res.success) {
+    if (!res.success) {
       setPending(null);
       form.setError('root', { message: res.error ?? t('genericError') });
       return;
@@ -256,9 +267,9 @@ export function ManualSubscriptionDialog({
           </Alert>
         )}
         {expected === null ? (
-          <Alert>
+          <Alert className="border-app-border">
             <AlertDescription className="text-sm">
-              {t('priceUnknown', { currency: values.currency })}
+              {t('priceUnknown', { currency: tDevise(values.currency) })}
             </AlertDescription>
           </Alert>
         ) : expected !== values.amount ? (
@@ -282,7 +293,12 @@ export function ManualSubscriptionDialog({
           >
             {t('back')}
           </Button>
-          <Button type="button" className="min-h-[44px]" onClick={onConfirm} disabled={saving}>
+          <Button
+            type="button"
+            className={cn(ACCENT, 'min-h-[44px]')}
+            onClick={onConfirm}
+            disabled={saving}
+          >
             {saving ? t('saving') : t('confirm')}
           </Button>
         </DialogFooter>
@@ -292,7 +308,7 @@ export function ManualSubscriptionDialog({
 
   return (
     <Dialog open={target !== null} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent {...focusReturn} className={cn(FENETRE, 'sm:max-w-lg')}>
         <DialogHeader>
           <DialogTitle>{t('title', { name: target?.name ?? '' })}</DialogTitle>
           <DialogDescription>{t('desc')}</DialogDescription>
@@ -358,11 +374,9 @@ export function ManualSubscriptionDialog({
               })}
               className="flex flex-col gap-4"
             >
-              {form.formState.errors.root && (
+              {refus && (
                 <Alert className={REFUSED}>
-                  <AlertDescription className="text-sm">
-                    {form.formState.errors.root.message}
-                  </AlertDescription>
+                  <AlertDescription className="text-sm">{refus.message}</AlertDescription>
                 </Alert>
               )}
               <div className="grid gap-4 sm:grid-cols-2">
@@ -382,7 +396,7 @@ export function ManualSubscriptionDialog({
                             <SelectValue placeholder={t('choose')} />
                           </SelectTrigger>
                         </FormControl>
-                        <SelectContent>
+                        <SelectContent className={CHOIX}>
                           {MANUAL_PLANS.map((p) => (
                             <SelectItem key={p} value={p}>
                               {PLAN_LABELS[p]}
@@ -409,7 +423,7 @@ export function ManualSubscriptionDialog({
                             <SelectValue />
                           </SelectTrigger>
                         </FormControl>
-                        <SelectContent>
+                        <SelectContent className={CHOIX}>
                           {MANUAL_MONTHS.map((m) => (
                             <SelectItem key={m} value={String(m)}>
                               {t('monthsOption', { count: m })}
@@ -454,10 +468,10 @@ export function ManualSubscriptionDialog({
                             <SelectValue />
                           </SelectTrigger>
                         </FormControl>
-                        <SelectContent>
+                        <SelectContent className={CHOIX}>
                           {MANUAL_CURRENCIES.map((c) => (
                             <SelectItem key={c} value={c}>
-                              {c}
+                              {tDevise(c)}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -487,7 +501,7 @@ export function ManualSubscriptionDialog({
                             <SelectValue placeholder={t('choose')} />
                           </SelectTrigger>
                         </FormControl>
-                        <SelectContent>
+                        <SelectContent className={CHOIX}>
                           {MANUAL_METHODS.map((m) => (
                             <SelectItem key={m} value={m}>
                               {t(`methods.${m}`)}
@@ -538,7 +552,7 @@ export function ManualSubscriptionDialog({
                 </Button>
                 <Button
                   type="submit"
-                  className="min-h-[44px]"
+                  className={cn(ACCENT, 'min-h-[44px]')}
                   disabled={form.formState.isSubmitting}
                 >
                   {t('submit')}

@@ -4,28 +4,27 @@ import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { useReverification } from '@/components/shared/mfa/ReverificationDialog';
 import {
   actionDecideMobileMoneyPayment,
   actionSetMobileMoneyBalance,
 } from '@/app/actions/mobile-money-admin';
 import type { MobileMoneyReview } from '@/services/mobile-money-review.service';
 import { MobileMoneyReviewPanel } from './MobileMoneyReviewPanel';
+import { useServeur } from './use-serveur';
 
 /** Onglet "Paiements" de la console : decisions avec code TOTP recent. */
 export function MobileMoneyTab({
   review,
   renderedAt,
 }: {
-  /** Null quand la lecture a echoue cote serveur. */
-  review: MobileMoneyReview | null;
+  review: MobileMoneyReview;
   /** Heure du rendu serveur (ISO), pour juger le silence du telephone. */
   renderedAt: string;
 }) {
   const t = useTranslations('admin.platform');
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const { reverifiable, dialog } = useReverification();
+  const { reverifiable, dialog } = useServeur();
   const run = (
     action: () => Promise<{ success?: boolean; error?: string; code?: string }>,
     done: () => void,
@@ -41,13 +40,6 @@ export function MobileMoneyTab({
       }
     });
 
-  if (!review) {
-    return (
-      <p className="py-10 text-center text-sm text-app-text-muted">
-        {t('mobileMoney.unavailable')}
-      </p>
-    );
-  }
   return (
     <>
       <MobileMoneyReviewPanel

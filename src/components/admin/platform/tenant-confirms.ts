@@ -39,6 +39,7 @@ export function tenantConfirms(
         .filter(Boolean)
         .join(' '),
       confirmLabel: t('actionSuspend'),
+      destructive: true,
       withReason: true,
       onConfirm: (reason) => run(() => actionSuspendTenant(tn.id, reason)),
     }),
