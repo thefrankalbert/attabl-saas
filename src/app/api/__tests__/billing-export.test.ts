@@ -69,6 +69,7 @@ function tenant(trialEndedHoursAgo: number, freeze_reason = 'trial_expired') {
     id: 'tenant-1',
     slug: 'resto',
     currency: 'XOF',
+    country: 'BJ',
     subscription_status: 'frozen',
     freeze_reason,
     trial_ends_at: new Date(Date.now() - trialEndedHoursAgo * 3_600_000).toISOString(),
@@ -80,6 +81,7 @@ function activeTenant(over: Record<string, unknown> = {}) {
     id: 'tenant-1',
     slug: 'resto',
     currency: 'XOF',
+    country: 'BJ',
     is_active: true,
     subscription_status: 'active',
     freeze_reason: null,
@@ -118,7 +120,7 @@ describe('GET /api/billing/export', () => {
       'attachment; filename="resto-commandes.csv"',
     );
     expect(await res.text()).toBe('csv');
-    expect(exportCsv).toHaveBeenCalledWith('tenant-1', 'orders', 'XOF');
+    expect(exportCsv).toHaveBeenCalledWith('tenant-1', 'orders', 'XOF', 'Africa/Porto-Novo');
   });
 
   it('fenetre passee: 403, rien lu (temoin negatif)', async () => {
@@ -206,7 +208,7 @@ describe('GET /api/billing/export', () => {
     activeTenant();
     const res = await GET(req('menu'));
     expect(res.status).toBe(200);
-    expect(exportCsv).toHaveBeenCalledWith('tenant-1', 'menu', 'XOF');
+    expect(exportCsv).toHaveBeenCalledWith('tenant-1', 'menu', 'XOF', 'Africa/Porto-Novo');
   });
 
   it('abonnement actif sans droits: 403 INSUFFICIENT_RIGHTS, rien lu (temoin negatif)', async () => {
