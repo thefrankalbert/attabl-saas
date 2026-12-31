@@ -102,15 +102,6 @@ async function contexteConnecte(
       // stockage indisponible: theme par defaut
     }
   }, theme);
-  // Le restaurant de test n'a pas fini sa configuration: la fenetre "Configuration
-  // incomplete" couvrirait la page mesuree. Meme geste que "Plus tard".
-  await ctx.addInitScript(() => {
-    try {
-      sessionStorage.setItem('attabl_onboarding_dismissed', 'true');
-    } catch {
-      // stockage indisponible: la fenetre s'affichera, le test le montrera
-    }
-  });
   return ctx;
 }
 

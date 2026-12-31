@@ -159,8 +159,8 @@ export function postLoginDestination(rows: readonly PostLoginMembership[]): stri
         ? '/onboarding'
         : `/sites/${homes[0].tenantSlug}/admin`;
     }
-    // Plusieurs: l'annuaire liste chacun; un etablissement inacheve propose de
-    // reprendre SON installation depuis son espace (OnboardingResumeDialog).
+    // Plusieurs: l'annuaire liste chacun; un etablissement inacheve renvoie a SON
+    // installation des qu'on ouvre son espace (sites/[site]/admin/layout.tsx).
     return '/admin/tenants';
   }
 

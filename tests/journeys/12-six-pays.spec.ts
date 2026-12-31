@@ -123,6 +123,8 @@ async function preparer(p: Pays): Promise<SeededMenu> {
   const { error } = await db
     .from('tenants')
     .update({
+      // Installation a faire: finie (defaut du seed), /onboarding renvoie a l'espace.
+      onboarding_completed: false,
       enable_tax: true,
       tax_rate: 18,
       subscription_plan: 'business',
@@ -241,7 +243,6 @@ async function contexte(
   ]);
   await ctx.addInitScript((t) => {
     localStorage.setItem('attabl-admin-theme', t);
-    sessionStorage.setItem('attabl_onboarding_dismissed', 'true');
   }, theme);
   return ctx;
 }

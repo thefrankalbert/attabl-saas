@@ -29,7 +29,7 @@ export async function resolveSessionAdminUser(options?: {
   provisionIfMissing?: boolean;
   /**
    * Slug of the establishment the user explicitly asked for (e.g. the
-   * "reprendre l'installation" dialog of restaurant B). It only SELECTS among
+   * redirect from the admin space of unfinished restaurant B). It only SELECTS among
    * the user's own memberships: a slug the user is not a member of is refused,
    * never silently replaced by another tenant (that would write B's answers
    * into C). It grants nothing - the membership lookup stays scoped to

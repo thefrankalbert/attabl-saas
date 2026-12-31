@@ -176,7 +176,6 @@ async function contexte(
   await ctx.addInitScript((t) => {
     try {
       localStorage.setItem('attabl-admin-theme', t);
-      sessionStorage.setItem('attabl_onboarding_dismissed', 'true');
     } catch {
       // stockage indisponible: valeurs par defaut
     }
@@ -320,13 +319,6 @@ test.describe('10 - Responsive integral et stabilite', () => {
       });
       try {
         await ctx.addInitScript(observerSauts);
-        await ctx.addInitScript(() => {
-          try {
-            sessionStorage.setItem('attabl_onboarding_dismissed', 'true');
-          } catch {
-            // stockage indisponible
-          }
-        });
         const page = await ctx.newPage();
         await page.goto(ADMIN, { waitUntil: 'domcontentloaded' });
         await attendreChargement(page);
