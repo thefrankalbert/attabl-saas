@@ -47,7 +47,9 @@ overrides:
   fast-uri: '>=4.2.3'
   # eslint tire encore une chaine flat-cache/flatted et js-yaml vulnerables.
   flatted: '>=3.4.2'
-  js-yaml@>=4.0.0: '>=4.3.0'
+  # 2026-12-31: 4.3.0 -> 4.3.3 (avis HAUT). Borne haute <5: la ligne 5 est une
+  # majeure, hors besoin du correctif.
+  js-yaml@>=4.0.0: '>=4.3.3 <5'
   # ajv 6.x (dependance d'eslint). BORNE A LA LIGNE 6: un simple '>=6.14.0'
   # resout en 8.x, dont l'API differe, et @eslint/eslintrc plante au chargement
   # ("Cannot set properties of undefined (setting 'defaultMeta')") - donc lint KO.
@@ -97,7 +99,8 @@ overrides:
   # version 7 corrigee n'existe). webpack-bundle-analyzer est le seul a demander
   # la ligne 7, et il ne sert qu'au diagnostic de bundle (ANALYZE=true).
   # 2026-12-03: borne 8.21.0 -> 8.23.0 (nouvel avis HAUT, pong automatique non borne).
-  ws: '>=8.23.0'
+  # 2026-12-31: borne 8.23.0 -> 8.23.4 (trois avis HAUTS, corriges en 8.23.2 puis 8.23.4).
+  ws: '>=8.23.4'
   yaml@>=2.0.0: '>=2.8.3'
   esbuild@<0.28.1: '>=0.28.1'
   picomatch@<2.3.2: '>=2.3.2'

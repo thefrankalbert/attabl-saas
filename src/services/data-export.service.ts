@@ -46,6 +46,18 @@ export interface ExportTable {
   truncated: boolean;
 }
 
+/** Rang de la date dans une ligne de commande. */
+const DATE_COLUMN = 1;
+
+/** `AAAA-MM-JJ HH:MM` a l'heure du restaurant: Excel le lit comme une date. */
+function localDateTime(iso: string, timeZone: string): string {
+  return new Date(iso).toLocaleString('sv-SE', {
+    dateStyle: 'short',
+    timeStyle: 'short',
+    timeZone,
+  });
+}
+
 function toCsv({ header, rows, truncated }: ExportTable): string {
   // Plafond atteint: la derniere ligne le dit, pour que personne ne croie
   // tenir l'historique complet.
@@ -142,8 +154,18 @@ export function createDataExportService(supabase: SupabaseClient) {
 
   return {
     exportTable,
-    async exportCsv(tenantId: string, kind: ExportKind, currency: string): Promise<string> {
-      return toCsv(await exportTable(tenantId, kind, currency));
+    async exportCsv(
+      tenantId: string,
+      kind: ExportKind,
+      currency: string,
+      timeZone: string,
+    ): Promise<string> {
+      const table = await exportTable(tenantId, kind, currency);
+      // `exportTable` garde l'instant brut: le PDF le met en forme lui-meme.
+      if (kind === 'orders') {
+        for (const row of table.rows) row[DATE_COLUMN] = localDateTime(row[DATE_COLUMN], timeZone);
+      }
+      return toCsv(table);
     },
   };
 }

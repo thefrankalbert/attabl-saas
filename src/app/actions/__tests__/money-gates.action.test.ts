@@ -33,7 +33,12 @@ vi.mock('next/server', async (importActual) => ({
 }));
 vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
 vi.mock('next-intl/server', () => ({
-  getTranslations: async () => (key: string) => `traduit:${key}`,
+  // `orderRefusals` rend le vrai texte francais : c'est lui que ces essais verifient.
+  getTranslations: async (namespace: string) => {
+    const { default: fr } = await import('@/messages/fr-FR.json');
+    const refusals: Record<string, string> = fr.orderRefusals;
+    return (key: string) => (namespace === 'orderRefusals' ? refusals[key] : `traduit:${key}`);
+  },
 }));
 vi.mock('@/lib/logger', () => ({
   logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },

@@ -11,6 +11,7 @@ import { dataExportLimiter, getClientIp } from '@/lib/rate-limit';
 import { isTenantServing } from '@/lib/billing/tenant-lock';
 import { trialExportOpenUntil } from '@/lib/billing/trial-end-window';
 import { dataExportQuerySchema } from '@/lib/validations/data-export.schema';
+import { resolveTenantTimezone } from '@/lib/timezones';
 import { createDataExportService } from '@/services/data-export.service';
 import { ServiceError, serviceErrorToStatus } from '@/services/errors';
 
@@ -104,6 +105,7 @@ export async function GET(request: Request) {
       tenant.id,
       parsed.data.type,
       currency,
+      resolveTenantTimezone(tenant),
     );
     const filename = `${basename}.csv`;
     return new NextResponse(csv, {
