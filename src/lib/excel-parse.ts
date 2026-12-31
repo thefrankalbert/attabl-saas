@@ -330,9 +330,13 @@ function flattenCell(value: unknown): unknown {
  * publie plus les correctifs que sur son propre CDN. Ces failles s'ouvraient sur
  * un fichier UPLOADE par un utilisateur, donc sur une entree non fiable.
  *
- * @throws when the workbook contains no sheet.
+ * @throws when the workbook contains no sheet, or WORKBOOK_REJECTED quand il
+ * depasse le plafond une fois decompresse (voir excel-taille.ts).
  */
 export async function readFirstSheetRows(buffer: ArrayBuffer): Promise<unknown[][]> {
+  // Import differe, comme exceljs: ce fichier est aussi charge par du code client.
+  const { assertUnzippedSizeWithin } = await import('@/lib/excel-taille');
+  await assertUnzippedSizeWithin(buffer);
   const ExcelJS = await import('exceljs');
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(buffer);
