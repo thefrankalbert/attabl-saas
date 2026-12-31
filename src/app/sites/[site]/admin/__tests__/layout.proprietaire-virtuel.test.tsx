@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 
 // Audit L2-M1 (2026-12-13): un super administrateur entre dans un restaurant
 // dont il n'est pas membre (proprietaire virtuel). Le layout exige un code de
@@ -65,9 +65,7 @@ vi.mock('@/components/admin/NotificationCenter', () => ({
 vi.mock('@/components/admin/AdminContentWrapper', () => ({
   AdminContentWrapper: stub('AdminContentWrapper'),
 }));
-vi.mock('@/components/admin/OnboardingResumeDialog', () => ({
-  OnboardingResumeDialog: stub('OnboardingResumeDialog'),
-}));
+vi.mock('@/components/admin/OnboardingGate', () => ({ OnboardingGate: stub('OnboardingGate') }));
 vi.mock('@/contexts/SoundContext', () => ({ SoundProvider: stub('SoundProvider') }));
 vi.mock('@/components/admin/LockedSubscriptionRedirect', () => ({
   LockedSubscriptionRedirect: stub('LockedSubscriptionRedirect'),
@@ -135,7 +133,8 @@ vi.mock('@/lib/logger', () => ({
   logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
 
-async function ouvrir(): Promise<void> {
+/** Ouvre l'espace; rend le restaurant que la garde d'installation demande de finir. */
+async function ouvrir(tenant: Record<string, unknown> = {}): Promise<string | null> {
   state.tenant = {
     id: 't1',
     slug: 'resto',
@@ -145,9 +144,14 @@ async function ouvrir(): Promise<void> {
     onboarding_completed: true,
     subscription_status: 'active',
     trial_ends_at: null,
+    ...tenant,
   };
   const { default: AdminLayout } = await import('../layout');
-  await AdminLayout({ children: null, params: Promise.resolve({ site: 'resto' }) });
+  const arbre = await AdminLayout({ children: null, params: Promise.resolve({ site: 'resto' }) });
+  const garde = (arbre as ReactElement<{ children: ReactElement<{ tenantSlug: string | null }> }>)
+    .props.children;
+  expect((garde.type as { name?: string }).name).toBe('OnboardingGate');
+  return garde.props.tenantSlug;
 }
 
 describe('AdminLayout - proprietaire virtuel (L2-M1)', () => {
@@ -176,7 +180,7 @@ describe('AdminLayout - proprietaire virtuel (L2-M1)', () => {
 
   it('journal en panne: simple lecture, la page s affiche quand meme', async () => {
     state.trace.mockResolvedValue(false);
-    await expect(ouvrir()).resolves.toBeUndefined();
+    await expect(ouvrir()).resolves.toBeNull();
   });
 
   it('temoin negatif: un vrai membre n est ni soumis aux 15 min ni trace', async () => {
@@ -191,5 +195,71 @@ describe('AdminLayout - proprietaire virtuel (L2-M1)', () => {
     await ouvrir();
     expect(state.enforcePlateforme).not.toHaveBeenCalled();
     expect(state.trace).not.toHaveBeenCalled();
+  });
+});
+
+// Inscription inachevee (2026-12-31): entre dans l'espace, le proprietaire
+// prenait une commande en XAF (defaut de la base); la devise etait alors figee
+// et le lancement en XOF refuse. Il finit donc son installation d'abord.
+describe('AdminLayout - inscription inachevee', () => {
+  const membre = (postes: string[], over: Record<string, unknown> = {}) => ({
+    id: 'a1',
+    user_id: 'u1',
+    tenant_id: 't1',
+    postes,
+    permission_overrides: null,
+    full_name: 'Awa',
+    ...over,
+  });
+  const INACHEVE = { onboarding_completed: false };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    state.billing.mockResolvedValue({ stripe_subscription_id: null });
+    state.trace.mockResolvedValue(true);
+    state.membre = membre(['owner']);
+  });
+
+  it('proprietaire: envoye finir l installation de CE restaurant', async () => {
+    await expect(ouvrir(INACHEVE)).resolves.toBe('resto');
+  });
+
+  it('proprietaire qui cumule un autre poste: envoye aussi', async () => {
+    state.membre = membre(['waiter', 'owner']);
+    await expect(ouvrir(INACHEVE)).resolves.toBe('resto');
+  });
+
+  it('installation finie: il entre', async () => {
+    await expect(ouvrir()).resolves.toBeNull();
+  });
+
+  it.each([['active'], ['past_due']])('abonnement %s: envoye aussi', async (statut) => {
+    await expect(ouvrir({ ...INACHEVE, subscription_status: statut })).resolves.toBe('resto');
+  });
+
+  it.each([['manager'], ['chef'], ['cashier'], ['waiter']])(
+    'membre de l equipe (%s): il entre',
+    async (poste) => {
+      state.membre = membre([poste]);
+      await expect(ouvrir(INACHEVE)).resolves.toBeNull();
+    },
+  );
+
+  it('super administrateur en prise en main: il entre', async () => {
+    state.membre = null;
+    await expect(ouvrir(INACHEVE)).resolves.toBeNull();
+  });
+
+  it('super administrateur membre du restaurant: il entre', async () => {
+    state.membre = membre(['owner'], { is_super_admin: true });
+    await expect(ouvrir(INACHEVE)).resolves.toBeNull();
+  });
+
+  it.each([
+    ['essai expire', { subscription_status: 'trial', trial_ends_at: '2026-01-01T00:00:00Z' }],
+    ['gele', { subscription_status: 'frozen', is_active: false }],
+    ['suspendu', { suspended_at: '2026-01-01T00:00:00Z' }],
+  ])('restaurant coupe (%s): la page d abonnement reste atteignable', async (_cas, coupe) => {
+    await expect(ouvrir({ ...INACHEVE, ...coupe })).resolves.toBeNull();
   });
 });

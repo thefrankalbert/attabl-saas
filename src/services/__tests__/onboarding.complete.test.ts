@@ -268,6 +268,27 @@ describe('mise a jour du tenant', () => {
     );
   });
 
+  it('devise figee par des commandes: erreur dediee (409), verrou libere', async () => {
+    tenantNonLance();
+    // Erreur reelle de private.refuser_changement_devise.
+    resultats['tenants.update'] = [
+      { data: [{ id: 't1' }], error: null }, // verrou
+      {
+        error: {
+          code: '23514',
+          hint: 'tenants_devise_figee',
+          message: 'La devise ne peut plus changer : ce restaurant a deja des commandes',
+        },
+      },
+    ];
+
+    await expect(
+      completeOnboarding(fakeSupabase(), 't1', donnees({ currency: 'XOF' })),
+    ).rejects.toMatchObject({ message: 'CURRENCY_LOCKED', code: 'CONFLICT' });
+    expect(marqueFini()).toBe(false);
+    expect(verrous().at(-1)).toEqual({ onboarding_completed_at: null });
+  });
+
   it('remonte une erreur interne sur echec generique', async () => {
     tenantNonLance();
     resultats['tenants.update'] = [

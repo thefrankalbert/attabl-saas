@@ -187,7 +187,8 @@ export async function seedTenantWithMenu(
 
   const { data: tenant, error: tErr } = await db
     .from('tenants')
-    .insert({ slug, name: `Journey Test ${slug}`, is_active: true })
+    // Installation finie: sinon l'espace renvoie le proprietaire a /onboarding.
+    .insert({ slug, name: `Journey Test ${slug}`, is_active: true, onboarding_completed: true })
     .select('id')
     .single();
   if (tErr || !tenant) throw new Error(`seed tenant echec: ${tErr?.message}`);

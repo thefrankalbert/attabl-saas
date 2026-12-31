@@ -109,7 +109,7 @@ export async function getOnboardingState(
     step: progress?.step ?? 0,
     // The tenant flag alone, like the save/complete routes and the admin
     // layout: two sources could disagree and bounce the user between the
-    // onboarding and the "resume" dialog.
+    // onboarding and the admin space.
     completed,
     needsSubscription:
       tenant.subscription_status === 'frozen' && tenant.freeze_reason === 'trial_expired',
