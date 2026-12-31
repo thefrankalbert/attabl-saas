@@ -5,7 +5,9 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { actionRestoreTenant } from '@/app/actions/platform-admin';
+import { cn } from '@/lib/utils';
 import type { PlatformTenantRow } from '@/types/platform-admin.types';
+import { Carte, CREUX, DISCRET } from './espace/morceaux';
 import type { RunAction } from './tenant-confirms';
 import { TenantStatusBadge } from './TenantStatus';
 
@@ -40,45 +42,47 @@ export function TrashList({
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t('searchPlaceholder')}
           aria-label={t('searchPlaceholder')}
-          className="h-11 sm:max-w-xs"
+          className={cn(CREUX, 'h-11 text-base sm:max-w-xs lg:h-9 lg:text-[13px]')}
         />
       )}
       {visible.length === 0 ? (
-        <p className="py-10 text-center text-sm text-app-text-muted">
+        <p className="text-[13px] text-app-text-muted max-md:text-sm">
           {query.trim() ? t('noTrashMatch', { query: query.trim() }) : t('emptyTrash')}
         </p>
       ) : (
-        <ul className="flex flex-col gap-3">
-          {visible.map((tn) => (
-            <li
-              key={tn.id}
-              className="flex flex-col gap-3 rounded-xl border border-app-border bg-app-elevated p-4 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div className="flex min-w-0 flex-col gap-1">
-                <div className="flex min-w-0 items-center gap-2">
-                  <span className="truncate font-medium" title={tn.name}>
-                    {tn.name}
-                  </span>
-                  <span className="shrink-0">
-                    <TenantStatusBadge tn={tn} now={now} />
+        <Carte>
+          <ul>
+            {visible.map((tn) => (
+              <li
+                key={tn.id}
+                className="flex flex-col gap-3 border-t border-foreground/[0.08] px-4 py-3 first:border-t-0 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="flex min-w-0 flex-col gap-1">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="truncate font-medium" title={tn.name}>
+                      {tn.name}
+                    </span>
+                    <span className="shrink-0">
+                      <TenantStatusBadge tn={tn} now={now} />
+                    </span>
+                  </div>
+                  <span className="truncate text-xs text-app-text-secondary" title={tn.slug}>
+                    {tn.slug}
                   </span>
                 </div>
-                <span className="truncate text-xs text-app-text-secondary" title={tn.slug}>
-                  {tn.slug}
-                </span>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                className="min-h-[44px]"
-                disabled={isPending}
-                onClick={() => run(() => actionRestoreTenant(tn.id))}
-              >
-                {t('actionRestore')}
-              </Button>
-            </li>
-          ))}
-        </ul>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className={cn(DISCRET, 'text-[13px] max-lg:h-11')}
+                  disabled={isPending}
+                  onClick={() => run(() => actionRestoreTenant(tn.id))}
+                >
+                  {t('actionRestore')}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </Carte>
       )}
     </section>
   );

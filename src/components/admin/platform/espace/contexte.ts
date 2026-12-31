@@ -2,7 +2,7 @@
 
 import { createContext, useContext } from 'react';
 import type { DueGesture } from '../due-dates/RowMenu';
-import type { Client } from './clients';
+import type { Client } from './client';
 
 export const VUES = ['vue', 'clients', 'echeances', 'paiements', 'reglages'] as const;
 export type VueId = (typeof VUES)[number];

@@ -26,7 +26,7 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
-import { aSuivre, doitPayer, type Client } from './clients';
+import { aSuivre, doitPayer, type Client } from './client';
 import { CompteMenu, type Compte } from './CompteMenu';
 import { useEspace, type VueId } from './contexte';
 import { BLEU, CREUX, FILET, Initiales } from './morceaux';

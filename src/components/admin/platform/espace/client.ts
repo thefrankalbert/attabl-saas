@@ -18,19 +18,21 @@ export interface Client {
   gerant: string | null;
   tenant: PlatformTenantRow;
   due: DueDate;
-  /** Faux : resilie ou en pause, aucune echeance suivie. Son dernier paiement n'est pas lu. */
+  /** Faux : aucune echeance lue pour lui. Son dernier paiement n'est donc pas connu ici. */
   suivi: boolean;
   groupe: Groupe;
   etat: Etat;
 }
 
-/** Resilie ou en pause : l'echeance que la lecture ne rend pas, sans rien inventer. */
-function dueSansSuivi(tenant: PlatformTenantRow, email: string | null): DueDate {
+/**
+ * L'echeance que la lecture ne rend pas, sans rien inventer : restaurant resilie ou en
+ * pause (`lues`), ou echeances illisibles. Illisibles : aucun geste d'argent propose.
+ */
+function dueSansSuivi(tenant: PlatformTenantRow, email: string | null, lues: boolean): DueDate {
   const suspended = tenant.suspended_at !== null;
   const parCarte = tenant.stripe_subscription_id !== null;
-  let action: DueAction = 'renew';
+  let action: DueAction = lues && !parCarte ? 'renew' : 'none';
   if (suspended) action = 'lift_suspension';
-  else if (parCarte) action = 'none';
   return {
     id: tenant.id,
     name: tenant.name,
@@ -44,11 +46,11 @@ function dueSansSuivi(tenant: PlatformTenantRow, email: string | null): DueDate 
     paidMonths: null,
     lastPayment: null,
     expectedMethod: null,
-    freezeReason: tenant.subscription_status,
+    freezeReason: tenant.freeze_reason ?? tenant.subscription_status,
     autoRenews: parCarte,
     onTrial: false,
     suspended,
-    closed: true,
+    closed: !tenant.is_active,
     action,
     contact: { email, phone: null },
     lastReminderAt: null,
@@ -70,10 +72,12 @@ export const vaPayer = (due: DueDate, now: Date) => moneyWithin30Days([due], now
 
 /** Ce qui presse d'abord : une dette, puis une fin proche, puis un essai fini. */
 function rang({ due, suivi }: Client): number {
-  if (!suivi) return 4;
+  if (!suivi) return 5;
   if (doitPayer(due)) return 0;
   if (due.closed) return 2;
-  return isUrgent(due) ? 1 : 3;
+  if (isUrgent(due)) return 1;
+  // Rien ne presse : ceux qui paient, puis ceux en essai.
+  return due.onTrial ? 4 : 3;
 }
 
 /**
@@ -82,23 +86,24 @@ function rang({ due, suivi }: Client): number {
  */
 export function clientsDe(
   tenants: PlatformTenantRow[],
-  dues: DueDate[],
+  /** `null` : la lecture a rate. */
+  dues: DueDate[] | null,
   users: PlatformUserRow[],
   now: Date,
 ): Client[] {
-  const parId = new Map(dues.map((d, i) => [d.id, { due: d, i }]));
+  const parId = new Map(dues?.map((d, i) => [d.id, { due: d, i }]));
   const proprios = new Map(
     users
       .filter((u) => !u.deleted_at && u.postes?.includes('owner'))
       .map((u) => [u.tenant_id, u] as const),
   );
-  const ordre = (c: Client) => parId.get(c.id)?.i ?? dues.length;
+  const ordre = (c: Client) => parId.get(c.id)?.i ?? parId.size;
   return tenants
     .filter((tenant) => !tenant.deleted_at)
     .map((tenant): Client => {
       const suivi = parId.get(tenant.id)?.due;
       const proprio = proprios.get(tenant.id);
-      const due = suivi ?? dueSansSuivi(tenant, proprio?.email ?? null);
+      const due = suivi ?? dueSansSuivi(tenant, proprio?.email ?? null, dues !== null);
       // Le compte du service fait foi : un seul restaurant, donc un seul groupe a 1.
       const compte = countClients([tenant], suivi ? [suivi] : [], now);
       const groupe = GROUPES.find((g) => compte[g] === 1) ?? 'unknown';
@@ -157,9 +162,10 @@ function debutDe({ due, tenant }: Client): number | null {
   return debut.getTime();
 }
 
-/** Part de la periode qui reste, de 0 a 100. `null` : on ne sait pas, pas de barre. */
+/** Part de la periode qui reste, de 0 a 100. Ferme : rien. `null` : on ne sait pas, pas de barre. */
 export function partRestante(client: Client, now: number): number | null {
-  const { endsAt } = client.due;
+  const { closed, endsAt } = client.due;
+  if (closed) return 0;
   if (!client.suivi || !endsAt) return null;
   const fin = Date.parse(endsAt);
   if (fin <= now) return 0;

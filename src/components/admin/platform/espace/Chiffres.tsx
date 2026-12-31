@@ -10,7 +10,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { cn } from '@/lib/utils';
 import type { ExpectedMoney, PlatformDashboard } from '@/services/platform-dashboard.service';
 import { Chiffre, GrandeSomme } from './Chiffre';
-import { doitPayer, GROUPES, vaPayer, type Client, type Groupe } from './clients';
+import { doitPayer, GROUPES, vaPayer, type Client, type Groupe } from './client';
 import { useEspace } from './contexte';
 import { MiniCourbe } from './GraphiqueEncaisse';
 import { ecart, estVide, manquants, totalDe } from './montants';

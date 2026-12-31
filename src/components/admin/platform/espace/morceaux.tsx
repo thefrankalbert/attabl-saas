@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { getCurrencyConfig, formatAmount } from '@/lib/utils/currency';
 import { cn } from '@/lib/utils';
-import { initiales, type Etat } from './clients';
+import { initiales, type Etat } from './client';
 import { useEspace } from './contexte';
 
 /**
@@ -20,7 +20,7 @@ export function Carte({ className, ...props }: React.ComponentProps<'section'>) 
   return (
     <section
       className={cn(
-        'relative overflow-hidden rounded-xl border border-foreground/[0.09] bg-app-card shadow-[0_1px_2px_0_rgb(16_24_40/0.05),0_4px_12px_-4px_rgb(16_24_40/0.07)] dark:border-foreground/[0.07] dark:bg-gradient-to-b dark:from-foreground/[0.04] dark:to-transparent dark:shadow-[inset_0_1px_0_0_rgb(255_255_255/0.06)]',
+        'relative overflow-hidden rounded-xl border border-foreground/[0.09] bg-app-card shadow-[0_1px_2px_0_rgb(16_24_40/0.05),0_4px_12px_-4px_rgb(16_24_40/0.07)] dark:border-foreground/[0.07] dark:bg-transparent dark:bg-linear-to-b dark:from-foreground/[0.04] dark:to-transparent dark:shadow-[inset_0_1px_0_0_rgb(255_255_255/0.06)]',
         className,
       )}
       {...props}
@@ -98,7 +98,8 @@ export function EtatBadge({ etat }: { etat: Etat }) {
 }
 
 /** La periode, d'un trait : ce qui reste. Pleine = tranquille, vide = a traiter. */
-export function Periode({ restant, className }: { restant: number; className?: string }) {
+export function Periode({ restant, className }: { restant: number | null; className?: string }) {
+  if (restant === null) return null;
   return (
     <div
       className={cn('relative h-1.5 w-full rounded-full bg-foreground/[0.08]', className)}
@@ -125,17 +126,21 @@ export function Periode({ restant, className }: { restant: number; className?: s
 export function Montant({
   montant,
   devise,
+  serre = false,
   className = 'ml-1 text-xs font-normal tracking-normal text-app-text-muted max-md:text-[13px]',
 }: {
   montant: number;
   devise: string;
+  /** Chiffre en grand : l'espace fine separe assez les milliers. */
+  serre?: boolean;
   /** Style de la devise ; vide, elle suit le montant comme un mot. */
   className?: string;
 }) {
   const { decimals, symbol } = getCurrencyConfig(devise);
+  const nombre = formatAmount(montant / 10 ** decimals, devise);
   return (
     <>
-      {formatAmount(montant / 10 ** decimals, devise)}
+      {serre ? nombre : nombre.replaceAll('\u202f', '\u00a0')}
       {className === '' && '\u00a0'}
       <span className={className}>{symbol}</span>
     </>

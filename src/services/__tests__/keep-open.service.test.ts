@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { isTrialLapsed, tenantLockReason } from '@/lib/billing/tenant-lock';
 import { keepOpenSchema, type KeepOpenInput } from '@/lib/validations/keep-open.schema';
-import { createKeepOpenService, loadKeepOpenCounts, loadRenewalWaits } from '../keep-open.service';
+import { createKeepOpenService, loadKeepOpenCounts } from '../keep-open.service';
 
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
 
@@ -97,8 +97,8 @@ describe('keepOpen', () => {
 
   it.each([
     ['supprime', { deleted_at: '2026-12-28T00:00:00Z' }, /corbeille/],
-    ['suspendu', { suspended_at: '2026-12-28T00:00:00Z' }, /suspendu/],
-    ['en essai mais ferme', { subscription_status: 'trial', freeze_reason: null }, /suspendu/],
+    ['suspendu', { suspended_at: '2026-12-28T00:00:00Z' }, /bloqué/],
+    ['en essai mais ferme', { subscription_status: 'trial', freeze_reason: null }, /bloqué/],
     [
       'en essai avec une cause de gel',
       { subscription_status: 'trial', is_active: true, freeze_reason: 'refund' },
@@ -124,7 +124,7 @@ describe('keepOpen', () => {
       { subscription_status: 'active', is_active: true, freeze_reason: null },
       /déjà actif/,
     ],
-    ['actif mais ferme', { subscription_status: 'active', freeze_reason: null }, /suspendu/],
+    ['actif mais ferme', { subscription_status: 'active', freeze_reason: null }, /bloqué/],
     ['rembourse', { freeze_reason: 'refund' }, /Abonnement/],
     ['gel sans cause', { freeze_reason: null }, /Abonnement/],
     ['resilie', { subscription_status: 'cancelled', freeze_reason: null }, /Abonnement/],
@@ -185,18 +185,6 @@ describe('keepOpen', () => {
     await expect(createKeepOpenService(client).keepOpen(input, actor, NOW)).rejects.toThrow(
       /rouvert/,
     );
-  });
-});
-
-describe('loadRenewalWaits', () => {
-  const lecture = (data: unknown, error: unknown = null) => {
-    const q = { select: () => q, is: () => q, not: async () => ({ data, error }) };
-    return { from: () => q } as unknown as SupabaseClient;
-  };
-  it('rend l attente de chaque restaurant, ou une erreur', async () => {
-    const wait = { until: '2027-01-13', renews_period_end: '2026-12-28' };
-    expect(await loadRenewalWaits(lecture([{ tenant_id: 'a', ...wait }]))).toEqual({ a: wait });
-    await expect(loadRenewalWaits(lecture(null, { message: 'x' }))).rejects.toThrow('illisibles');
   });
 });
 

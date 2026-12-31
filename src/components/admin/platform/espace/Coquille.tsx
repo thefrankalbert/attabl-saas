@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { SidebarInset, SidebarProvider, useSidebar } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
-import type { Client } from './clients';
+import type { Client } from './client';
 import type { Compte } from './CompteMenu';
 import { useEspace, type VueId } from './contexte';
 import { MenuLateral } from './MenuLateral';
@@ -76,7 +76,11 @@ export function Coquille({
           appVersion={appVersion}
           onRecherche={() => setRecherche(true)}
         />
-        <main id="main-content" className="min-h-0 flex-1 overflow-y-auto">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="min-h-0 flex-1 overflow-y-auto outline-none"
+        >
           {children}
         </main>
       </SidebarInset>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { Card } from '@/components/ui/card';
+import { Carte } from './espace/morceaux';
 import type { ReminderRuleStats } from '@/services/reminders/reminder-stats';
 
 /** Mesures des rappels (30 jours), pour decider d'ajuster ou d'arreter une regle. */
@@ -15,9 +15,9 @@ export function ReminderStatsPanel({ stats }: { stats: ReminderRuleStats[] }) {
       <p className="text-sm text-app-text-muted">{t('intro')}</p>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         {stats.map((s) => (
-          <Card key={s.rule} className="p-4">
+          <Carte key={s.rule} className="p-4">
             <p className="text-sm font-semibold text-app-text">{t(`rules.${s.rule}`)}</p>
-            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
+            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-[13px] max-md:text-sm">
               <dt className="text-app-text-muted">{t('sent')}</dt>
               <dd className="tabular-nums text-right">{s.sent}</dd>
               <dt className="text-app-text-muted">{t('restaurants')}</dt>
@@ -40,7 +40,7 @@ export function ReminderStatsPanel({ stats }: { stats: ReminderRuleStats[] }) {
               <dt className="text-app-text-muted">{t('muted')}</dt>
               <dd className="tabular-nums text-right">{s.muted}</dd>
             </dl>
-          </Card>
+          </Carte>
         ))}
       </div>
     </div>

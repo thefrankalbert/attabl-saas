@@ -18,7 +18,7 @@ export function GrandeSomme({
   const [premiere, ...autres] = sommesDe(amounts);
   return (
     <>
-      <Montant {...premiere} className={unite} />
+      <Montant {...premiere} serre className={unite} />
       {autres.map((s) => (
         <span
           key={s.devise}

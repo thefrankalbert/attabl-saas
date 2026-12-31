@@ -27,11 +27,10 @@ export function Counters({
   return (
     <ToggleGroup
       type="single"
-      variant="outline"
       value={filter ?? ''}
       onValueChange={(v) => onFilter((v || null) as GroupId | null)}
       aria-label={t('filterLabel')}
-      className="w-full items-stretch"
+      className="w-full items-stretch gap-0 overflow-hidden rounded-xl border border-foreground/[0.09] bg-app-card shadow-[0_1px_2px_0_rgb(16_24_40/0.05)] dark:border-foreground/[0.07] dark:bg-foreground/[0.03] dark:shadow-none"
     >
       {GROUPS.map((g) => (
         <ToggleGroupItem
@@ -39,7 +38,7 @@ export function Counters({
           value={g.id}
           disabled={counts[g.id] === 0}
           aria-label={`${t(`groups.${g.id}.title`)} : ${counts[g.id]}`}
-          className="h-auto min-w-0 flex-1 flex-col gap-1 bg-app-card px-1 py-2 text-app-text hover:bg-app-hover hover:text-app-text data-[state=on]:bg-app-elevated data-[state=on]:font-semibold data-[state=on]:text-app-text data-[state=on]:ring-2 data-[state=on]:ring-app-text data-[state=on]:ring-inset md:py-3"
+          className="h-auto min-w-0 flex-1 flex-col gap-1 rounded-none border-l border-foreground/[0.08] px-1 py-2.5 text-app-text first:rounded-l-xl first:border-l-0 last:rounded-r-xl hover:bg-foreground/[0.04] hover:text-app-text focus-visible:ring-inset data-[state=on]:bg-foreground/[0.07] data-[state=on]:font-semibold data-[state=on]:text-app-text md:py-3.5"
         >
           <span
             className={cn(
@@ -52,7 +51,7 @@ export function Counters({
           <span className="text-xs max-[359px]:text-wrap sm:hidden">
             {t(`groups.${g.id}.short`)}
           </span>
-          <span className="hidden text-sm sm:inline">{t(`groups.${g.id}.title`)}</span>
+          <span className="hidden text-[13px] sm:inline">{t(`groups.${g.id}.title`)}</span>
         </ToggleGroupItem>
       ))}
     </ToggleGroup>

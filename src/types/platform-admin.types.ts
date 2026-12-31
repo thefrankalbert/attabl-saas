@@ -20,6 +20,7 @@ export interface PlatformTenantRow {
   custom_domain: string | null;
   currency: string | null;
   city?: string | null;
+  country?: string | null;
   created_at: string;
 }
 

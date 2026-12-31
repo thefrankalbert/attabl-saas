@@ -87,7 +87,7 @@ export async function actionSuspendTenant(
     bustTenantCaches();
     return { success: true };
   } catch (err) {
-    return toFailure(err, 'Échec de la suspension');
+    return toFailure(err, 'Échec du blocage');
   }
 }
 

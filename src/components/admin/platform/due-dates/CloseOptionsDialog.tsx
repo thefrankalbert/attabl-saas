@@ -14,7 +14,7 @@ import { Separator } from '@/components/ui/separator';
 import type { DueDate } from '@/lib/billing/due-dates';
 
 // La croix du composant partage fait 16 px : agrandie a 44 px d'ici, sans le modifier.
-const WINDOW =
+export const WINDOW =
   'max-sm:pb-[calc(env(safe-area-inset-bottom)+1.5rem)] sm:max-w-md [&>button]:top-1 [&>button]:right-1 [&>button]:flex [&>button]:size-11 [&>button]:items-center [&>button]:justify-center';
 
 /** Les deux gestes graves, loin de la liste : chacun ouvre sa confirmation habituelle. */

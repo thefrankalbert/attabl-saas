@@ -25,6 +25,7 @@ import {
   createManualSubscriptionService,
   type ManualSubscriptionState,
 } from '@/services/manual-subscription.service';
+import { loadClientHistory, type ClientHistory } from '@/services/client-history.service';
 
 type ActionResponse = { success?: boolean; error?: string; code?: string };
 
@@ -32,7 +33,7 @@ const MESSAGES: Record<string, string> = {
   reason_required: 'Indiquez la raison.',
   already_settled: 'Ce paiement a déjà été traité.',
   ref_used: 'Ce numéro de transaction a déjà payé un autre abonnement.',
-  tenant_suspended: 'Restaurant suspendu : levez la suspension avant de confirmer.',
+  tenant_suspended: 'Restaurant bloqué : levez le blocage avant de confirmer.',
   tenant_not_found: 'Restaurant introuvable.',
   unknown_payment: 'Paiement introuvable.',
   invalid_decision: 'Décision invalide.',
@@ -192,5 +193,21 @@ export async function actionGetManualSubscriptionState(
     if (err instanceof ServiceError) return { error: err.message };
     logger.error('manual subscription state failed', err);
     return { error: 'Abonnement illisible.' };
+  }
+}
+
+/** Paiements et mouvements d'un restaurant, pour sa fiche. Lecture seule. */
+export async function actionGetClientHistory(
+  tenantId: unknown,
+): Promise<{ history?: ClientHistory; error?: string; code?: string }> {
+  try {
+    await requireSuperAdmin();
+    const parsed = manualHistorySchema.safeParse(tenantId);
+    if (!parsed.success) return { error: 'Restaurant invalide.' };
+    return { history: await loadClientHistory(createAdminClient(), parsed.data) };
+  } catch (err) {
+    if (err instanceof AuthError) return { error: err.message, code: err.code };
+    logger.error('client history failed', err);
+    return { error: 'Historique illisible.' };
   }
 }

@@ -14,7 +14,7 @@ export const TONS: Record<MovementKind, string> = {
   unblocked: 'text-status-success',
   trashed: 'text-status-error',
   restored: 'text-app-text-muted',
-  arrived: 'text-app-text-muted',
+  arrived: 'text-app-text/50',
 };
 
 /** Ce qu'un mouvement a de precis : la somme, la date, ou ce qu'il n'a pas change. */
@@ -33,13 +33,20 @@ export function DetailMouvement({ m }: { m: Movement }) {
   return m.stillClosed ? t('resteFerme') : null;
 }
 
+/** Un mouvement dont `DetailMouvement` dit quelque chose. */
+const aDetail = (m: Movement) =>
+  !!m.payment || !!m.keptOpenUntil || m.stillClosed || m.kind === 'blocked' || m.kind === 'trashed';
+
 /** Les mouvements en lignes. Un nom s'ouvre quand le restaurant est encore la. */
 export function ListeMouvements({
   mouvements,
   connus,
+  detaille = false,
 }: {
   mouvements: Movement[];
   connus: Set<string>;
+  /** Au telephone aussi, la somme et le moyen sous le mouvement. */
+  detaille?: boolean;
 }) {
   const { t, moment } = useMots();
   const { ouvrirFiche } = useEspace();
@@ -51,7 +58,11 @@ export function ListeMouvements({
         return (
           <li
             key={`${m.kind}-${m.tenantId}-${m.at}`}
-            className={cn('flex h-9 items-center gap-3 border-t text-[13px] max-sm:h-12', FILET)}
+            className={cn(
+              'flex h-9 items-center gap-3 border-t text-[13px] max-sm:h-12',
+              detaille && 'max-sm:h-auto max-sm:flex-wrap max-sm:gap-y-0 max-sm:pb-2.5',
+              FILET,
+            )}
           >
             <span className={cn('w-14 shrink-0 font-mono text-app-text-muted', PETIT)}>
               {moment(m.at)}
@@ -76,9 +87,19 @@ export function ListeMouvements({
                 {` · ${t(`mouvements.${m.kind}`).toLowerCase()}`}
               </span>
             </span>
-            <span className={cn('shrink-0 text-app-text-secondary tabular-nums', PETIT)}>
+            <span
+              className={cn(
+                'shrink-0 text-app-text-secondary tabular-nums',
+                PETIT,
+                // Sous le nom, aligne sur lui.
+                detaille && 'max-sm:-mt-2 max-sm:basis-full max-sm:pl-[86px]',
+              )}
+            >
               <span className="sm:hidden">{t(`mouvements.${m.kind}`)}</span>
-              <span className="max-sm:hidden">
+              <span className={cn(!detaille && 'max-sm:hidden')}>
+                {detaille && aDetail(m) && (
+                  <span className="whitespace-pre sm:hidden">{' · '}</span>
+                )}
                 <DetailMouvement m={m} />
               </span>
             </span>

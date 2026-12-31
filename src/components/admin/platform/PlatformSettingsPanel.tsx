@@ -4,12 +4,12 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { actionUpdateSupportContact } from '@/app/actions/platform-admin';
 import { useReverification } from '@/components/shared/mfa/ReverificationDialog';
+import { Carte } from './espace/morceaux';
 import type { CronHeartbeat } from '@/services/platform-settings.service';
 
 interface PlatformSettingsPanelProps {
@@ -57,7 +57,7 @@ export function PlatformSettingsPanel({
         )}
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {heartbeats.map((h) => (
-            <Card key={h.job} className="p-4">
+            <Carte key={h.job} className="p-4">
               <p className="text-sm font-semibold text-app-text">{t(`jobs.${h.job}`)}</p>
               <p
                 className={
@@ -82,7 +82,7 @@ export function PlatformSettingsPanel({
                       ms: h.lastDurationMs ?? 0,
                     })}
               </p>
-            </Card>
+            </Carte>
           ))}
         </div>
       </section>
@@ -90,7 +90,7 @@ export function PlatformSettingsPanel({
       <section className="flex flex-col gap-3">
         <h2 className="text-sm font-semibold text-app-text">{t('supportTitle')}</h2>
         <p className="text-sm text-app-text-muted">{t('supportIntro')}</p>
-        <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-end">
+        <Carte className="flex flex-col gap-3 p-4 sm:flex-row sm:items-end">
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <Label htmlFor="support-phone">{t('supportLabel')}</Label>
             <Input
@@ -100,12 +100,17 @@ export function PlatformSettingsPanel({
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+226 70 00 00 00"
+              className="max-lg:h-11"
             />
           </div>
-          <Button onClick={save} disabled={isPending || phone.trim() === supportPhone}>
+          <Button
+            className="max-lg:h-11"
+            onClick={save}
+            disabled={isPending || phone.trim() === supportPhone}
+          >
             {isPending ? t('saving') : t('save')}
           </Button>
-        </Card>
+        </Carte>
       </section>
       {dialog}
     </div>

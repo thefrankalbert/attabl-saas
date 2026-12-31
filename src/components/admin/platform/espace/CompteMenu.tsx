@@ -17,7 +17,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { initiales } from './clients';
+import { initiales } from './client';
 import { useMots } from './use-mots';
 
 export interface Compte {

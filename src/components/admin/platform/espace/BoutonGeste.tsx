@@ -3,7 +3,7 @@
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { mainGesture } from '../due-dates/presentation';
-import type { Client } from './clients';
+import type { Client } from './client';
 import { useEspace } from './contexte';
 import { DISCRET } from './morceaux';
 import { useMots } from './use-mots';

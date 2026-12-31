@@ -9,7 +9,7 @@ import {
   CommandList,
 } from '@/components/ui/command';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
-import type { Client } from './clients';
+import type { Client } from './client';
 import { useEspace } from './contexte';
 import { EtatBadge, Initiales } from './morceaux';
 import { useMots } from './use-mots';

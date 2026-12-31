@@ -17,8 +17,7 @@ export function MobileMoneyTab({
   review,
   renderedAt,
 }: {
-  /** Null quand la lecture a echoue cote serveur. */
-  review: MobileMoneyReview | null;
+  review: MobileMoneyReview;
   /** Heure du rendu serveur (ISO), pour juger le silence du telephone. */
   renderedAt: string;
 }) {
@@ -41,13 +40,6 @@ export function MobileMoneyTab({
       }
     });
 
-  if (!review) {
-    return (
-      <p className="py-10 text-center text-sm text-app-text-muted">
-        {t('mobileMoney.unavailable')}
-      </p>
-    );
-  }
   return (
     <>
       <MobileMoneyReviewPanel

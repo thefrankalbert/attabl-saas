@@ -12,11 +12,8 @@ import { logger } from '@/lib/logger';
 import { loadDueDates, platformAlertEmail } from '@/services/due-dates.service';
 import { THEME_COOKIE, parseDarkTheme, themeFollowsSystem } from '@/lib/admin-shell-prefs';
 import type { DueDate } from '@/lib/billing/due-dates';
-import {
-  loadKeepOpenCounts,
-  loadRenewalWaits,
-  type RenewalWait,
-} from '@/services/keep-open.service';
+import { loadKeepOpenCounts } from '@/services/keep-open.service';
+import { loadPlatformDashboard } from '@/services/platform-dashboard.service';
 import {
   loadMobileMoneyReview,
   type MobileMoneyReview,
@@ -61,7 +58,7 @@ export default async function PlatformConsolePage() {
     admin
       .from('tenants')
       .select(
-        'id, name, slug, subscription_plan, subscription_status, freeze_reason, trial_ends_at, subscription_current_period_end, stripe_subscription_id, is_active, deleted_at, suspended_at, suspend_reason, custom_domain, currency, created_at',
+        'id, name, slug, subscription_plan, subscription_status, freeze_reason, trial_ends_at, subscription_current_period_end, stripe_subscription_id, is_active, deleted_at, suspended_at, suspend_reason, custom_domain, currency, city, country, created_at',
       )
       // The private platform tenant hosts the super-admin membership; it is not a
       // real storefront and must never appear as a manageable tenant.
@@ -81,8 +78,8 @@ export default async function PlatformConsolePage() {
 
   if (usersRes.error) logger.error('Platform console: users read failed', usersRes.error);
 
-  // A failed stats read must not take the console down: show an empty tab.
-  let reminderStats: ReminderRuleStats[] = [];
+  // A failed stats read must not take the console down: null says so on screen.
+  let reminderStats: ReminderRuleStats[] | null = null;
   try {
     reminderStats = await loadReminderStats(admin, new Date());
   } catch (err) {
@@ -115,8 +112,8 @@ export default async function PlatformConsolePage() {
   } catch (err) {
     logger.error('Platform console: mobile money review failed', err);
   }
-  // Un echec de lecture ne fait pas tomber la console: aucun badge "en attente".
-  let pendingActivations: PendingActivations = { pending: {}, truncated: false };
+  // null: la liste dit que les activations en attente sont illisibles.
+  let pendingActivations: PendingActivations | null = null;
   try {
     pendingActivations = await loadPendingActivations(admin);
   } catch (err) {
@@ -129,12 +126,12 @@ export default async function PlatformConsolePage() {
   } catch (err) {
     logger.error('Platform console: keep-open counts failed', err);
   }
-  let renewalWaits: Record<string, RenewalWait> = {};
-  try {
-    renewalWaits = await loadRenewalWaits(admin);
-  } catch (err) {
-    logger.error('Platform console: renewal waits failed', err);
-  }
+  const dashboard = await loadPlatformDashboard(
+    admin,
+    tenantsRes.error ? null : tenants,
+    dueDates,
+    renderedAt,
+  );
 
   // Meme reglage de theme que le tableau de bord, lu par le serveur.
   const themeCookie = (await cookies()).get(THEME_COOKIE)?.value;
@@ -156,9 +153,10 @@ export default async function PlatformConsolePage() {
       mobileMoneyReview={mobileMoneyReview}
       renderedAt={renderedAt.toISOString()}
       keepOpenCounts={keepOpenCounts}
-      renewalWaits={renewalWaits}
-      pendingActivations={pendingActivations.pending}
-      pendingTruncated={pendingActivations.truncated}
+      dashboard={dashboard}
+      accountName={user.email ?? ''}
+      pendingActivations={pendingActivations && pendingActivations.pending}
+      pendingTruncated={pendingActivations?.truncated ?? false}
     />
   );
 }

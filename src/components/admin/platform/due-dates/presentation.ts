@@ -190,6 +190,22 @@ export function mainGesture(
   return { key, gesture: d.action };
 }
 
+/** Gels que la base refuse de lever par un paiement saisi ici. */
+const NO_MANUAL_PAYMENT = ['dispute', 'stripe_unpaid'];
+/** La duree la plus longue de "Garder ouvert" : au-dela, rien ne prolongerait. */
+const LONGEST_KEEP_OPEN = 30;
+
+/** Un paiement peut-il s'ecrire a la main ? Jamais une carte, jamais avant la suspension levee. */
+export function canRecordPayment(d: DueDate, tenant: PlatformTenantRow | undefined): boolean {
+  if (d.action === 'renew') return true;
+  if (d.autoRenews || d.suspended || NO_MANUAL_PAYMENT.includes(d.freezeReason ?? '')) return false;
+  return !(tenant?.subscription_status === 'frozen' && !tenant.freeze_reason);
+}
+
+/** "Garder ouvert" : meme regle que le serveur, tant que cela prolonge quelque chose. */
+export const canKeepOpen = (d: DueDate, tenant: PlatformTenantRow | undefined, now: number) =>
+  !!tenant && keepOpenRefusal(tenant, now) === null && (d.daysLeft ?? 0) < LONGEST_KEEP_OPEN;
+
 /** Pourquoi une ligne a suivre n'a pas de bouton. */
 export function noActionKey(d: DueDate): string | null {
   if (cardInProgress(d)) return 'cardDebit';

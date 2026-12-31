@@ -1,10 +1,10 @@
 'use client';
 
-import { useFormatter, useTranslations } from 'next-intl';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import type { DueDate } from '@/lib/billing/due-dates';
 import { calendarDays, daysBlock, methodKey, statusOf } from '../due-dates/presentation';
 import { useDueWords } from '../due-dates/use-due-words';
-import { duree, quand, type Client } from './clients';
+import { duree, quand, type Client } from './client';
 import { useEspace } from './contexte';
 
 /** Les phrases de l'espace clients. Les mots des echeances viennent de `dueDates`. */
@@ -12,6 +12,7 @@ export function useMots() {
   const { now } = useEspace();
   const t = useTranslations('admin.platform.espace');
   const format = useFormatter();
+  const locale = useLocale();
   const { t: td, day, planName } = useDueWords();
 
   /** L'etat detaille, mot pour mot celui de l'onglet Echeances. */
@@ -92,6 +93,17 @@ export function useMots() {
     return forme === 'long' ? texte : texte.charAt(0).toUpperCase() + texte.slice(1);
   }
 
+  /** "2 janvier" ou "18 aout 2026" : le mois en entier. */
+  function jourEntier(iso: string, annee = false): string {
+    const texte = format.dateTime(new Date(iso), {
+      day: 'numeric',
+      month: 'long',
+      year: annee ? 'numeric' : undefined,
+      timeZone: 'UTC',
+    });
+    return locale.startsWith('fr') ? texte.replace(/^1 /, '1er ') : texte;
+  }
+
   const jour = format.dateTime(new Date(now), {
     weekday: 'long',
     day: 'numeric',
@@ -104,10 +116,20 @@ export function useMots() {
   const moyen = (method: string | null) =>
     method === 'card' ? t('carte') : td(`methods.${methodKey(method)}`);
 
+  /** "Virement, 28 nov.", "Orange Money, aujourd'hui". */
+  function moyenEtDate(method: string, iso: string): string {
+    const q = quand(iso, now);
+    const jour = q === 'date' ? day(iso) : t(q === 'hier' ? 'hier' : 'aujourdhui').toLowerCase();
+    const nom = moyen(method);
+    return `${nom.charAt(0).toUpperCase()}${nom.slice(1)}, ${jour}`;
+  }
+
   return {
     t,
     td,
     day,
+    moyenEtDate,
+    jourEntier,
     aujourdhui,
     statut,
     delai,

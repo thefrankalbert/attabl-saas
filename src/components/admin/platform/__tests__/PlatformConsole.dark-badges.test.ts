@@ -81,10 +81,12 @@ describe('console plateforme: badges de statut lisibles en sombre', () => {
   });
 
   it('la console porte bien le theme du tableau de bord', () => {
-    const src = readFileSync(
-      join(process.cwd(), 'src/components/admin/platform/PlatformConsole.tsx'),
-      'utf8',
-    );
-    expect(src).toContain('<CommandCenterShell isDark={isDark}>');
+    const lire = (f: string) =>
+      readFileSync(join(process.cwd(), 'src/components/admin/platform', f), 'utf8');
+    expect(lire('PlatformConsole.tsx')).toContain('compte={{ nom: accountName, isDark,');
+    // La coquille pose admin-shell, et .dark quand le theme est sombre.
+    const coquille = lire('espace/Coquille.tsx');
+    expect(coquille).toContain("'admin-shell h-dvh");
+    expect(coquille).toMatch(/compte\.isDark && 'dark'/);
   });
 });

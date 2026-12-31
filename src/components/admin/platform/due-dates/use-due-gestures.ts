@@ -19,6 +19,7 @@ export function useDueGestures({
   onKeepOpen,
   onImpersonate,
   onTeam,
+  onFile,
   onPayments,
 }: {
   tenants: PlatformTenantRow[];
@@ -28,11 +29,12 @@ export function useDueGestures({
   onKeepOpen: (tn: { id: string; name: string }, currentEnd: string | null) => void;
   onImpersonate: (tenantId: string) => void;
   onTeam: (due: DueDate) => void;
+  onFile: (due: DueDate) => void;
   onPayments: () => void;
 }) {
   const t = useTranslations('admin.platform');
   const td = useTranslations('admin.platform.dueDates');
-  /** Le restaurant dont la fenetre "Suspendre ou supprimer" est ouverte. */
+  /** Le restaurant dont la fenetre "Bloquer ou supprimer" est ouverte. */
   const [closing, setClosing] = useState<DueDate | null>(null);
   const confirms = tenantConfirms(t, run);
   const tenantOf = (id: string) => tenants.find((x) => x.id === id);
@@ -58,8 +60,9 @@ export function useDueGestures({
     if (gesture === 'view') return onImpersonate(due.id);
     if (gesture === 'close') return setClosing(due);
     if (gesture === 'team') return onTeam(due);
+    if (gesture === 'file') return onFile(due);
     const tn = tenantOf(due.id);
-    if (tn) onConfirm(confirms.domain(tn));
+    if (tn) onConfirm(gesture === 'suspend' ? confirms.suspend(tn) : confirms.domain(tn));
   }
 
   /** De la fenetre des deux gestes graves vers la confirmation habituelle. */

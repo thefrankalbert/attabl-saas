@@ -5,7 +5,7 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { BoutonGeste } from './BoutonGeste';
-import { aTraiter, type Client } from './clients';
+import { aTraiter, type Client } from './client';
 import { useEspace } from './contexte';
 import { Carte, FILET, Illisible, Initiales, PETIT, TitreCarte } from './morceaux';
 import { useMots } from './use-mots';

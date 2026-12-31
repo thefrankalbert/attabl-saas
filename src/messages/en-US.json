@@ -2929,7 +2929,6 @@
     },
     "platform": {
       "reminders": {
-        "tab": "Reminders",
         "intro": "What each reminder produced over the last 30 days. Nothing is switched off automatically: you decide whether to adjust or stop a rule.",
         "sent": "Reminders sent",
         "restaurants": "Restaurants reached",
@@ -2946,49 +2945,35 @@
         }
       },
       "banner": "Platform console",
-      "title": "Platform console",
-      "subtitle": "Manage restaurants and accounts",
-      "back": "Back to dashboard",
-      "tabActive": "Restaurants",
       "tabTrash": "Trash",
       "searchPlaceholder": "Search a restaurant...",
       "statusActive": "Active",
-      "statusSuspended": "Suspended",
+      "statusSuspended": "Blocked",
       "statusTrialOver": "Trial ended",
       "statusUnknown": "Unknown status",
-      "frozenBecause": "Frozen: {reason}",
-      "trialEndedOn": "Trial ended on {date}",
-      "trialEndsOn": "Trial until {date}",
-      "paidPeriodEndedOn": "Paid period ended on {date}",
-      "keptOpenUntil": "Kept open until {date}, payment expected",
-      "paidUntil": "Paid until {date}",
       "statusDeleted": "Deleted",
-      "noResults": "No restaurants found",
       "emptyTrash": "Trash is empty",
       "noTrashMatch": "No trash result for \"{query}\"",
-      "actionImpersonate": "View restaurant",
-      "actionDomain": "Domain",
       "domainTitle": "Custom domain for {name}",
       "domainDesc": "Enter the domain the restaurant asked for, after checking it owns it. Also add it in Vercel (Domains). Leave empty to remove the domain.",
       "domainSave": "Save domain",
       "domainLabel": "Domain",
-      "actionSuspend": "Suspend",
-      "actionUnsuspend": "Reactivate",
-      "actionLiftSuspension": "Lift suspension",
+      "actionSuspend": "Block",
+      "actionUnsuspend": "Reopen",
+      "actionLiftSuspension": "Lift the block",
       "actionDelete": "Delete",
       "actionRestore": "Restore",
-      "manageUsers": "Accounts",
       "noUsers": "No accounts found",
       "userActive": "Active",
       "userBanned": "Blocked",
       "userDeactivated": "Deactivated by the restaurant",
       "userDeleted": "Deleted",
-      "banUser": "Block",
-      "unbanUser": "Unblock",
+      "banUser": "Block this account",
+      "unbanUser": "Unblock this account",
       "deleteUser": "Delete",
       "restoreUser": "Restore",
-      "confirmSuspendTitle": "Suspend this restaurant?",
-      "confirmSuspendDesc": "{name} will not be able to take orders while suspended. Reversible.",
+      "confirmSuspendTitle": "Block this restaurant?",
+      "confirmSuspendDesc": "{name} will not be able to take orders while blocked. Reversible.",
       "cardSuspendWarning": "Warning: its card subscription keeps being charged. Stop it in Stripe if it should no longer pay.",
       "confirmDeleteTitle": "Delete this restaurant?",
       "confirmDeleteDesc": "{name} will be moved to trash and become unreachable. Restorable from trash.",
@@ -3003,9 +2988,8 @@
       "cancel": "Cancel",
       "working": "Working...",
       "done": "Done",
-      "doneStillClosed": "Done, but the restaurant stays closed: its subscription or its suspension keeps it from opening.",
+      "doneStillClosed": "Done, but the restaurant stays closed: its subscription or its block keeps it from opening.",
       "settings": {
-        "tab": "Settings",
         "cronTitle": "Scheduled jobs",
         "cronIntro": "Every run of a job is recorded here. It proves the job runs in production.",
         "cronUnavailable": "Job status cannot be read right now.",
@@ -3158,10 +3142,7 @@
         "saving": "Saving...",
         "saved": "Feedback updated."
       },
-      "betaFeedbackLink": "Beta feedback",
       "mobileMoney": {
-        "tab": "Payments",
-        "unavailable": "Payments cannot be read right now.",
         "title": "Payments to review",
         "subtitle": "Orange Money payments are confirmed automatically. Only problem cases show here.",
         "deviceOk": "Verification phone connected",
@@ -3224,8 +3205,8 @@
           "sms_attendu": "SMS not received yet",
           "sms_en_retard": "No SMS after 2 h",
           "montant_insuffisant": "Amount received: {amount}",
-          "restaurant_suspendu": "Restaurant suspended",
-          "restaurant_bloque": "Restaurant blocked (freeze not tied to payment)",
+          "restaurant_suspendu": "Restaurant blocked by you",
+          "restaurant_bloque": "Restaurant frozen (not tied to payment)",
           "abonnement_stripe": "Card subscription already active",
           "changement_de_formule": "Plan change mid-period",
           "sms_absent": "No SMS linked",
@@ -3241,7 +3222,6 @@
         }
       },
       "createClient": {
-        "open": "Create a client",
         "title": "Create a client",
         "desc": "The manager gets a link to choose their password. Nobody else knows it.",
         "restaurantName": "Restaurant name",
@@ -3265,17 +3245,12 @@
         "frozenNotice": "Restaurant created but frozen: this address already had a free trial.",
         "ownerOnlyWarning": "Send this link to the manager only.",
         "sendWhatsApp": "Send by WhatsApp",
-        "pendingBadge": "Activation pending",
-        "lastLinkSent": "Last link sent on {date}",
-        "resend": "Resend the link",
         "resendTitle": "New link sent",
         "genericError": "That did not work. Try again.",
         "prefillNotSaved": "Country, currency and city were not prefilled in the onboarding. Tell the manager to check them.",
-        "pendingTruncated": "More than 20 pending activations: only the 20 most recent carry the badge.",
         "auditNotSaved": "The audit entry was not written: you will not be able to resend this link from the console. Send it by WhatsApp now."
       },
       "manualSubscription": {
-        "action": "Subscription",
         "title": "{name} subscription",
         "desc": "Record a period paid outside automatic Orange Money: cash, bank transfer, check or another mobile money.",
         "loading": "Loading subscription...",
@@ -3338,7 +3313,6 @@
         "confirm": "Confirm activation"
       },
       "keepOpen": {
-        "action": "Keep open while payment arrives",
         "title": "Keep {name} open",
         "desc": "The restaurant keeps taking orders while its payment arrives. No amount is recorded.",
         "days": "Duration, starting today",
@@ -3365,7 +3339,6 @@
         "endedSince": "Ended on {date}."
       },
       "dueDates": {
-        "tab": "Due dates",
         "filterLabel": "Filter by urgency",
         "groups": {
           "late": {
@@ -3401,7 +3374,7 @@
           "awaiting_payment": "{count, plural, one {# payment expected} other {# payments expected}}",
           "trial": "{count} on trial",
           "paid": "{count} up to date",
-          "suspended": "{count} suspended"
+          "suspended": "{count} blocked"
         },
         "nothing": {
           "title": "No one to chase this morning",
@@ -3431,8 +3404,8 @@
           "today": "Today"
         },
         "status": {
-          "suspendedFrozen": "Closed: suspended and frozen",
-          "suspended": "Closed: suspended by you",
+          "suspendedFrozen": "Closed: blocked and frozen",
+          "suspended": "Closed: blocked by you",
           "closedDeclared": "Closed, payment declared",
           "omToConfirm": "Orange Money to confirm",
           "closed": "Closed: {reason}",
@@ -3484,8 +3457,8 @@
           "ended": "ended {date}"
         },
         "actions": {
-          "liftSuspension": "Lift suspension",
-          "reactivate": "Reactivate",
+          "liftSuspension": "Lift the block",
+          "reactivate": "Reopen",
           "recordPayment": "Payment",
           "renew": "Payment",
           "keep_open": "Keep open",
@@ -3530,28 +3503,23 @@
           "domain": "Menu address",
           "view": "See the menu",
           "delete": "Delete...",
-          "suspendOrDelete": "Suspend or delete..."
+          "suspendOrDelete": "Block or delete...",
+          "file": "View details"
         },
         "close": {
-          "title": "Suspend or delete: {name}",
+          "title": "Block or delete: {name}",
           "deleteTitle": "Delete: {name}",
           "desc": "Nothing happens before a second confirmation.",
-          "suspendHelp": "Suspending closes the menu and the dashboard. Data stays, you can reopen whenever you want.",
+          "suspendHelp": "Blocking closes the menu and the dashboard. Data stays, you can reopen whenever you want.",
           "deleteHelp": "Deleting moves the restaurant to the trash. After 30 days it can no longer be restored and its personal data is anonymised. Orders and payments are kept."
         },
         "lift": {
           "title": "{action}: {name}",
-          "staysClosed": "Warning: it will stay closed afterwards ({reason}). The next action, such as the payment, appears once the suspension is lifted.",
-          "late": "The suspension is lifted, but its payment is late: then check that it is open.",
+          "staysClosed": "Warning: it will stay closed afterwards ({reason}). The next action, such as the payment, appears once the block is lifted.",
+          "late": "The block is lifted, but its payment is late: then check that it is open.",
           "reopens": "The menu and dashboard are open again. The subscription and its end date do not change."
-        },
-        "tenantsFailed": {
-          "title": "Restaurants could not be read",
-          "detail": "Reading them failed: nothing is deleted."
-        },
-        "usersFailed": "Accounts could not be read. Reload the page."
+        }
       },
-      "toggleTheme": "Toggle theme",
       "espace": {
         "voirFiche": "View details",
         "gestePour": "{geste}: {nom}",
@@ -3597,7 +3565,7 @@
         "periode": {
           "fini": "Ended {date}",
           "au": "Until {date}",
-          "suspendu": "Suspended {date}",
+          "suspendu": "Closed {date}",
           "inconnue": "Date unknown"
         },
         "menu": {
@@ -3639,7 +3607,12 @@
           "paiements": "Payments could not be read.",
           "echeances": "Due dates could not be read.",
           "clients": "Clients could not be read.",
-          "mouvements": "Activity could not be read."
+          "mouvements": "Activity could not be read.",
+          "echeancesListe": "Due dates could not be read: statuses and dates need checking.",
+          "comptes": "Accounts could not be read.",
+          "activations": "Pending activations could not be read.",
+          "historique": "The history could not be read.",
+          "rappels": "Reminders could not be read."
         },
         "encaisse": {
           "titre": "Collected in {mois}",
@@ -3690,7 +3663,7 @@
           "payment": "Payment received",
           "kept_open": "Kept open",
           "blocked": "Closed",
-          "unblocked": "Suspension lifted",
+          "unblocked": "Block lifted",
           "trashed": "Deleted",
           "restored": "Restored",
           "arrived": "Joined"
@@ -3700,7 +3673,117 @@
           "nombre": "{nombre} in {mois}",
           "vide": "No client yet."
         },
-        "limites": "Card payments not included. A non-card refund still counts, and so do your internal accounts. Automatic closures are not listed in the activity."
+        "limites": "Card payments not included. A non-card refund still counts, and so do your internal accounts. Automatic closures are not listed in the activity.",
+        "aujourdhui": "Today",
+        "paiement": {
+          "aucun": "None",
+          "essai": "Free trial",
+          "carte": "By card, in Stripe",
+          "rien": "Nothing recorded",
+          "surFiche": "See their file"
+        },
+        "liste": {
+          "chercher": "Search a name, a city",
+          "nouveau": "New client",
+          "etat": "Filter by status",
+          "etatChoisi": "Status: {etat}",
+          "formule": "Plan",
+          "formules": "All plans",
+          "formuleChoisie": "Plan: {formule}",
+          "groupes": {
+            "tous": "All",
+            "paying": "Paying",
+            "trial": "On trial",
+            "unpaid": "Unpaid",
+            "closed": "Closed",
+            "unknown": "To check"
+          },
+          "colonnes": {
+            "nom": "Client",
+            "etat": "Status",
+            "formule": "Plan",
+            "echeance": "Due date",
+            "paiement": "Last payment",
+            "geste": "Action"
+          },
+          "parPriorite": "Sorted by priority. Press to sort by date.",
+          "trier": "Press to sort",
+          "activation": "Activation pending",
+          "activationsCoupees": "More than 20 pending activations: only the 20 most recent are flagged.",
+          "montres": "{debut} to {fin} of {total, plural, one {# client} other {# clients}}",
+          "surTotal": "{nombre} of {total, plural, one {# client} other {# clients}}",
+          "precedente": "Previous page",
+          "suivante": "Next page",
+          "suite": "Show more",
+          "personne": "No clients yet.",
+          "rien": "No matching client.",
+          "effacer": "Clear filters"
+        },
+        "fiche": {
+          "retour": "Back to clients",
+          "depuis": "{formule} · client since {date}",
+          "enAttente": "Activation pending.",
+          "dernierLien": "The manager has not chosen a password yet. Last link sent on {date}.",
+          "renvoyer": "Resend the link",
+          "appeler": "Call",
+          "ecrire": "Write",
+          "suspendre": "Block",
+          "fermeParVous": "Closed by you",
+          "garde": "Kept open, payment expected",
+          "essai": "Free trial",
+          "periode": "Paid period",
+          "paye": "Paid on {date}",
+          "commence": "Started on {date}",
+          "jusquAu": "Until {date}",
+          "enEssai": "on trial",
+          "tousLes": "{nombre, plural, one {monthly} other {# months}}",
+          "formule": "Plan",
+          "total": "Paid in total",
+          "lecture": "Loading...",
+          "nombre": "{nombre, plural, one {# payment} other {# payments}}",
+          "sansPaiement": "No payment recorded here. Card payments are in Stripe.",
+          "colonnes": {
+            "recu": "Received",
+            "somme": "Amount",
+            "moyen": "Method",
+            "periode": "Period"
+          },
+          "duAu": "{debut} to {fin}",
+          "reference": "Reference {reference}",
+          "autresPaiements": "{nombre, plural, one {Show # older payment} other {Show # older payments}}",
+          "mouvements": "Activity",
+          "essaiOffert": "14-day trial",
+          "introuvable": "This client does not exist, or is in the trash (Settings)."
+        },
+        "prochain": {
+          "titre": "Next payment",
+          "le": "Expected on {date}",
+          "depuis": "Expected since {date}",
+          "carte": "Charged by card on {date}",
+          "estimation": "estimate, last payment",
+          "aucun": "None",
+          "rien": "Nothing is expected.",
+          "suspendu": "Nothing to claim while blocked.",
+          "essai": "On trial: no known payment.",
+          "sansDate": "Unknown date, to check."
+        },
+        "contact": {
+          "titre": "Contact",
+          "gerant": "{nom}, owner",
+          "rien": "No contact on file."
+        },
+        "comptes": {
+          "titre": "Accounts of {nom}",
+          "nombre": "{nombre, plural, =0 {No account} one {# account} other {# accounts}}, menu address: {adresse}"
+        },
+        "reglage": {
+          "rappels": "Reminders",
+          "retours": "Read the beta feedback"
+        },
+        "historiquePaiements": {
+          "titre": "Latest activity",
+          "aide": "The last 20, all clients together."
+        }
       }
     },
     "tenants": {

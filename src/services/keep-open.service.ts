@@ -8,7 +8,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 const REFUSALS: Record<KeepOpenRefusal, string> = {
   deleted: "Ce restaurant est dans la corbeille : restaurez-le d'abord.",
-  suspended: "Ce restaurant est suspendu : levez la suspension d'abord.",
+  suspended: "Ce restaurant est bloqué : levez le blocage d'abord.",
   dispute: 'Un litige de paiement est en cours : réglez-le dans Stripe avant de rouvrir.',
   card_unpaid: 'Une facture par carte est impayée : elle se règle dans Stripe.',
   card_subscription:
@@ -94,30 +94,6 @@ export function createKeepOpenService(admin: SupabaseClient) {
       return { until: new Date(result.until).toISOString() };
     },
   };
-}
-
-/** Attente de paiement ouverte sur un renouvellement. */
-export interface RenewalWait {
-  until: string;
-  renews_period_end: string;
-}
-
-/** Renouvellements gardes ouverts en attendant leur paiement (id -> attente). */
-export async function loadRenewalWaits(
-  admin: SupabaseClient,
-): Promise<Record<string, RenewalWait>> {
-  const { data, error } = await admin
-    .from('subscription_payment_waits')
-    .select('tenant_id, until, renews_period_end')
-    .is('closed_at', null)
-    .not('renews_period_end', 'is', null);
-  if (error) throw new ServiceError('Attentes illisibles', 'INTERNAL', error);
-  return Object.fromEntries(
-    (data ?? []).map((w) => [
-      w.tenant_id,
-      { until: w.until, renews_period_end: w.renews_period_end },
-    ]),
-  );
 }
 
 /** Nombre de fois ou chaque restaurant a deja ete garde ouvert (id -> nombre). */

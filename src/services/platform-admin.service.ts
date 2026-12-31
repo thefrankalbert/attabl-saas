@@ -247,8 +247,8 @@ export function createPlatformAdminService(
         )
         .eq('id', tenantId)
         .is('deleted_at', null);
-      if (error) throw new ServiceError('Échec de la suspension', 'INTERNAL', error);
-      assertLigneTouchee(count, 'Ce restaurant est supprimé: il ne peut pas être suspendu.');
+      if (error) throw new ServiceError('Échec du blocage', 'INTERNAL', error);
+      assertLigneTouchee(count, 'Ce restaurant est supprimé: il ne peut pas être bloqué.');
       await audit(actor, {
         action: 'suspend_tenant',
         targetType: 'tenant',

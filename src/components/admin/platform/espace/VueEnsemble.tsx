@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 import type { PlatformDashboard } from '@/services/platform-dashboard.service';
 import { ATraiter } from './ATraiter';
 import { Chiffres } from './Chiffres';
-import type { Client } from './clients';
+import type { Client } from './client';
 import { useEspace } from './contexte';
 import { Courbe } from './Courbe';
 import { Carte, FILET, Illisible, Initiales, PETIT, TitreCarte } from './morceaux';

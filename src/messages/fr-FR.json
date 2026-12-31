@@ -2929,7 +2929,6 @@
     },
     "platform": {
       "reminders": {
-        "tab": "Rappels",
         "intro": "Ce que chaque rappel a produit sur les 30 derniers jours. Rien n'est coupé automatiquement : à vous de décider d'ajuster ou d'arrêter une règle.",
         "sent": "Rappels envoyés",
         "restaurants": "Restaurants concernés",
@@ -2946,49 +2945,35 @@
         }
       },
       "banner": "Console plateforme",
-      "title": "Console plateforme",
-      "subtitle": "Gérer les restaurants et les comptes",
-      "back": "Retour au tableau de bord",
-      "tabActive": "Restaurants",
       "tabTrash": "Corbeille",
       "searchPlaceholder": "Rechercher un restaurant...",
       "statusActive": "Actif",
-      "statusSuspended": "Suspendu",
+      "statusSuspended": "Bloqué",
       "statusTrialOver": "Essai terminé",
       "statusUnknown": "État inconnu",
-      "frozenBecause": "Gelé : {reason}",
-      "trialEndedOn": "Essai terminé le {date}",
-      "trialEndsOn": "Essai jusqu'au {date}",
-      "paidPeriodEndedOn": "Période payée finie le {date}",
-      "keptOpenUntil": "Gardé ouvert jusqu'au {date}, paiement attendu",
-      "paidUntil": "Payé jusqu'au {date}",
       "statusDeleted": "Supprimé",
-      "noResults": "Aucun restaurant",
       "emptyTrash": "La corbeille est vide",
       "noTrashMatch": "Aucun résultat dans la corbeille pour \"{query}\"",
-      "actionImpersonate": "Voir le restaurant",
-      "actionDomain": "Domaine",
       "domainTitle": "Domaine personnalisé de {name}",
       "domainDesc": "Saisissez le domaine demandé par le restaurant, après avoir vérifié qu'il lui appartient. Ajoutez-le aussi dans Vercel (Domains). Laissez vide pour retirer le domaine.",
       "domainSave": "Enregistrer le domaine",
       "domainLabel": "Domaine",
-      "actionSuspend": "Suspendre",
-      "actionUnsuspend": "Réactiver",
-      "actionLiftSuspension": "Lever la suspension",
+      "actionSuspend": "Bloquer",
+      "actionUnsuspend": "Rouvrir",
+      "actionLiftSuspension": "Lever le blocage",
       "actionDelete": "Supprimer",
       "actionRestore": "Restaurer",
-      "manageUsers": "Comptes",
       "noUsers": "Aucun compte",
       "userActive": "Actif",
       "userBanned": "Bloqué",
       "userDeactivated": "Désactivé par le restaurant",
       "userDeleted": "Supprimé",
-      "banUser": "Bloquer",
-      "unbanUser": "Débloquer",
+      "banUser": "Bloquer ce compte",
+      "unbanUser": "Débloquer ce compte",
       "deleteUser": "Supprimer",
       "restoreUser": "Restaurer",
-      "confirmSuspendTitle": "Suspendre ce restaurant ?",
-      "confirmSuspendDesc": "{name} ne pourra plus prendre de commandes tant qu'il est suspendu. Action réversible.",
+      "confirmSuspendTitle": "Bloquer ce restaurant ?",
+      "confirmSuspendDesc": "{name} ne pourra plus prendre de commandes tant qu'il est bloqué. Action réversible.",
       "cardSuspendWarning": "Attention : son abonnement par carte continue d'être prélevé. Arrêtez-le dans Stripe s'il ne doit plus payer.",
       "confirmDeleteTitle": "Supprimer ce restaurant ?",
       "confirmDeleteDesc": "{name} sera mis à la corbeille et deviendra inaccessible. Restaurable depuis la corbeille.",
@@ -3003,9 +2988,8 @@
       "cancel": "Annuler",
       "working": "En cours...",
       "done": "Action effectuée",
-      "doneStillClosed": "C'est fait, mais le restaurant reste fermé : son abonnement ou sa suspension l'empêche d'ouvrir.",
+      "doneStillClosed": "C'est fait, mais le restaurant reste fermé : son abonnement ou son blocage l'empêche d'ouvrir.",
       "settings": {
-        "tab": "Réglages",
         "cronTitle": "Tâches planifiées",
         "cronIntro": "Chaque passage d'une tâche est noté ici. C'est la preuve qu'elle tourne en production.",
         "cronUnavailable": "Impossible de lire l'état des tâches pour le moment.",
@@ -3158,10 +3142,7 @@
         "saving": "Enregistrement",
         "saved": "Retour mis à jour."
       },
-      "betaFeedbackLink": "Retours de la bêta",
       "mobileMoney": {
-        "tab": "Paiements",
-        "unavailable": "Paiements illisibles pour le moment.",
         "title": "Paiements à regarder",
         "subtitle": "Les paiements Orange Money sont confirmés automatiquement. Ici, seulement ceux qui posent problème.",
         "deviceOk": "Téléphone de vérification connecté",
@@ -3224,8 +3205,8 @@
           "sms_attendu": "SMS pas encore reçu",
           "sms_en_retard": "SMS non reçu après 2 h",
           "montant_insuffisant": "Montant reçu : {amount}",
-          "restaurant_suspendu": "Restaurant suspendu",
-          "restaurant_bloque": "Restaurant bloqué (gel non lié au paiement)",
+          "restaurant_suspendu": "Restaurant bloqué par vous",
+          "restaurant_bloque": "Restaurant gelé (pour autre chose que le paiement)",
           "abonnement_stripe": "Abonnement par carte déjà actif",
           "changement_de_formule": "Changement de formule en cours de période",
           "sms_absent": "Aucun SMS rattaché",
@@ -3241,7 +3222,6 @@
         }
       },
       "createClient": {
-        "open": "Créer un client",
         "title": "Créer un client",
         "desc": "Le gérant reçoit un lien pour choisir son mot de passe. Personne d'autre ne le connaît.",
         "restaurantName": "Nom du restaurant",
@@ -3265,17 +3245,12 @@
         "frozenNotice": "Restaurant créé mais gelé : cette adresse a déjà eu un essai gratuit.",
         "ownerOnlyWarning": "Envoyez ce lien uniquement au gérant.",
         "sendWhatsApp": "Envoyer par WhatsApp",
-        "pendingBadge": "Activation en attente",
-        "lastLinkSent": "Dernier lien envoyé le {date}",
-        "resend": "Renvoyer le lien",
         "resendTitle": "Nouveau lien envoyé",
         "genericError": "L'opération n'a pas abouti. Réessayez.",
         "prefillNotSaved": "Le pays, la devise et la ville n'ont pas été pré-remplis dans l'onboarding. Prévenez le gérant de les vérifier.",
-        "pendingTruncated": "Plus de 20 activations en attente : seules les 20 plus récentes portent le badge.",
         "auditNotSaved": "Le journal n'a pas été écrit : vous ne pourrez pas renvoyer ce lien depuis la console. Envoyez-le maintenant par WhatsApp."
       },
       "manualSubscription": {
-        "action": "Abonnement",
         "title": "Abonnement de {name}",
         "desc": "Enregistrez une période payée hors Orange Money automatique : espèces, virement, chèque ou autre mobile money.",
         "loading": "Lecture de l'abonnement...",
@@ -3338,7 +3313,6 @@
         "confirm": "Confirmer l'activation"
       },
       "keepOpen": {
-        "action": "Garder ouvert en attendant le paiement",
         "title": "Garder {name} ouvert",
         "desc": "Le restaurant continue de prendre des commandes pendant que son paiement arrive. Aucune somme n'est enregistrée.",
         "days": "Durée, à partir d'aujourd'hui",
@@ -3365,7 +3339,6 @@
         "endedSince": "Fini depuis le {date}."
       },
       "dueDates": {
-        "tab": "Échéances",
         "filterLabel": "Filtrer par urgence",
         "groups": {
           "late": {
@@ -3401,7 +3374,7 @@
           "awaiting_payment": "{count, plural, one {# paiement attendu} other {# paiements attendus}}",
           "trial": "{count} en essai",
           "paid": "{count} à jour",
-          "suspended": "{count, plural, one {# suspendu} other {# suspendus}}"
+          "suspended": "{count, plural, one {# bloqué} other {# bloqués}}"
         },
         "nothing": {
           "title": "Personne à relancer ce matin",
@@ -3431,8 +3404,8 @@
           "today": "Ce jour"
         },
         "status": {
-          "suspendedFrozen": "Fermé : suspendu et gelé",
-          "suspended": "Fermé : suspendu par vous",
+          "suspendedFrozen": "Fermé : bloqué et gelé",
+          "suspended": "Fermé : bloqué par vous",
           "closedDeclared": "Fermé, paiement déclaré",
           "omToConfirm": "Orange Money à confirmer",
           "closed": "Fermé : {reason}",
@@ -3484,8 +3457,8 @@
           "ended": "fini le {date}"
         },
         "actions": {
-          "liftSuspension": "Lever la suspension",
-          "reactivate": "Réactiver",
+          "liftSuspension": "Lever le blocage",
+          "reactivate": "Rouvrir",
           "recordPayment": "Paiement",
           "renew": "Paiement",
           "keep_open": "Garder ouvert",
@@ -3530,28 +3503,23 @@
           "domain": "Adresse du menu",
           "view": "Voir son menu",
           "delete": "Supprimer...",
-          "suspendOrDelete": "Suspendre ou supprimer..."
+          "suspendOrDelete": "Bloquer ou supprimer...",
+          "file": "Voir la fiche"
         },
         "close": {
-          "title": "Suspendre ou supprimer : {name}",
+          "title": "Bloquer ou supprimer : {name}",
           "deleteTitle": "Supprimer : {name}",
           "desc": "Rien ne se passe avant une deuxième confirmation.",
-          "suspendHelp": "Suspendre ferme le menu et le tableau de bord. Les données restent, vous pouvez rouvrir quand vous voulez.",
+          "suspendHelp": "Bloquer ferme le menu et le tableau de bord. Les données restent, vous pouvez rouvrir quand vous voulez.",
           "deleteHelp": "Supprimer met le restaurant à la corbeille. Après 30 jours, il ne peut plus être restauré et ses données personnelles sont anonymisées. Les commandes et paiements sont conservés."
         },
         "lift": {
           "title": "{action} : {name}",
-          "staysClosed": "Attention : il restera fermé après ({reason}). L'action suivante, comme le paiement, apparaîtra une fois la suspension levée.",
-          "late": "La suspension est levée, mais son paiement est en retard : vérifiez ensuite qu'il est bien ouvert.",
+          "staysClosed": "Attention : il restera fermé après ({reason}). L'action suivante, comme le paiement, apparaîtra une fois le blocage levé.",
+          "late": "Le blocage est levé, mais son paiement est en retard : vérifiez ensuite qu'il est bien ouvert.",
           "reopens": "Le menu et le tableau de bord sont de nouveau ouverts. L'abonnement et sa date de fin ne changent pas."
-        },
-        "tenantsFailed": {
-          "title": "Les restaurants n'ont pas pu être lus",
-          "detail": "C'est la lecture qui a échoué : rien n'est supprimé."
-        },
-        "usersFailed": "Les comptes n'ont pas pu être lus. Rechargez la page."
+        }
       },
-      "toggleTheme": "Changer de thème",
       "espace": {
         "voirFiche": "Voir la fiche",
         "gestePour": "{geste} : {nom}",
@@ -3597,7 +3565,7 @@
         "periode": {
           "fini": "Fini le {date}",
           "au": "Au {date}",
-          "suspendu": "Suspendu le {date}",
+          "suspendu": "Fermé le {date}",
           "inconnue": "Date inconnue"
         },
         "menu": {
@@ -3639,7 +3607,12 @@
           "paiements": "Les paiements n'ont pas pu être lus.",
           "echeances": "Les échéances n'ont pas pu être lues.",
           "clients": "Les clients n'ont pas pu être lus.",
-          "mouvements": "Les mouvements n'ont pas pu être lus."
+          "mouvements": "Les mouvements n'ont pas pu être lus.",
+          "echeancesListe": "Les échéances n'ont pas pu être lues : états et dates restent à vérifier.",
+          "comptes": "Les comptes n'ont pas pu être lus.",
+          "activations": "Les activations en attente n'ont pas pu être lues.",
+          "historique": "L'historique n'a pas pu être lu.",
+          "rappels": "Les rappels n'ont pas pu être lus."
         },
         "encaisse": {
           "titre": "Encaissé en {mois}",
@@ -3690,7 +3663,7 @@
           "payment": "Paiement reçu",
           "kept_open": "Gardé ouvert",
           "blocked": "Fermé",
-          "unblocked": "Suspension levée",
+          "unblocked": "Blocage levé",
           "trashed": "Supprimé",
           "restored": "Restauré",
           "arrived": "Arrivé"
@@ -3700,7 +3673,117 @@
           "nombre": "{nombre} en {mois}",
           "vide": "Aucun client pour l'instant."
         },
-        "limites": "Hors paiements par carte. Un remboursement hors carte reste compté, vos comptes internes aussi. Les coupures automatiques ne figurent pas dans les mouvements."
+        "limites": "Hors paiements par carte. Un remboursement hors carte reste compté, vos comptes internes aussi. Les coupures automatiques ne figurent pas dans les mouvements.",
+        "aujourdhui": "Aujourd'hui",
+        "paiement": {
+          "aucun": "Aucun",
+          "essai": "Essai gratuit",
+          "carte": "Par carte, chez Stripe",
+          "rien": "Rien d'enregistré",
+          "surFiche": "À lire sur sa fiche"
+        },
+        "liste": {
+          "chercher": "Rechercher un nom, une ville",
+          "nouveau": "Nouveau client",
+          "etat": "Filtrer par état",
+          "etatChoisi": "État : {etat}",
+          "formule": "Formule",
+          "formules": "Toutes les formules",
+          "formuleChoisie": "Formule : {formule}",
+          "groupes": {
+            "tous": "Tous",
+            "paying": "Payants",
+            "trial": "En essai",
+            "unpaid": "Impayés",
+            "closed": "Fermés",
+            "unknown": "À vérifier"
+          },
+          "colonnes": {
+            "nom": "Client",
+            "etat": "État",
+            "formule": "Formule",
+            "echeance": "Échéance",
+            "paiement": "Dernier paiement",
+            "geste": "Geste"
+          },
+          "parPriorite": "Rangé par priorité. Toucher pour ranger par date.",
+          "trier": "Toucher pour trier",
+          "activation": "Activation en attente",
+          "activationsCoupees": "Plus de 20 activations en attente : seules les 20 plus récentes sont signalées.",
+          "montres": "{debut} à {fin} sur {total, plural, one {# client} other {# clients}}",
+          "surTotal": "{nombre} sur {total, plural, one {# client} other {# clients}}",
+          "precedente": "Page précédente",
+          "suivante": "Page suivante",
+          "suite": "Voir la suite",
+          "personne": "Aucun client pour l'instant.",
+          "rien": "Aucun client ne correspond.",
+          "effacer": "Effacer les filtres"
+        },
+        "fiche": {
+          "retour": "Retour aux clients",
+          "depuis": "{formule} · client depuis le {date}",
+          "enAttente": "Activation en attente.",
+          "dernierLien": "Le gérant n'a pas encore choisi son mot de passe. Dernier lien envoyé le {date}.",
+          "renvoyer": "Renvoyer le lien",
+          "appeler": "Appeler",
+          "ecrire": "Écrire",
+          "suspendre": "Bloquer",
+          "fermeParVous": "Fermé par vous",
+          "garde": "Gardé ouvert, paiement attendu",
+          "essai": "Essai gratuit",
+          "periode": "Période payée",
+          "paye": "Payé le {date}",
+          "commence": "Commencé le {date}",
+          "jusquAu": "Jusqu'au {date}",
+          "enEssai": "en essai",
+          "tousLes": "{nombre, plural, one {au mois} other {# mois}}",
+          "formule": "Formule",
+          "total": "Payé au total",
+          "lecture": "Lecture...",
+          "nombre": "{nombre, plural, one {# paiement} other {# paiements}}",
+          "sansPaiement": "Aucun paiement enregistré ici. Ceux par carte se lisent dans Stripe.",
+          "colonnes": {
+            "recu": "Reçu le",
+            "somme": "Somme",
+            "moyen": "Moyen",
+            "periode": "Période"
+          },
+          "duAu": "{debut} au {fin}",
+          "reference": "Référence {reference}",
+          "autresPaiements": "{nombre, plural, one {Voir # paiement plus ancien} other {Voir # paiements plus anciens}}",
+          "mouvements": "Mouvements",
+          "essaiOffert": "essai de 14 jours",
+          "introuvable": "Ce client n'existe pas, ou il est dans la corbeille (Réglages)."
+        },
+        "prochain": {
+          "titre": "Prochain paiement",
+          "le": "Attendu le {date}",
+          "depuis": "Attendu depuis le {date}",
+          "carte": "Prélevé par carte le {date}",
+          "estimation": "estimation, dernier paiement",
+          "aucun": "Aucun",
+          "rien": "Rien n'est attendu.",
+          "suspendu": "Rien à réclamer tant qu'il est bloqué.",
+          "essai": "En essai : aucun paiement connu.",
+          "sansDate": "Date inconnue, à vérifier."
+        },
+        "contact": {
+          "titre": "Contact",
+          "gerant": "{nom}, propriétaire",
+          "rien": "Aucun contact enregistré."
+        },
+        "comptes": {
+          "titre": "Comptes de {nom}",
+          "nombre": "{nombre, plural, =0 {Aucun compte} one {# compte} other {# comptes}}, adresse du menu : {adresse}"
+        },
+        "reglage": {
+          "rappels": "Rappels",
+          "retours": "Lire les retours de la bêta"
+        },
+        "historiquePaiements": {
+          "titre": "Derniers mouvements",
+          "aide": "Les 20 derniers, tous clients confondus."
+        }
       }
     },
     "tenants": {
