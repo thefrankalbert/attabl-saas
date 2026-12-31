@@ -14,6 +14,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { MobileMoneyReviewItem } from '@/services/mobile-money-review.service';
+import { useFocusReturn } from './use-focus-return';
 
 export type MobileMoneyDecision =
   | {
@@ -43,6 +44,7 @@ export function MobileMoneyConfirmDialog({
   onClose: () => void;
   onDecide: (decision: MobileMoneyDecision, done: () => void) => void;
 }) {
+  const focusReturn = useFocusReturn();
   const t = useTranslations('admin.platform.mobileMoney');
   // L'etat est remis a zero a chaque ouverture : le parent change la `key`.
   const [received, setReceived] = useState(item ? String(item.received ?? item.expected) : '');
@@ -63,7 +65,7 @@ export function MobileMoneyConfirmDialog({
 
   return (
     <Dialog open={item !== null} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent {...focusReturn} className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>{t('confirmTitle', { restaurant: item?.restaurant ?? '' })}</DialogTitle>
           <DialogDescription>{item?.transactionRef}</DialogDescription>

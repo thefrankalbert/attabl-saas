@@ -17,12 +17,14 @@ import {
 } from '@/components/ui/dialog';
 import type { PlatformTenantRow } from '@/types/platform-admin.types';
 import { ActivationLinkPanel, type ActivationLinkOutcome } from './ActivationLinkPanel';
+import { useFocusReturn } from './use-focus-return';
 
 /** "Renvoyer le lien" d'activation, et la fenetre qui dit ce qui est parti. */
 export function useActivationResend(
   reverifiable: ReturnType<typeof useReverification>['reverifiable'],
   startTransition: (fn: () => Promise<void>) => void,
 ) {
+  const focusReturn = useFocusReturn();
   const t = useTranslations('admin.platform.createClient');
   const router = useRouter();
   const [outcome, setOutcome] = useState<ActivationLinkOutcome | null>(null);
@@ -46,7 +48,7 @@ export function useActivationResend(
 
   const linkDialog = (
     <Dialog open={outcome !== null} onOpenChange={(o) => !o && setOutcome(null)}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent {...focusReturn} className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{t('resendTitle')}</DialogTitle>
           <DialogDescription>{outcome?.restaurantName}</DialogDescription>

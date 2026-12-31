@@ -42,6 +42,7 @@ import {
 } from '@/lib/validations/platform-client.schema';
 import { actionCreateClient } from '@/app/actions/platform-admin';
 import { ActivationLinkPanel, type ActivationLinkOutcome } from './ActivationLinkPanel';
+import { useFocusReturn } from './use-focus-return';
 
 type Reverifiable = <T extends { code?: string }>(fn: () => Promise<T>) => Promise<T>;
 
@@ -76,6 +77,7 @@ export function CreateClientDialog({
   onOpenChange: (open: boolean) => void;
   reverifiable: Reverifiable;
 }) {
+  const focusReturn = useFocusReturn();
   const t = useTranslations('admin.platform.createClient');
   const router = useRouter();
   const [outcome, setOutcome] = useState<ActivationLinkOutcome | null>(null);
@@ -112,7 +114,7 @@ export function CreateClientDialog({
 
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent {...focusReturn} className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{outcome ? t('doneTitle') : t('title')}</DialogTitle>
           <DialogDescription>{outcome ? t('doneDesc') : t('desc')}</DialogDescription>

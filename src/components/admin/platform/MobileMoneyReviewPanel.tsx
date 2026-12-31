@@ -43,6 +43,7 @@ import {
 } from './MobileMoneyConfirmDialog';
 import { MobileMoneyBalanceDialog } from './MobileMoneyBalanceDialog';
 import { MobileMoneyOrphanList } from './MobileMoneyOrphanList';
+import { useFocusReturn } from './use-focus-return';
 
 /** Telephone muet au-dela : alerte affichee. */
 const SILENT_MS = 6 * 3600 * 1000;
@@ -66,6 +67,7 @@ export function MobileMoneyReviewPanel({
   onDecide: (decision: MobileMoneyDecision, done: () => void) => void;
   onSetBalance: (deviceId: string, balanceCents: number, done: () => void) => void;
 }) {
+  const focusReturn = useFocusReturn();
   const t = useTranslations('admin.platform.mobileMoney');
   const locale = useLocale();
   const [toConfirm, setToConfirm] = useState<MobileMoneyReviewItem | null>(null);
@@ -269,7 +271,7 @@ export function MobileMoneyReviewPanel({
       />
 
       <Dialog open={toRefuse !== null} onOpenChange={(o) => !o && setToRefuse(null)}>
-        <DialogContent className="sm:max-w-sm">
+        <DialogContent {...focusReturn} className="sm:max-w-sm">
           <DialogHeader>
             <DialogTitle>
               {t('refuseTitle', { restaurant: toRefuse?.restaurant ?? '' })}

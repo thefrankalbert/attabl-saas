@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
 import type { DueDate } from '@/lib/billing/due-dates';
+import { useFocusReturn } from '../use-focus-return';
 
 // La croix du composant partage fait 16 px : agrandie a 44 px d'ici, sans le modifier.
 export const WINDOW =
@@ -33,11 +34,12 @@ export function CloseOptionsDialog({
   onDelete: () => void;
 }) {
   const t = useTranslations('admin.platform.dueDates.close');
+  const focusReturn = useFocusReturn();
   const tp = useTranslations('admin.platform');
   return (
     <Dialog open={due !== null} onOpenChange={(open) => !open && onClose()}>
       {due && (
-        <DialogContent className={WINDOW}>
+        <DialogContent {...focusReturn} className={WINDOW}>
           <DialogHeader>
             <DialogTitle className="px-8 leading-snug sm:pl-0">
               {t(canSuspend ? 'title' : 'deleteTitle', { name: due.name })}

@@ -1,5 +1,6 @@
 'use client';
 
+import { useRef } from 'react';
 import {
   Call02Icon,
   Globe02Icon,
@@ -63,6 +64,12 @@ export function RowMenu({
   onFile?: boolean;
   className?: string;
 }) {
+  // Le geste part une fois le menu ferme : a la fermeture de sa fenetre, le focus
+  // revient ainsi sur ce bouton et non sur une ligne de menu disparue.
+  const choisi = useRef<DueGesture | null>(null);
+  const choisir = (gesture: DueGesture) => () => {
+    choisi.current = gesture;
+  };
   const { t, planLine, lastPayment, lastReminder } = useDueWords();
   const { phone, email } = due.contact;
   // Deja ferme (gel, suspension) : rien a suspendre.
@@ -85,7 +92,15 @@ export function RowMenu({
           <HugeiconsIcon icon={MoreHorizontalIcon} />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-72">
+      <DropdownMenuContent
+        align="end"
+        className="w-72"
+        onCloseAutoFocus={() => {
+          const gesture = choisi.current;
+          choisi.current = null;
+          if (gesture) onGesture(gesture);
+        }}
+      >
         <DropdownMenuLabel className="space-y-0.5">
           <p>{due.name}</p>
           <p className="text-xs font-normal text-app-text-secondary">
@@ -127,35 +142,32 @@ export function RowMenu({
         )}
         <DropdownMenuSeparator />
         {recordable && (
-          <DropdownMenuItem className={ITEM} onSelect={() => onGesture('renew')}>
+          <DropdownMenuItem className={ITEM} onSelect={choisir('renew')}>
             <HugeiconsIcon icon={Invoice01Icon} /> {t('menu.recordPayment')}
           </DropdownMenuItem>
         )}
         {extendable && (
-          <DropdownMenuItem className={ITEM} onSelect={() => onGesture('keep_open')}>
+          <DropdownMenuItem className={ITEM} onSelect={choisir('keep_open')}>
             <HugeiconsIcon icon={Time04Icon} />{' '}
             {t(longer ? 'menu.keepLonger' : 'actions.keep_open')}
           </DropdownMenuItem>
         )}
         {!onFile && (
-          <DropdownMenuItem className={ITEM} onSelect={() => onGesture('file')}>
+          <DropdownMenuItem className={ITEM} onSelect={choisir('file')}>
             <HugeiconsIcon icon={ViewIcon} /> {t('menu.file')}
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem className={ITEM} onSelect={() => onGesture('team')}>
+        <DropdownMenuItem className={ITEM} onSelect={choisir('team')}>
           <HugeiconsIcon icon={UserMultiple02Icon} /> {t('menu.team')}
         </DropdownMenuItem>
-        <DropdownMenuItem className={ITEM} onSelect={() => onGesture('domain')}>
+        <DropdownMenuItem className={ITEM} onSelect={choisir('domain')}>
           <HugeiconsIcon icon={Globe02Icon} /> {t('menu.domain')}
         </DropdownMenuItem>
-        <DropdownMenuItem className={ITEM} onSelect={() => onGesture('view')}>
+        <DropdownMenuItem className={ITEM} onSelect={choisir('view')}>
           <HugeiconsIcon icon={Store01Icon} /> {t('menu.view')}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem
-          className={`${ITEM} text-app-text-secondary`}
-          onSelect={() => onGesture('close')}
-        >
+        <DropdownMenuItem className={`${ITEM} text-app-text-secondary`} onSelect={choisir('close')}>
           <HugeiconsIcon icon={SecurityWarningIcon} />{' '}
           {t(canSuspend ? 'menu.suspendOrDelete' : 'menu.delete')}
         </DropdownMenuItem>

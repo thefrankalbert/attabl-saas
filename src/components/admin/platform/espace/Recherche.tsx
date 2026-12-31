@@ -13,6 +13,7 @@ import type { Client } from './client';
 import { useEspace } from './contexte';
 import { EtatBadge, Initiales } from './morceaux';
 import { useMots } from './use-mots';
+import { useFocusReturn } from '../use-focus-return';
 
 const sansAccent = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '');
 
@@ -26,11 +27,15 @@ export function Recherche({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
+  const focusReturn = useFocusReturn();
   const { t } = useMots();
   const { ouvrirFiche } = useEspace();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-[520px] [&_[cmdk-input-wrapper]]:border-app-border [&_[cmdk-input-wrapper]]:pr-12">
+      <DialogContent
+        {...focusReturn}
+        className="gap-0 overflow-hidden p-0 sm:max-w-[520px] [&_[cmdk-input-wrapper]]:border-app-border [&_[cmdk-input-wrapper]]:pr-12"
+      >
         <DialogTitle className="sr-only">{t('recherche.titre')}</DialogTitle>
         <DialogDescription className="sr-only">{t('recherche.aide')}</DialogDescription>
         <Command>

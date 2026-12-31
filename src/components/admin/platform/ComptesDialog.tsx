@@ -15,6 +15,7 @@ import { WINDOW } from './due-dates/CloseOptionsDialog';
 import { Illisible } from './espace/morceaux';
 import type { RunAction } from './tenant-confirms';
 import { TenantUsers } from './TenantUsers';
+import { useFocusReturn } from './use-focus-return';
 
 /** Les comptes d'un restaurant : bloquer, debloquer, supprimer, restaurer. */
 export function ComptesDialog({
@@ -33,11 +34,15 @@ export function ComptesDialog({
   run: RunAction;
   onConfirm: (state: ConfirmActionState) => void;
 }) {
+  const focusReturn = useFocusReturn();
   const t = useTranslations('admin.platform.espace');
   return (
     <Dialog open={tenant !== null} onOpenChange={(open) => !open && onClose()}>
       {tenant && (
-        <DialogContent className={cn(WINDOW, 'max-h-[85dvh] overflow-y-auto sm:max-w-xl')}>
+        <DialogContent
+          {...focusReturn}
+          className={cn(WINDOW, 'max-h-[85dvh] overflow-y-auto sm:max-w-xl')}
+        >
           <DialogHeader>
             <DialogTitle className="px-8 leading-snug sm:pl-0">
               {t('comptes.titre', { nom: tenant.name })}

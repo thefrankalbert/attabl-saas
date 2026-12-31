@@ -14,6 +14,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { parseBalanceCents } from '@/lib/billing/orange-money/parse-sms';
+import { useFocusReturn } from './use-focus-return';
 
 /**
  * Saisie du solde REEL du compte Orange Money d'ATTABL : seule source sure de
@@ -30,6 +31,7 @@ export function MobileMoneyBalanceDialog({
   onClose: () => void;
   onSave: (deviceId: string, balanceCents: number, done: () => void) => void;
 }) {
+  const focusReturn = useFocusReturn();
   const t = useTranslations('admin.platform.mobileMoney');
   const locale = useLocale();
   const [value, setValue] = useState('');
@@ -37,7 +39,7 @@ export function MobileMoneyBalanceDialog({
 
   return (
     <Dialog open={deviceId !== null} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent {...focusReturn} className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>{t('balanceTitle')}</DialogTitle>
           <DialogDescription>{t('balanceHint')}</DialogDescription>

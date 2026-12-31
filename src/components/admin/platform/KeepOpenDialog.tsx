@@ -39,6 +39,7 @@ import {
   type KeepOpenInput,
 } from '@/lib/validations/keep-open.schema';
 import { actionKeepTenantOpen } from '@/app/actions/platform-admin';
+import { useFocusReturn } from './use-focus-return';
 
 type Reverifiable = <T extends { code?: string }>(fn: () => Promise<T>) => Promise<T>;
 
@@ -83,6 +84,7 @@ export function KeepOpenDialog({
   onClose: () => void;
   reverifiable: Reverifiable;
 }) {
+  const focusReturn = useFocusReturn();
   const t = useTranslations('admin.platform.keepOpen');
   const format = useFormatter();
   const router = useRouter();
@@ -111,7 +113,7 @@ export function KeepOpenDialog({
 
   return (
     <Dialog open={target !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent {...focusReturn} className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{t('title', { name: target?.name ?? '' })}</DialogTitle>
           <DialogDescription>{t('desc')}</DialogDescription>

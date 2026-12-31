@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { useFocusReturn } from './use-focus-return';
 
 export interface ConfirmActionState {
   title: string;
@@ -41,6 +42,7 @@ interface ConfirmActionDialogProps {
  * guard for the most destructive actions (soft-deleting a tenant).
  */
 export function ConfirmActionDialog({ state, onClose, pending }: ConfirmActionDialogProps) {
+  const focusReturn = useFocusReturn();
   const t = useTranslations('admin.platform');
   const [reason, setReason] = useState('');
   const [typed, setTyped] = useState('');
@@ -61,7 +63,7 @@ export function ConfirmActionDialog({ state, onClose, pending }: ConfirmActionDi
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
+      <DialogContent {...focusReturn}>
         {state && (
           <>
             <DialogHeader>
