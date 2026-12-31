@@ -157,6 +157,11 @@ async function choisirLePays(page: Page, p: Pays, tenantId: string): Promise<voi
   });
   const site = `?site=${slugDe(p)}`;
   await ouvrir(page, `/onboarding${site}`);
+  // Le message dit ou l'on est arrive: une redirection se lit dans l'adresse.
+  await expect(
+    page.locator('#country'),
+    `${p.code}: liste Pays absente sur ${page.url()} : ${await apercu(page)}`,
+  ).toBeVisible({ timeout: 20_000 });
   await page.locator('#country').click();
   await page.getByRole('option', { name: p.nom, exact: true }).click();
   // L'enregistrement automatique ecrit le pays et son fuseau.
@@ -206,6 +211,8 @@ async function contexte(
     hasTouch: largeur < 1024,
     ...(session ? { storageState: session as never } : {}),
   });
+  // Un element introuvable echoue en 20 s avec son nom, pas au bout du test.
+  ctx.setDefaultTimeout(20_000);
   const domain = new URL(journeyEnv.baseURL).hostname;
   await ctx.addCookies([
     { name: SIDEBAR_COOKIE, value: String(largeur < 1024), domain, path: '/' },
@@ -216,6 +223,12 @@ async function contexte(
     sessionStorage.setItem('attabl_onboarding_dismissed', 'true');
   }, theme);
   return ctx;
+}
+
+/** Debut du texte de la page, pour qu'un echec dise ce qui etait a l'ecran. */
+async function apercu(page: Page): Promise<string> {
+  const texte = await page.locator('body').innerText();
+  return texte.replace(/\s+/g, ' ').slice(0, 300);
 }
 
 async function ouvrir(page: Page, chemin: string): Promise<void> {
