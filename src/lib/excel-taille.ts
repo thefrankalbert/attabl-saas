@@ -1,74 +1,67 @@
-import { inflateRawSync } from 'node:zlib';
+import JSZip from 'jszip';
 
 /** Plafond d'un classeur une fois decompresse. Un .xlsx de 5 Mo reste loin en dessous. */
 export const MAX_UNZIPPED_BYTES = 100 * 1024 * 1024;
 
 export const WORKBOOK_REJECTED = 'WORKBOOK_REJECTED';
 
+/** Message montre au restaurateur, le meme pour les trois imports. */
+export const WORKBOOK_REJECTED_MESSAGE = 'Le fichier Excel est illisible ou trop volumineux';
+
+/**
+ * `internalStream` est une methode publique et documentee de jszip, absente de
+ * ses types: on ne decrit ici que ce dont le compte a besoin.
+ */
+interface FluxInterne {
+  on(evenement: 'data', suite: (chunk: Uint8Array) => void): FluxInterne;
+  on(evenement: 'error' | 'end', suite: () => void): FluxInterne;
+  pause(): FluxInterne;
+  resume(): FluxInterne;
+}
+interface EntreeEnFlux {
+  internalStream(type: 'uint8array'): FluxInterne;
+}
+
 /**
  * Refuse un classeur dont le contenu depasse `max` une fois decompresse.
  *
  * Un .xlsx est une archive zip: 5 Mo envoyes peuvent en devenir plusieurs
- * milliers en memoire. La taille annoncee dans l'archive se falsifie, donc
- * chaque entree est reellement decompressee, avec un plafond que zlib applique
- * lui-meme (`maxOutputLength`). Une archive que cette lecture ne comprend pas
- * est refusee, jamais passee telle quelle au lecteur de classeurs.
+ * milliers en memoire. Le compte est fait par jszip, le lecteur dont exceljs se
+ * sert, avec le meme appel: ce qui est compte ici est exactement ce qui sera lu
+ * ensuite. Chaque entree est decompressee en flux, et le flux est arrete des
+ * que le plafond est passe.
  *
- * ponytail: le fichier est decompresse deux fois (ici, puis par exceljs). A
+ * ponytail: le classeur est decompresse deux fois (ici, puis par exceljs). A
  * revoir seulement si l'import devient lent sur de gros classeurs.
  */
-export function assertUnzippedSizeWithin(
+export async function assertUnzippedSizeWithin(
   buffer: ArrayBuffer,
   max: number = MAX_UNZIPPED_BYTES,
-): void {
-  const b = Buffer.from(buffer);
-  const refuse = (): never => {
-    throw new Error(WORKBOOK_REJECTED);
-  };
-
-  // Fin du repertoire central: dans les 22 derniers octets, plus un commentaire.
-  let end = -1;
-  for (let i = b.length - 22; i >= Math.max(0, b.length - 65557); i--) {
-    if (b.readUInt32LE(i) === 0x06054b50) {
-      end = i;
-      break;
-    }
+): Promise<void> {
+  let zip: JSZip;
+  try {
+    zip = await JSZip.loadAsync(buffer);
+  } catch {
+    // Illisible pour jszip, donc pour exceljs aussi: il le refusera de lui-meme.
+    return;
   }
-  // Pas une archive: le lecteur de classeurs la refusera de lui-meme.
-  if (end < 0) return;
-
-  const count = b.readUInt16LE(end + 10);
-  let entry = b.readUInt32LE(end + 16);
-  // Archive zip64: jamais necessaire sous la taille d'envoi autorisee.
-  if (count === 0xffff || entry === 0xffffffff) refuse();
 
   let left = max;
-  for (let n = 0; n < count; n++) {
-    if (entry + 46 > b.length || b.readUInt32LE(entry) !== 0x02014b50) refuse();
-    const method = b.readUInt16LE(entry + 10);
-    const size = b.readUInt32LE(entry + 20);
-    const local = b.readUInt32LE(entry + 42);
-    if (size === 0xffffffff || local + 30 > b.length || b.readUInt32LE(local) !== 0x04034b50) {
-      refuse();
-    }
-    const start = local + 30 + b.readUInt16LE(local + 26) + b.readUInt16LE(local + 28);
-    if (start + size > b.length) refuse();
-
-    if (method === 0) {
-      left -= size;
-    } else if (method === 8 && size > 0) {
-      if (left <= 0) refuse();
-      try {
-        left -= inflateRawSync(b.subarray(start, start + size), { maxOutputLength: left }).length;
-      } catch {
-        refuse();
-      }
-    } else if (method !== 8) {
-      refuse();
-    }
-    if (left < 0) refuse();
-
-    entry +=
-      46 + b.readUInt16LE(entry + 28) + b.readUInt16LE(entry + 30) + b.readUInt16LE(entry + 32);
+  for (const file of Object.values(zip.files)) {
+    if (file.dir) continue;
+    await new Promise<void>((resolve, reject) => {
+      const stream = (file as unknown as EntreeEnFlux).internalStream('uint8array');
+      stream
+        .on('data', (chunk) => {
+          left -= chunk.length;
+          if (left < 0) {
+            stream.pause();
+            reject(new Error(WORKBOOK_REJECTED));
+          }
+        })
+        .on('error', () => reject(new Error(WORKBOOK_REJECTED)))
+        .on('end', () => resolve())
+        .resume();
+    });
   }
 }

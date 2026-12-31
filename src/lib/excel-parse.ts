@@ -334,9 +334,9 @@ function flattenCell(value: unknown): unknown {
  * depasse le plafond une fois decompresse (voir excel-taille.ts).
  */
 export async function readFirstSheetRows(buffer: ArrayBuffer): Promise<unknown[][]> {
-  // Import differe: ce fichier est aussi charge par du code sans node:zlib.
+  // Import differe, comme exceljs: ce fichier est aussi charge par du code client.
   const { assertUnzippedSizeWithin } = await import('@/lib/excel-taille');
-  assertUnzippedSizeWithin(buffer);
+  await assertUnzippedSizeWithin(buffer);
   const ExcelJS = await import('exceljs');
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(buffer);

@@ -12,6 +12,7 @@ import {
 } from '@/lib/excel-parse';
 import type { ParsedRecipeRemoval, ParsedRecipeRow } from '@/types/inventory.types';
 import { mapUnit } from './units';
+import { WORKBOOK_REJECTED, WORKBOOK_REJECTED_MESSAGE } from '@/lib/excel-taille';
 
 // --- Column aliases (tolerant FR / EN) --------------------
 
@@ -79,7 +80,10 @@ export async function parseRecipeSheet(buffer: ArrayBuffer): Promise<ParsedRecip
   let rawData: unknown[][];
   try {
     rawData = await readFirstSheetRows(buffer);
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.message === WORKBOOK_REJECTED) {
+      throw new ServiceError(WORKBOOK_REJECTED_MESSAGE, 'VALIDATION');
+    }
     throw new ServiceError('Le fichier Excel ne contient aucune feuille', 'VALIDATION');
   }
 
