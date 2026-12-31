@@ -97,6 +97,7 @@ export function TenantUsers({
                       title: t('confirmBanTitle'),
                       description: t('confirmBanDesc', { email: u.email }),
                       confirmLabel: t('banUser'),
+                      destructive: true,
                       withReason: true,
                       onConfirm: (reason) => run(() => actionBanAdminUser(u.id, reason)),
                     })

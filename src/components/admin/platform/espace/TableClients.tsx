@@ -136,7 +136,7 @@ function Ligne({ client, enAttente }: { client: Client; enAttente: boolean }) {
               {enAttente ? (
                 <span className="text-status-warning">{t('liste.activation')}</span>
               ) : (
-                (client.ville ?? client.tenant.slug)
+                (client.ville ?? t('villeInconnue'))
               )}
             </span>
           </span>

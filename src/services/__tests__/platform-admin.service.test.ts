@@ -392,7 +392,7 @@ describe('createPlatformAdminService', () => {
 
     await expect(
       createPlatformAdminService(client, stripe).unsuspendTenant('t-1', actor),
-    ).rejects.toThrow(/gelé \(litige de paiement\)/);
+    ).rejects.toThrow(/fermé \(litige de paiement\)/);
   });
 
   // Fail-closed, sans inventer de cause: un statut absent ou inconnu refuse,

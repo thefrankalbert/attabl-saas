@@ -14,6 +14,8 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
+import { ACCENT, FENETRE } from './espace/morceaux';
 import { useFocusReturn } from './use-focus-return';
 
 export interface ConfirmActionState {
@@ -63,7 +65,7 @@ export function ConfirmActionDialog({ state, onClose, pending }: ConfirmActionDi
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent {...focusReturn}>
+      <DialogContent {...focusReturn} className={FENETRE}>
         {state && (
           <>
             <DialogHeader>
@@ -114,7 +116,7 @@ export function ConfirmActionDialog({ state, onClose, pending }: ConfirmActionDi
                 variant={state.destructive ? 'destructive' : 'default'}
                 onClick={() => state.onConfirm(state.withReason ? reason : undefined)}
                 disabled={pending || !textOk}
-                className="min-h-[44px]"
+                className={cn('min-h-[44px]', !state.destructive && ACCENT)}
               >
                 {pending ? t('working') : state.confirmLabel}
               </Button>

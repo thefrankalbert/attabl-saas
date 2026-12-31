@@ -2948,15 +2948,15 @@
       "tabTrash": "Corbeille",
       "searchPlaceholder": "Rechercher un restaurant...",
       "statusSuspended": "Bloqué",
-      "statusTrialOver": "Essai terminé",
+      "statusTrialOver": "Essai fini",
       "statusUnknown": "État inconnu",
       "statusDeleted": "Supprimé",
       "emptyTrash": "La corbeille est vide",
       "noTrashMatch": "Aucun résultat dans la corbeille pour \"{query}\"",
-      "domainTitle": "Domaine personnalisé de {name}",
-      "domainDesc": "Saisissez le domaine demandé par le restaurant, après avoir vérifié qu'il lui appartient. Ajoutez-le aussi dans Vercel (Domains). Laissez vide pour retirer le domaine.",
-      "domainSave": "Enregistrer le domaine",
-      "domainLabel": "Domaine",
+      "domainTitle": "Adresse du menu de {name}",
+      "domainDesc": "Saisissez l'adresse demandée par le restaurant, après avoir vérifié qu'elle lui appartient. Elle ne marche qu'une fois réglée aussi par l'équipe technique : prévenez-la. Laissez vide pour la retirer.",
+      "domainSave": "Enregistrer l'adresse",
+      "domainLabel": "Adresse",
       "actionSuspend": "Bloquer",
       "actionUnsuspend": "Rouvrir",
       "actionLiftSuspension": "Lever le blocage",
@@ -2990,15 +2990,15 @@
       "doneStillClosed": "C'est fait, mais le restaurant reste fermé : son abonnement ou son blocage l'empêche d'ouvrir.",
       "settings": {
         "cronTitle": "Tâches planifiées",
-        "cronIntro": "Chaque passage d'une tâche est noté ici. C'est la preuve qu'elle tourne en production.",
+        "cronIntro": "Chaque passage d'une tâche est noté ici : vous voyez si elle tourne vraiment.",
         "cronUnavailable": "Impossible de lire l'état des tâches pour le moment.",
-        "morningSummaryMissing": "Le résumé des échéances du matin ne part pas : aucune adresse n'est réglée (MOBILE_MONEY_ALERT_EMAIL sur Vercel).",
+        "morningSummaryMissing": "Le résumé des échéances du matin ne part pas : aucune adresse e-mail n'est réglée. À faire régler par l'équipe technique.",
         "jobs": {
           "reminders": "Rappels",
-          "freeze-expired-trials": "Gel des essais expirés",
-          "reconcile-payments": "Rapprochement des paiements",
+          "freeze-expired-trials": "Fermeture des essais finis",
+          "reconcile-payments": "Vérification des paiements en attente",
           "trial-idle-emails": "Relance des essais inactifs",
-          "mobile-money": "Abonnements Orange Money : rappels et gel",
+          "mobile-money": "Abonnements Orange Money : rappels et fermetures",
           "stock-verification": "Contrôle du stock : écarts, ventes non déduites, annulations",
           "stock-digest": "Résumés du matin : stock bas aux restaurants, échéances à ATTABL"
         },
@@ -3011,8 +3011,8 @@
         "rhythm": {
           "minute": "Chaque minute",
           "hour": "Chaque heure",
-          "night": "Chaque nuit à {hour} h, heure UTC",
-          "morning": "Chaque matin à {hour} h, heure UTC"
+          "night": "Chaque nuit à {hour} h",
+          "morning": "Chaque matin à {hour} h"
         },
         "supportTitle": "Numéro du support",
         "supportIntro": "Le numéro WhatsApp et d'appel affiché sur la page d'aide de tous les restaurants. Laissé vide, elle affiche le numéro officiel d'ATTABL (+226 65 56 54 11).",
@@ -3175,9 +3175,9 @@
         "noSmsLabel": "Aucun SMS reçu pour ce paiement. Où l'avez-vous vérifié ?",
         "extraRefsLabel": "Autres numéros de transaction (paiement en plusieurs envois)",
         "extraRefsHint": "Séparés par une virgule. Laissez vide si un seul envoi.",
-        "freezeCause": "Gel actuel : {cause}",
+        "freezeCause": "Fermé pour : {cause}",
         "smsPayer": "SMS reçu de {phone}",
-        "balanceKeyMissing": "Clé de vérification du solde absente sur le serveur : aucun paiement ne se vérifie seul. Ajoutez MOBILE_MONEY_BALANCE_KEY.",
+        "balanceKeyMissing": "La vérification automatique n'est pas réglée : chaque paiement passe par vous. À faire régler par l'équipe technique.",
         "balanceOk": "Solde de référence en place : les paiements se vérifient seuls.",
         "balanceMissing": "Pas de solde de référence : chaque paiement passe par vous. Saisissez le solde affiché dans Orange Money.",
         "balanceButton": "Saisir le solde réel",
@@ -3196,7 +3196,7 @@
           "dispute": "litige de paiement",
           "subscription_deleted": "abonnement carte supprimé",
           "stripe_unpaid": "carte impayée",
-          "trial_expired": "essai terminé",
+          "trial_expired": "essai fini",
           "past_due_overdue": "impayé carte",
           "refund": "paiement remboursé",
           "mobile_money_unpaid": "période payée non renouvelée"
@@ -3211,7 +3211,7 @@
           "sms_en_retard": "SMS non reçu après 2 h",
           "montant_insuffisant": "Montant reçu : {amount}",
           "restaurant_suspendu": "Restaurant bloqué par vous",
-          "restaurant_bloque": "Restaurant gelé (pour autre chose que le paiement)",
+          "restaurant_bloque": "Restaurant fermé (pour autre chose que le paiement)",
           "abonnement_stripe": "Abonnement par carte déjà actif",
           "changement_de_formule": "Changement de formule en cours de période",
           "sms_absent": "Aucun SMS rattaché",
@@ -3222,7 +3222,7 @@
           "payeur_different": "Le SMS vient d'un autre numéro que celui déclaré",
           "montant_superieur": "Montant reçu supérieur : {amount}",
           "sms_deja_utilise": "Ce SMS a déjà servi à un autre paiement",
-          "gel_carte_a_verifier": "Gel lié à la carte : vérifiez dans Stripe qu'aucun litige n'est ouvert",
+          "gel_carte_a_verifier": "Fermeture liée à la carte : vérifiez dans Stripe qu'aucun litige n'est ouvert",
           "a_verifier": "À vérifier"
         }
       },
@@ -3247,13 +3247,19 @@
         "emailNotSent": "L'e-mail n'est pas parti. Renvoyez le lien depuis la liste, ou envoyez-le par WhatsApp.",
         "recoverySent": "Ce compte est déjà activé. Un lien de mot de passe oublié est parti par e-mail.",
         "recoveryNotSent": "Ce compte est déjà activé, mais l'e-mail de mot de passe oublié n'est pas parti.",
-        "frozenNotice": "Restaurant créé mais gelé : cette adresse a déjà eu un essai gratuit.",
+        "frozenNotice": "Restaurant créé mais fermé : cette adresse a déjà eu un essai gratuit.",
         "ownerOnlyWarning": "Envoyez ce lien uniquement au gérant.",
         "sendWhatsApp": "Envoyer par WhatsApp",
         "resendTitle": "Nouveau lien envoyé",
         "genericError": "L'opération n'a pas abouti. Réessayez.",
-        "prefillNotSaved": "Le pays, la devise et la ville n'ont pas été pré-remplis dans l'onboarding. Prévenez le gérant de les vérifier.",
-        "auditNotSaved": "Le journal n'a pas été écrit : vous ne pourrez pas renvoyer ce lien depuis la console. Envoyez-le maintenant par WhatsApp."
+        "prefillNotSaved": "Le pays, la devise et la ville n'ont pas été pré-remplis dans son inscription. Prévenez le gérant de les vérifier.",
+        "auditNotSaved": "Le journal n'a pas été écrit : vous ne pourrez pas renvoyer ce lien depuis la console. Envoyez-le maintenant par WhatsApp.",
+        "currencies": {
+          "XOF": "FCFA (Afrique de l'Ouest)",
+          "XAF": "FCFA (Afrique centrale)",
+          "EUR": "Euro",
+          "USD": "Dollar"
+        }
       },
       "manualSubscription": {
         "title": "Abonnement de {name}",
@@ -3271,7 +3277,7 @@
         "months": "Durée payée",
         "monthsOption": "{count, plural, =1 {1 mois} =12 {12 mois (annuel)} other {# mois}}",
         "amount": "Montant reçu",
-        "amountHelp": "En FCFA entiers. En EUR ou USD : en centimes.",
+        "amountHelp": "En FCFA, la somme exacte. En euros ou en dollars, sans la virgule (4990 pour 49,90).",
         "currency": "Devise",
         "method": "Moyen de paiement",
         "methods": {
@@ -3298,7 +3304,7 @@
           "past_due": "Paiement en retard",
           "cancelled": "Résilié",
           "paused": "En pause",
-          "frozen": "Gelé"
+          "frozen": "Fermé"
         },
         "paidByManual": "Paiement manuel",
         "paidByOrangeMoney": "Orange Money",
@@ -3341,7 +3347,10 @@
         "already": "Déjà gardé ouvert {count} fois.",
         "alreadyUnknown": "Nombre de prolongations déjà faites : illisible pour le moment.",
         "currentEnd": "Fin actuelle : {date}.",
-        "endedSince": "Fini depuis le {date}."
+        "endedSince": "Fini depuis le {date}.",
+        "reopenTitle": "Rouvrir {name}",
+        "reopenDesc": "Le restaurant est fermé. Il rouvre tout de suite et reprend ses commandes, le temps que son paiement arrive. Aucune somme n'est enregistrée.",
+        "reopenSubmit": "Rouvrir"
       },
       "dueDates": {
         "filterLabel": "Filtrer par urgence",
@@ -3352,14 +3361,14 @@
             "help": "Impayé, carte refusée ou restaurant fermé."
           },
           "today": {
-            "title": "À traiter aujourd'hui",
-            "short": "Aujourd'hui",
-            "help": "3 jours ou moins, ou Orange Money à confirmer."
+            "title": "3 jours ou moins",
+            "short": "3 jours",
+            "help": "Encore ouverts : la fin est proche, ou Orange Money est à confirmer."
           },
           "week": {
-            "title": "7 jours ou moins",
-            "short": "7 jours",
-            "help": "À relancer ou à surveiller cette semaine."
+            "title": "Cette semaine",
+            "short": "Semaine",
+            "help": "À relancer ou à surveiller dans les 7 jours."
           },
           "prepare": {
             "title": "À préparer",
@@ -3370,7 +3379,7 @@
         "headline": {
           "group": "{title} : {count, plural, one {# restaurant} other {# restaurants}}",
           "none": "Rien d'urgent ce matin",
-          "follow": "{total} à suivre, dont {urgent, plural, one {# urgent} other {# urgents}}"
+          "follow": "{urgent, plural, =0 {Rien à traiter aujourd'hui} other {# à traiter aujourd'hui}}, {total} à suivre en tout"
         },
         "showAll": "Tout voir ({count, plural, one {# restaurant} other {# restaurants}})",
         "others": "Les autres restaurants ({count})",
@@ -3396,20 +3405,8 @@
           "missingTitle": "E-mail du matin non réglé",
           "missing": "Si vous n'ouvrez pas cette page, personne ne vous prévient d'un retard."
         },
-        "days": {
-          "left": "Reste",
-          "late": "Retard",
-          "ended": "Fini",
-          "unit": "{count, plural, one {jour} other {jours}}",
-          "closed": "Fermé",
-          "refused": "Refusée",
-          "unpaid": "Impayé",
-          "inProgress": "En cours",
-          "toCheck": "À vérifier",
-          "today": "Ce jour"
-        },
         "status": {
-          "suspendedFrozen": "Fermé : bloqué et gelé",
+          "suspendedFrozen": "Fermé pour deux raisons",
           "suspended": "Fermé : bloqué par vous",
           "closedDeclared": "Fermé, paiement déclaré",
           "omToConfirm": "Orange Money à confirmer",
@@ -3417,7 +3414,7 @@
           "cardRefused": "Carte refusée, encore ouvert",
           "unpaidOpen": "Impayé, encore ouvert",
           "toWarn": "À prévenir",
-          "toRenew": "À renouveler",
+          "toRenew": "Bientôt fini",
           "trialEnding": "Essai bientôt fini",
           "unknown": "Échéance inconnue",
           "trial": "En essai",
@@ -3437,7 +3434,7 @@
           "dispute": "litige de paiement",
           "subscription_deleted": "abonnement carte supprimé",
           "stripe_unpaid": "carte impayée",
-          "trial_expired": "essai terminé",
+          "trial_expired": "essai fini",
           "past_due_overdue": "impayé carte",
           "refund": "paiement remboursé",
           "mobile_money_unpaid": "non renouvelé",
@@ -3450,7 +3447,7 @@
           "toCheck": "Payé ou non : à vérifier",
           "notPaid": "Pas encore payé",
           "paidUntil": "Payé jusqu'au {date}",
-          "trialEnded": "Essai terminé",
+          "trialEnded": "Essai fini",
           "freeTrial": "Essai gratuit"
         },
         "rest": {
@@ -3467,8 +3464,9 @@
           "recordPayment": "Paiement",
           "renew": "Paiement",
           "keep_open": "Garder ouvert",
-          "reopen": "Rouvrir",
-          "confirm_payment": "Confirmer le paiement"
+          "reopen": "Rouvrir l'essai",
+          "confirm_payment": "Confirmer le paiement",
+          "reopenWaiting": "Rouvrir en attendant"
         },
         "why": {
           "cardDebit": "Stripe prélève la carte",
@@ -3779,7 +3777,8 @@
         },
         "comptes": {
           "titre": "Comptes de {nom}",
-          "nombre": "{nombre, plural, =0 {Aucun compte} one {# compte} other {# comptes}}, adresse du menu : {adresse}"
+          "nombre": "{nombre, plural, =0 {Aucun compte} one {# compte} other {# comptes}}, adresse du menu : {adresse}",
+          "adresse": "Adresse du menu : {adresse}"
         },
         "reglage": {
           "rappels": "Rappels",
@@ -3788,7 +3787,8 @@
         "historiquePaiements": {
           "titre": "Derniers mouvements",
           "aide": "Les 20 derniers, tous clients confondus."
-        }
+        },
+        "villeInconnue": "Ville non renseignée"
       }
     },
     "tenants": {

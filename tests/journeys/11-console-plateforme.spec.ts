@@ -239,16 +239,16 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
         // Le meme geste dans la liste et sur la fiche.
         if (largeur === 1280) {
           await expect(
-            page.getByRole('button', { name: 'Rouvrir : Hotel du Fleuve' }),
+            page.getByRole('button', { name: "Rouvrir l'essai : Hotel du Fleuve" }),
           ).toBeVisible();
         }
         const l = await fiche(page, 'Hotel du Fleuve');
         await expect(l.getByText('Essai fini', { exact: true })).toBeVisible();
-        await expect(l.getByRole('button', { name: 'Rouvrir', exact: true })).toBeVisible();
+        await expect(l.getByRole('button', { name: "Rouvrir l'essai" })).toBeVisible();
         await expect(l.getByRole('button', { name: PAIEMENT })).toBeVisible();
         await expect(l.getByRole('button', { name: 'Lever le blocage' })).toHaveCount(0);
         await capturer(page, info, `fiche-${nom}`);
-        await l.getByRole('button', { name: 'Rouvrir', exact: true }).click();
+        await l.getByRole('button', { name: "Rouvrir l'essai" }).click();
         await expect(page.getByRole('dialog')).toBeVisible();
         await capturer(page, info, `fenetre-${nom}`);
         await page.context().close();
@@ -272,7 +272,7 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
   }, info) => {
     const page = await console_(browser);
     const l = await fiche(page, 'Hotel du Fleuve');
-    await l.getByRole('button', { name: 'Rouvrir', exact: true }).click();
+    await l.getByRole('button', { name: "Rouvrir l'essai" }).click();
     const fenetre = page.getByRole('dialog');
     const valider = fenetre.getByRole('button', { name: 'Garder ouvert', exact: true });
 
@@ -717,23 +717,25 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
         .getByRole('listitem')
         .filter({ has: page.getByRole('heading', { name: 'Grill du Sahel', exact: true }) });
       const retard = page.getByRole('region', { name: /En retard ou fermés/ });
-      await expect(retard.locator(l)).toContainText('Essai terminé');
+      await expect(retard.locator(l)).toContainText('Essai fini');
       await l.scrollIntoViewIfNeeded();
       await capturer(page, info, `echeances-essai-fini-${nom}`);
 
-      // Essai deja fini: le bouton de la ligne dit "Rouvrir" et ouvre "Garder ouvert".
-      await l.getByRole('button', { name: 'Rouvrir' }).click();
+      // Essai deja fini: le bouton de la ligne dit "Rouvrir l'essai" et ouvre "Rouvrir ...".
+      await l.getByRole('button', { name: "Rouvrir l'essai" }).click();
       const fenetre = page.getByRole('dialog');
       await fenetre.getByLabel('Paiement attendu par').click();
       await page.getByRole('option', { name: 'Virement' }).click();
-      await fenetre.getByRole('button', { name: 'Garder ouvert', exact: true }).click();
+      await fenetre.getByRole('button', { name: 'Rouvrir', exact: true }).click();
       await expect(page.getByText(/Restaurant ouvert jusqu'au/)).toBeVisible();
 
       // Quinze jours devant lui: la ligne passe dans la partie repliee.
       await page.getByRole('button', { name: /Les autres restaurants/ }).click();
       await expect(l).toContainText('paiement attendu le');
-      await expect(l).toContainText('Attendu par virement');
-      await expect(l.getByRole('button', { name: 'Paiement', exact: true })).toBeVisible();
+      await expect(l).toContainText('virement');
+      await expect(
+        l.getByRole('button', { name: 'Paiement : Grill du Sahel', exact: true }),
+      ).toBeVisible();
       await l.scrollIntoViewIfNeeded();
       await capturer(page, info, `echeances-paiement-attendu-${nom}`);
       await page.context().close();

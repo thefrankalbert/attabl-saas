@@ -17,6 +17,8 @@ import {
 } from '@/components/ui/dialog';
 import type { PlatformTenantRow } from '@/types/platform-admin.types';
 import { ActivationLinkPanel, type ActivationLinkOutcome } from './ActivationLinkPanel';
+import { cn } from '@/lib/utils';
+import { ACCENT, FENETRE } from './espace/morceaux';
 import { useFocusReturn } from './use-focus-return';
 
 /** "Renvoyer le lien" d'activation, et la fenetre qui dit ce qui est parti. */
@@ -48,14 +50,14 @@ export function useActivationResend(
 
   const linkDialog = (
     <Dialog open={outcome !== null} onOpenChange={(o) => !o && setOutcome(null)}>
-      <DialogContent {...focusReturn} className="sm:max-w-lg">
+      <DialogContent {...focusReturn} className={cn(FENETRE, 'sm:max-w-lg')}>
         <DialogHeader>
           <DialogTitle>{t('resendTitle')}</DialogTitle>
           <DialogDescription>{outcome?.restaurantName}</DialogDescription>
         </DialogHeader>
         {outcome && <ActivationLinkPanel outcome={outcome} />}
         <DialogFooter>
-          <Button className="min-h-[44px]" onClick={() => setOutcome(null)}>
+          <Button className={cn(ACCENT, 'min-h-[44px]')} onClick={() => setOutcome(null)}>
             {t('close')}
           </Button>
         </DialogFooter>

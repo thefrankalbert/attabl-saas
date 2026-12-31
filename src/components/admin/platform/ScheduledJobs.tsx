@@ -4,7 +4,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { cronRhythm } from '@/lib/cron-jobs';
 import { cn } from '@/lib/utils';
 import type { CronHeartbeat } from '@/services/platform-settings.service';
-import { Carte } from './espace/morceaux';
+import { Carte, Illisible } from './espace/morceaux';
 
 const FILET = 'border-foreground/[0.08] dark:border-foreground/[0.05]';
 
@@ -14,8 +14,37 @@ function statusKey(h: CronHeartbeat) {
   return h.needsAttention ? 'silent' : 'running';
 }
 
+/** La preuve que les taches tournent, ou ce qui les empeche de tourner. */
+export function ScheduledJobsSection({
+  heartbeats,
+  morningSummaryReady,
+}: {
+  /** Vide : lecture ratee. */
+  heartbeats: CronHeartbeat[];
+  /** Faux : aucune adresse, le resume du matin ne part pas. */
+  morningSummaryReady: boolean;
+}) {
+  const t = useTranslations('admin.platform.settings');
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-sm font-semibold text-app-text">{t('cronTitle')}</h2>
+      <p className="text-sm text-app-text-muted">{t('cronIntro')}</p>
+      {!morningSummaryReady && (
+        <p className="text-sm font-medium text-status-error">{t('morningSummaryMissing')}</p>
+      )}
+      {heartbeats.length > 0 ? (
+        <ScheduledJobs heartbeats={heartbeats} />
+      ) : (
+        <Carte className="p-4">
+          <Illisible quoi={t('cronUnavailable')} />
+        </Carte>
+      )}
+    </section>
+  );
+}
+
 /** Une ligne par tache : ce qu'elle fait, quand, et son dernier passage. Les pannes d'abord. */
-export function ScheduledJobs({ heartbeats }: { heartbeats: CronHeartbeat[] }) {
+function ScheduledJobs({ heartbeats }: { heartbeats: CronHeartbeat[] }) {
   const t = useTranslations('admin.platform.settings');
   const format = useFormatter();
   const jobs = [...heartbeats].sort((a, b) => Number(b.needsAttention) - Number(a.needsAttention));

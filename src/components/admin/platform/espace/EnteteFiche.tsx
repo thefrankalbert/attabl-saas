@@ -10,7 +10,7 @@ import {
 import { HugeiconsIcon } from '@hugeicons/react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { canKeepOpen, canRecordPayment, mainGesture } from '../due-dates/presentation';
+import { canKeepOpen, canRecordPayment, keepOpenKey, mainGesture } from '../due-dates/presentation';
 import { RowMenu } from '../due-dates/RowMenu';
 import type { Client } from './client';
 import { useEspace } from './contexte';
@@ -100,7 +100,7 @@ function Gestes({ client }: { client: Client }) {
   const geste = mainGesture(due, tenant, now);
   // Suspendu ou Orange Money a confirmer : ce geste passe avant tout paiement saisi.
   const avant = geste?.gesture === 'lift_suspension' || geste?.gesture === 'confirm_payment';
-  const paiement = canRecordPayment(due, tenant);
+  const paiement = canRecordPayment(due, tenant, client.suivi);
   return (
     <div className="flex flex-wrap items-center gap-2 max-xl:basis-full">
       {(avant || paiement) && (
@@ -125,7 +125,7 @@ function Gestes({ client }: { client: Client }) {
           className={cn(DISCRET, GESTE)}
         >
           <HugeiconsIcon icon={Time04Icon} className="text-app-text-muted max-md:hidden" />
-          {td(due.action === 'reopen' ? 'actions.reopen' : 'actions.keep_open')}
+          {td(`actions.${keepOpenKey(due)}`)}
         </Button>
       )}
       {(phone || email) && (

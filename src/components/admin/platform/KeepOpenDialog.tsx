@@ -39,6 +39,8 @@ import {
   type KeepOpenInput,
 } from '@/lib/validations/keep-open.schema';
 import { actionKeepTenantOpen } from '@/app/actions/platform-admin';
+import { cn } from '@/lib/utils';
+import { ACCENT, CHOIX, FENETRE } from './espace/morceaux';
 import { useFocusReturn } from './use-focus-return';
 
 type Reverifiable = <T extends { code?: string }>(fn: () => Promise<T>) => Promise<T>;
@@ -52,6 +54,8 @@ export interface KeepOpenTarget {
   already: number | null;
   /** Fin actuelle (echeances) : les durees qui ne la depassent pas sont retirees. */
   currentEnd?: string | null;
+  /** Deja ferme : la fenetre parle de rouvrir, pas de garder ouvert. */
+  closed?: boolean;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -101,9 +105,9 @@ export function KeepOpenDialog({
   const day = (value: Date) => format.dateTime(value, { dateStyle: 'long' });
 
   async function onSubmit(values: KeepOpenInput) {
-    const res = await reverifiable(() => actionKeepTenantOpen(values));
-    if (res.error || !res.until) {
-      toast.error(res.error ?? t('genericError'));
+    const res = await reverifiable(() => actionKeepTenantOpen(values)).catch(() => null);
+    if (!res?.until) {
+      toast.error(res?.error ?? t('genericError'));
       return;
     }
     toast.success(t('done', { date: day(new Date(res.until)) }));
@@ -113,13 +117,21 @@ export function KeepOpenDialog({
 
   return (
     <Dialog open={target !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent {...focusReturn} className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent {...focusReturn} className={cn(FENETRE, 'sm:max-w-lg')}>
         <DialogHeader>
-          <DialogTitle>{t('title', { name: target?.name ?? '' })}</DialogTitle>
-          <DialogDescription>{t('desc')}</DialogDescription>
+          <DialogTitle>
+            {t(target?.closed ? 'reopenTitle' : 'title', { name: target?.name ?? '' })}
+          </DialogTitle>
+          <DialogDescription>{t(target?.closed ? 'reopenDesc' : 'desc')}</DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4">
+            {/* Le restaurant n'a pas de champ visible : son erreur se dit ici. */}
+            {form.formState.errors.tenantId && (
+              <p role="alert" className="text-sm font-medium text-status-error">
+                {form.formState.errors.tenantId.message}
+              </p>
+            )}
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField
                 control={form.control}
@@ -136,7 +148,7 @@ export function KeepOpenDialog({
                           <SelectValue />
                         </SelectTrigger>
                       </FormControl>
-                      <SelectContent>
+                      <SelectContent className={CHOIX}>
                         {daysFor(target).map((d) => (
                           <SelectItem key={d} value={String(d)}>
                             {t('daysOption', { count: d })}
@@ -160,7 +172,7 @@ export function KeepOpenDialog({
                           <SelectValue placeholder={t('methodPlaceholder')} />
                         </SelectTrigger>
                       </FormControl>
-                      <SelectContent>
+                      <SelectContent className={CHOIX}>
                         {KEEP_OPEN_METHODS.map((m) => (
                           <SelectItem key={m} value={m}>
                             {t(`methods.${m}`)}
@@ -209,8 +221,14 @@ export function KeepOpenDialog({
               <Button type="button" variant="outline" className="min-h-[44px]" onClick={onClose}>
                 {t('cancel')}
               </Button>
-              <Button type="submit" className="min-h-[44px]" disabled={form.formState.isSubmitting}>
-                {form.formState.isSubmitting ? t('saving') : t('submit')}
+              <Button
+                type="submit"
+                className={cn(ACCENT, 'min-h-[44px]')}
+                disabled={form.formState.isSubmitting}
+              >
+                {form.formState.isSubmitting
+                  ? t('saving')
+                  : t(target?.closed ? 'reopenSubmit' : 'submit')}
               </Button>
             </DialogFooter>
           </form>

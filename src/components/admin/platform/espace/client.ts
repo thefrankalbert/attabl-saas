@@ -1,10 +1,11 @@
 // Un client de la console : son restaurant, son echeance, son etat et son geste.
 // Aucune regle d'argent ni d'echeance ici : elles viennent de lib/billing/due-dates
 // et de platform-dashboard.service, pour que la liste et les chiffres se rejoignent.
-import type { DueAction, DueDate } from '@/lib/billing/due-dates';
+import { dueDateOf, type DueAction, type DueDate } from '@/lib/billing/due-dates';
 import { countClients, lateMoney, moneyWithin30Days } from '@/services/platform-dashboard.service';
 import type { PlatformTenantRow, PlatformUserRow } from '@/types/platform-admin.types';
-import { isUrgent } from '../due-dates/presentation';
+import { isUrgent, remainingBlock } from '../due-dates/presentation';
+import type { VueId } from './contexte';
 
 export type Etat = 'paye' | 'bientot' | 'essai' | 'impaye' | 'fini' | 'ferme' | 'inconnu';
 export type Groupe = 'paying' | 'trial' | 'unpaid' | 'closed' | 'unknown';
@@ -20,16 +21,37 @@ export interface Client {
   due: DueDate;
   /** Faux : aucune echeance lue pour lui. Son dernier paiement n'est donc pas connu ici. */
   suivi: boolean;
+  /** La lecture des echeances a rate : ce qu'il doit est inconnu, jamais "rien". */
+  illisible: boolean;
   groupe: Groupe;
   etat: Etat;
 }
 
 /**
  * L'echeance que la lecture ne rend pas, sans rien inventer : restaurant resilie ou en
- * pause (`lues`), ou echeances illisibles. Illisibles : aucun geste d'argent propose.
+ * pause (`lues`), ou echeances illisibles. Illisibles : aucun paiement propose
+ * (canRecordPayment), mais un blocage se leve toujours.
  */
-function dueSansSuivi(tenant: PlatformTenantRow, email: string | null, lues: boolean): DueDate {
-  const suspended = tenant.suspended_at !== null;
+function dueSansSuivi(
+  tenant: PlatformTenantRow,
+  email: string | null,
+  lues: boolean,
+  now: Date,
+): DueDate {
+  // "Bloque ou non" ne depend que du restaurant : la regle du service, ancienne
+  // suspension sans date comprise. `null` : resilie ou en pause.
+  const seul = dueDateOf(
+    { ...tenant, billing_interval: null },
+    {
+      lastPayment: null,
+      declaredPayment: false,
+      keptOpen: null,
+      contact: { email, phone: null },
+      lastReminderAt: null,
+    },
+    now.getTime(),
+  );
+  const suspended = seul?.suspended ?? tenant.suspended_at !== null;
   const parCarte = tenant.stripe_subscription_id !== null;
   let action: DueAction = lues && !parCarte ? 'renew' : 'none';
   if (suspended) action = 'lift_suspension';
@@ -46,7 +68,9 @@ function dueSansSuivi(tenant: PlatformTenantRow, email: string | null, lues: boo
     paidMonths: null,
     lastPayment: null,
     expectedMethod: null,
-    freezeReason: tenant.freeze_reason ?? tenant.subscription_status,
+    freezeReason: seul
+      ? remainingBlock(seul)
+      : (tenant.freeze_reason ?? tenant.subscription_status),
     autoRenews: parCarte,
     onTrial: false,
     suspended,
@@ -103,7 +127,7 @@ export function clientsDe(
     .map((tenant): Client => {
       const suivi = parId.get(tenant.id)?.due;
       const proprio = proprios.get(tenant.id);
-      const due = suivi ?? dueSansSuivi(tenant, proprio?.email ?? null, dues !== null);
+      const due = suivi ?? dueSansSuivi(tenant, proprio?.email ?? null, dues !== null, now);
       // Le compte du service fait foi : un seul restaurant, donc un seul groupe a 1.
       const compte = countClients([tenant], suivi ? [suivi] : [], now);
       const groupe = GROUPES.find((g) => compte[g] === 1) ?? 'unknown';
@@ -115,6 +139,7 @@ export function clientsDe(
         tenant,
         due,
         suivi: suivi !== undefined,
+        illisible: dues === null,
         groupe,
         etat: etatDe(due, groupe),
       };
@@ -123,6 +148,30 @@ export function clientsDe(
 }
 
 export const aTraiter = (clients: Client[]) => clients.filter((c) => c.suivi && isUrgent(c.due));
+
+/** La couleur de la raison d'un client, la meme partout. */
+export function tonDe({ etat, due }: Client): string {
+  if (etat === 'impaye') return 'text-status-error';
+  const presse = isUrgent(due) || etat === 'bientot' || etat === 'inconnu';
+  return presse && !due.closed && !due.suspended ? 'text-status-warning' : 'text-app-text-muted';
+}
+
+/** Les nombres du menu et de la cloche. `null` : lecture ratee, donc inconnu et jamais zero. */
+export type Nombres = Partial<Record<VueId, number | null>>;
+
+export const nombresDe = (
+  clients: Client[],
+  lus: { tenants: boolean; echeances: boolean },
+  paiements: number | null,
+): Nombres => ({
+  clients: lus.tenants ? clients.length : null,
+  echeances: lus.tenants && lus.echeances ? aTraiter(clients).length : null,
+  paiements,
+});
+
+/** Ce que la cloche annonce : ce qui attend, et ce qu'on n'a pas pu lire. */
+export const alertesDe = (nombres: Nombres) =>
+  (['echeances', 'paiements'] as const).filter((v) => nombres[v] !== 0);
 
 /**
  * "A suivre" : le premier en retard, le prochain a finir et le dernier qui a paye,

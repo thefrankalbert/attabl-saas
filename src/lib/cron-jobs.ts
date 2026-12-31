@@ -29,7 +29,7 @@ export function cronSilenceLimitMs(schedule: string): number {
   return 25 * 60 * MINUTE_MS;
 }
 
-/** Le rythme d'une tache en mots simples : chaque minute, chaque heure, ou l'heure UTC du jour. */
+/** Le rythme d'une tache en mots simples : chaque minute, chaque heure, ou l'heure du jour (UTC, l'heure de Ouagadougou). */
 export function cronRhythm(schedule: string): {
   every: 'minute' | 'hour' | 'night' | 'morning';
   hour: number;

@@ -11,8 +11,7 @@ import {
 import { cn } from '@/lib/utils';
 import type { PlatformTenantRow, PlatformUserRow } from '@/types/platform-admin.types';
 import type { ConfirmActionState } from './ConfirmActionDialog';
-import { WINDOW } from './due-dates/CloseOptionsDialog';
-import { Illisible } from './espace/morceaux';
+import { FENETRE, Illisible } from './espace/morceaux';
 import type { RunAction } from './tenant-confirms';
 import { TenantUsers } from './TenantUsers';
 import { useFocusReturn } from './use-focus-return';
@@ -36,22 +35,17 @@ export function ComptesDialog({
 }) {
   const focusReturn = useFocusReturn();
   const t = useTranslations('admin.platform.espace');
+  const adresse = tenant?.custom_domain ?? tenant?.slug ?? '';
   return (
     <Dialog open={tenant !== null} onOpenChange={(open) => !open && onClose()}>
       {tenant && (
-        <DialogContent
-          {...focusReturn}
-          className={cn(WINDOW, 'max-h-[85dvh] overflow-y-auto sm:max-w-xl')}
-        >
+        <DialogContent {...focusReturn} className={cn(FENETRE, 'sm:max-w-xl')}>
           <DialogHeader>
-            <DialogTitle className="px-8 leading-snug sm:pl-0">
-              {t('comptes.titre', { nom: tenant.name })}
-            </DialogTitle>
+            <DialogTitle>{t('comptes.titre', { nom: tenant.name })}</DialogTitle>
             <DialogDescription className="break-words">
-              {t('comptes.nombre', {
-                nombre: comptes?.length ?? 0,
-                adresse: tenant.custom_domain ?? tenant.slug,
-              })}
+              {comptes
+                ? t('comptes.nombre', { nombre: comptes.length, adresse })
+                : t('comptes.adresse', { adresse })}
             </DialogDescription>
           </DialogHeader>
           {comptes ? (

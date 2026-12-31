@@ -2953,10 +2953,10 @@
       "statusDeleted": "Deleted",
       "emptyTrash": "Trash is empty",
       "noTrashMatch": "No trash result for \"{query}\"",
-      "domainTitle": "Custom domain for {name}",
-      "domainDesc": "Enter the domain the restaurant asked for, after checking it owns it. Also add it in Vercel (Domains). Leave empty to remove the domain.",
-      "domainSave": "Save domain",
-      "domainLabel": "Domain",
+      "domainTitle": "Menu address of {name}",
+      "domainDesc": "Enter the address the restaurant asked for, after checking that it belongs to them. It only works once the technical team has set it up too: let them know. Leave empty to remove it.",
+      "domainSave": "Save the address",
+      "domainLabel": "Address",
       "actionSuspend": "Block",
       "actionUnsuspend": "Reopen",
       "actionLiftSuspension": "Lift the block",
@@ -2990,15 +2990,15 @@
       "doneStillClosed": "Done, but the restaurant stays closed: its subscription or its block keeps it from opening.",
       "settings": {
         "cronTitle": "Scheduled jobs",
-        "cronIntro": "Every run of a job is recorded here. It proves the job runs in production.",
+        "cronIntro": "Every run of a task is recorded here, so you can see that it really works.",
         "cronUnavailable": "Job status cannot be read right now.",
-        "morningSummaryMissing": "The morning due date summary is not sent: no address is set (MOBILE_MONEY_ALERT_EMAIL on Vercel).",
+        "morningSummaryMissing": "The morning summary of due dates is not sent: no email address is set. Ask the technical team to set it.",
         "jobs": {
           "reminders": "Reminders",
-          "freeze-expired-trials": "Freeze expired trials",
-          "reconcile-payments": "Payment reconciliation",
+          "freeze-expired-trials": "Closing of finished trials",
+          "reconcile-payments": "Check of pending payments",
           "trial-idle-emails": "Idle trial follow-up",
-          "mobile-money": "Orange Money subscriptions: reminders and freeze",
+          "mobile-money": "Orange Money subscriptions: reminders and closings",
           "stock-verification": "Stock check: gaps, undeducted sales, cancellations",
           "stock-digest": "Morning summaries: low stock to restaurants, due dates to ATTABL"
         },
@@ -3011,8 +3011,8 @@
         "rhythm": {
           "minute": "Every minute",
           "hour": "Every hour",
-          "night": "Every night at {hour}:00 UTC",
-          "morning": "Every morning at {hour}:00 UTC"
+          "night": "Every night at {hour}:00, Ouagadougou time",
+          "morning": "Every morning at {hour}:00, Ouagadougou time"
         },
         "supportTitle": "Support number",
         "supportIntro": "The WhatsApp and phone number shown on the help page of every restaurant. Left empty, it shows ATTABL's official number (+226 65 56 54 11).",
@@ -3175,9 +3175,9 @@
         "noSmsLabel": "No SMS received for this payment. Where did you check it?",
         "extraRefsLabel": "Other transaction numbers (payment sent in several parts)",
         "extraRefsHint": "Separated by a comma. Leave empty for a single payment.",
-        "freezeCause": "Current freeze: {cause}",
+        "freezeCause": "Closed for: {cause}",
         "smsPayer": "SMS received from {phone}",
-        "balanceKeyMissing": "Balance key missing on the server: no payment is checked automatically. Add MOBILE_MONEY_BALANCE_KEY.",
+        "balanceKeyMissing": "Automatic checking is not set up: every payment goes through you. Ask the technical team to set it up.",
         "balanceOk": "Balance reference set: payments are checked automatically.",
         "balanceMissing": "No balance reference: every payment comes to you. Enter the balance shown in Orange Money.",
         "balanceButton": "Enter real balance",
@@ -3211,7 +3211,7 @@
           "sms_en_retard": "No SMS after 2 h",
           "montant_insuffisant": "Amount received: {amount}",
           "restaurant_suspendu": "Restaurant blocked by you",
-          "restaurant_bloque": "Restaurant frozen (not tied to payment)",
+          "restaurant_bloque": "Restaurant closed (for something other than payment)",
           "abonnement_stripe": "Card subscription already active",
           "changement_de_formule": "Plan change mid-period",
           "sms_absent": "No SMS linked",
@@ -3222,7 +3222,7 @@
           "payeur_different": "The SMS comes from another number than the one declared",
           "montant_superieur": "Amount received is higher: {amount}",
           "sms_deja_utilise": "This SMS already paid for another payment",
-          "gel_carte_a_verifier": "Card-related freeze: check in Stripe that no dispute is open",
+          "gel_carte_a_verifier": "Closed because of the card: check in Stripe that no dispute is open",
           "a_verifier": "To review"
         }
       },
@@ -3247,13 +3247,19 @@
         "emailNotSent": "The email was not sent. Resend the link from the list, or send it by WhatsApp.",
         "recoverySent": "This account is already active. A password reset link was sent by email.",
         "recoveryNotSent": "This account is already active, but the password reset email was not sent.",
-        "frozenNotice": "Restaurant created but frozen: this address already had a free trial.",
+        "frozenNotice": "Restaurant created but closed: this address already had a free trial.",
         "ownerOnlyWarning": "Send this link to the manager only.",
         "sendWhatsApp": "Send by WhatsApp",
         "resendTitle": "New link sent",
         "genericError": "That did not work. Try again.",
-        "prefillNotSaved": "Country, currency and city were not prefilled in the onboarding. Tell the manager to check them.",
-        "auditNotSaved": "The audit entry was not written: you will not be able to resend this link from the console. Send it by WhatsApp now."
+        "prefillNotSaved": "Country, currency and city were not pre-filled in their sign-up. Ask the manager to check them.",
+        "auditNotSaved": "The audit entry was not written: you will not be able to resend this link from the console. Send it by WhatsApp now.",
+        "currencies": {
+          "XOF": "CFA franc (West Africa)",
+          "XAF": "CFA franc (Central Africa)",
+          "EUR": "Euro",
+          "USD": "Dollar"
+        }
       },
       "manualSubscription": {
         "title": "{name} subscription",
@@ -3271,7 +3277,7 @@
         "months": "Paid duration",
         "monthsOption": "{count, plural, =1 {1 month} =12 {12 months (yearly)} other {# months}}",
         "amount": "Amount received",
-        "amountHelp": "Whole FCFA. EUR or USD: in cents.",
+        "amountHelp": "In CFA francs: the exact amount. In euros or dollars: without the decimal point, 49.90 is written 4990.",
         "currency": "Currency",
         "method": "Payment method",
         "methods": {
@@ -3298,7 +3304,7 @@
           "past_due": "Payment late",
           "cancelled": "Cancelled",
           "paused": "Paused",
-          "frozen": "Frozen"
+          "frozen": "Closed"
         },
         "paidByManual": "Manual payment",
         "paidByOrangeMoney": "Orange Money",
@@ -3341,7 +3347,10 @@
         "already": "{count, plural, one {Already kept open # time.} other {Already kept open # times.}}",
         "alreadyUnknown": "Number of earlier extensions: cannot be read right now.",
         "currentEnd": "Current end: {date}.",
-        "endedSince": "Ended on {date}."
+        "endedSince": "Ended on {date}.",
+        "reopenTitle": "Reopen {name}",
+        "reopenDesc": "The restaurant is closed. It reopens right away and takes orders again while its payment is on the way. No amount is recorded.",
+        "reopenSubmit": "Reopen"
       },
       "dueDates": {
         "filterLabel": "Filter by urgency",
@@ -3352,14 +3361,14 @@
             "help": "Unpaid, card declined or restaurant closed."
           },
           "today": {
-            "title": "To handle today",
-            "short": "Today",
-            "help": "3 days or less, or Orange Money to confirm."
+            "title": "3 days or less",
+            "short": "3 days",
+            "help": "Still open: the end is near, or Orange Money is waiting to be confirmed."
           },
           "week": {
-            "title": "7 days or less",
-            "short": "7 days",
-            "help": "To chase or watch this week."
+            "title": "This week",
+            "short": "Week",
+            "help": "To follow up or keep an eye on within 7 days."
           },
           "prepare": {
             "title": "To prepare",
@@ -3370,7 +3379,7 @@
         "headline": {
           "group": "{title}: {count, plural, one {# restaurant} other {# restaurants}}",
           "none": "Nothing urgent this morning",
-          "follow": "{total} to follow, {urgent} urgent"
+          "follow": "{urgent, plural, =0 {Nothing to handle today} other {# to handle today}}, {total} to follow in all"
         },
         "showAll": "Show all ({count, plural, one {# restaurant} other {# restaurants}})",
         "others": "Other restaurants ({count})",
@@ -3396,20 +3405,8 @@
           "missingTitle": "Morning email not set up",
           "missing": "If you do not open this page, nobody warns you about a late payment."
         },
-        "days": {
-          "left": "Left",
-          "late": "Late",
-          "ended": "Ended",
-          "unit": "{count, plural, one {day} other {days}}",
-          "closed": "Closed",
-          "refused": "Declined",
-          "unpaid": "Unpaid",
-          "inProgress": "Pending",
-          "toCheck": "To check",
-          "today": "Today"
-        },
         "status": {
-          "suspendedFrozen": "Closed: blocked and frozen",
+          "suspendedFrozen": "Closed for two reasons",
           "suspended": "Closed: blocked by you",
           "closedDeclared": "Closed, payment declared",
           "omToConfirm": "Orange Money to confirm",
@@ -3417,7 +3414,7 @@
           "cardRefused": "Card declined, still open",
           "unpaidOpen": "Unpaid, still open",
           "toWarn": "To warn",
-          "toRenew": "To renew",
+          "toRenew": "Ending soon",
           "trialEnding": "Trial ending soon",
           "unknown": "Unknown due date",
           "trial": "On trial",
@@ -3437,7 +3434,7 @@
           "dispute": "payment dispute",
           "subscription_deleted": "card subscription deleted",
           "stripe_unpaid": "card unpaid",
-          "trial_expired": "trial over",
+          "trial_expired": "trial ended",
           "past_due_overdue": "card payment overdue",
           "refund": "payment refunded",
           "mobile_money_unpaid": "not renewed",
@@ -3450,7 +3447,7 @@
           "toCheck": "Paid or not: to check",
           "notPaid": "Not paid yet",
           "paidUntil": "Paid until {date}",
-          "trialEnded": "Trial over",
+          "trialEnded": "Trial ended",
           "freeTrial": "Free trial"
         },
         "rest": {
@@ -3467,8 +3464,9 @@
           "recordPayment": "Payment",
           "renew": "Payment",
           "keep_open": "Keep open",
-          "reopen": "Reopen",
-          "confirm_payment": "Confirm the payment"
+          "reopen": "Reopen trial",
+          "confirm_payment": "Confirm the payment",
+          "reopenWaiting": "Reopen while waiting"
         },
         "why": {
           "cardDebit": "Stripe is charging the card",
@@ -3779,7 +3777,8 @@
         },
         "comptes": {
           "titre": "Accounts of {nom}",
-          "nombre": "{nombre, plural, =0 {No account} one {# account} other {# accounts}}, menu address: {adresse}"
+          "nombre": "{nombre, plural, =0 {No account} one {# account} other {# accounts}}, menu address: {adresse}",
+          "adresse": "Menu address: {adresse}"
         },
         "reglage": {
           "rappels": "Reminders",
@@ -3788,7 +3787,8 @@
         "historiquePaiements": {
           "titre": "Latest activity",
           "aide": "The last 20, all clients together."
-        }
+        },
+        "villeInconnue": "City not given"
       }
     },
     "tenants": {

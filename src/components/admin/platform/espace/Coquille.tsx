@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { Notification03Icon, Search01Icon, PanelLeftIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
 import { UpdateAvailableBanner } from '@/components/admin/UpdateAvailableBanner';
@@ -13,12 +12,12 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { SidebarInset, SidebarProvider, useSidebar } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
-import type { Client } from './client';
+import { alertesDe, type Client, type Nombres } from './client';
 import type { Compte } from './CompteMenu';
 import { useEspace, type VueId } from './contexte';
 import { MenuLateral } from './MenuLateral';
 import { BLEU, FILET } from './morceaux';
-import { Recherche } from './Recherche';
+import { Recherche, useRaccourciRecherche } from './Recherche';
 import { useMots } from './use-mots';
 
 /** L'ossature de la console : menu, bandeau, et la seule zone qui defile. */
@@ -35,22 +34,12 @@ export function Coquille({
   surListe: boolean;
   clients: Client[];
   /** Les nombres du menu : clients, echeances a traiter, paiements a regarder. */
-  comptes: Partial<Record<VueId, number>>;
+  comptes: Nombres;
   compte: Compte;
   appVersion?: string;
   children: React.ReactNode;
 }) {
-  const [recherche, setRecherche] = useState(false);
-
-  useEffect(() => {
-    const ouvrir = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() !== 'k' || !(e.metaKey || e.ctrlKey)) return;
-      e.preventDefault();
-      setRecherche((o) => !o);
-    };
-    window.addEventListener('keydown', ouvrir);
-    return () => window.removeEventListener('keydown', ouvrir);
-  }, []);
+  const [recherche, setRecherche] = useRaccourciRecherche();
 
   return (
     <SidebarProvider
@@ -96,14 +85,12 @@ function Bandeau({
   onRecherche,
 }: {
   vue: VueId;
-  comptes: Partial<Record<VueId, number>>;
+  comptes: Nombres;
   appVersion?: string;
   onRecherche: () => void;
 }) {
   const { t, aujourdhui } = useMots();
-  const { aller } = useEspace();
   const { toggleSidebar } = useSidebar();
-  const alertes = (['echeances', 'paiements'] as const).filter((v) => (comptes[v] ?? 0) > 0);
   return (
     <header
       className={cn(
@@ -133,33 +120,46 @@ function Bandeau({
         >
           <HugeiconsIcon icon={Search01Icon} strokeWidth={1.8} />
         </Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={t('alertes.ouvrir')}
-              className="text-app-text-secondary max-md:hidden"
-            >
-              <HugeiconsIcon icon={Notification03Icon} strokeWidth={1.8} />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-72">
-            {alertes.length === 0 && (
-              <DropdownMenuItem disabled>{t('alertes.aucune')}</DropdownMenuItem>
-            )}
-            {alertes.map((v) => (
-              <DropdownMenuItem
-                key={v}
-                className="min-h-9 cursor-pointer"
-                onSelect={() => aller(v)}
-              >
-                {t(`alertes.${v}`, { nombre: comptes[v] ?? 0 })}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <Cloche comptes={comptes} />
       </div>
     </header>
+  );
+}
+
+/** Ce qui attend. Au telephone, comme sur la maquette, les memes nombres sont dans le menu. */
+export function Cloche({ comptes }: { comptes: Nombres }) {
+  const { t } = useMots();
+  const { aller } = useEspace();
+  const alertes = alertesDe(comptes);
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={t('alertes.ouvrir')}
+          className="text-app-text-secondary max-md:hidden"
+        >
+          <HugeiconsIcon icon={Notification03Icon} strokeWidth={1.8} />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-72">
+        {alertes.length === 0 && (
+          <DropdownMenuItem disabled>{t('alertes.aucune')}</DropdownMenuItem>
+        )}
+        {alertes.map((v) => {
+          const nombre = comptes[v] ?? null;
+          return (
+            <DropdownMenuItem key={v} className="min-h-9 cursor-pointer" onSelect={() => aller(v)}>
+              {nombre === null ? (
+                <span className="text-status-error">{t(`illisible.${v}`)}</span>
+              ) : (
+                t(`alertes.${v}`, { nombre })
+              )}
+            </DropdownMenuItem>
+          );
+        })}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

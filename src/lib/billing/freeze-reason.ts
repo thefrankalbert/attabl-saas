@@ -65,7 +65,7 @@ const FREEZE_REASON_LABELS: Record<FreezeReason, string> = {
   dispute: 'litige de paiement',
   subscription_deleted: 'abonnement carte supprimé',
   stripe_unpaid: 'carte impayée',
-  trial_expired: 'essai terminé',
+  trial_expired: 'essai fini',
   past_due_overdue: 'impayé carte',
   refund: 'paiement remboursé',
   mobile_money_unpaid: 'période payée non renouvelée',

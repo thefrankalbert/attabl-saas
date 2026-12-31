@@ -14,7 +14,7 @@ import { CreateClientDialog } from './CreateClientDialog';
 import { CloseOptionsDialog } from './due-dates/CloseOptionsDialog';
 import { DueDatesPanel } from './due-dates/DueDatesPanel';
 import { useDueGestures } from './due-dates/use-due-gestures';
-import { aTraiter, clientsDe } from './espace/client';
+import { clientsDe, nombresDe } from './espace/client';
 import { PageClients } from './espace/PageClients';
 import { EspaceProvider } from './espace/contexte';
 import { Coquille } from './espace/Coquille';
@@ -115,13 +115,14 @@ export function PlatformConsole({
     onConfirm: setConfirm,
     onSubscription: (tn) =>
       setSubscriptionTarget({ id: tn.id, name: tn.name, currency: tn.currency }),
-    onKeepOpen: (tn, currentEnd) =>
+    onKeepOpen: (tn, currentEnd, closed) =>
       setKeepOpenTarget({
         id: tn.id,
         name: tn.name,
         openedAt: Date.now(),
         already: keepOpenCounts ? (keepOpenCounts[tn.id] ?? 0) : null,
         currentEnd,
+        closed,
       }),
     onImpersonate: impersonate,
     onTeam: (due) => setComptesDe(due.id),
@@ -134,13 +135,8 @@ export function PlatformConsole({
       return (
         <div className="mx-auto w-full max-w-5xl p-4 md:p-5">
           <DueDatesPanel
-            dues={dueDates}
-            tenants={tenants}
-            renderedAt={renderedAt}
+            clients={tenantsFailed || !dueDates ? null : clients}
             emailReady={morningSummaryReady}
-            pending={isPending}
-            onGesture={onDueGesture}
-            onRetry={relire}
           />
         </div>
       );
@@ -218,17 +214,18 @@ export function PlatformConsole({
         ouvrirFiche,
         onGeste: (client, geste) => onDueGesture(client.due, geste),
         relire,
+        reverifiable,
       }}
     >
       <Coquille
         vue={vue}
         surListe={vue === 'clients' && !id}
         clients={clients}
-        comptes={{
-          clients: tenantsFailed ? undefined : clients.length,
-          echeances: aTraiter(clients).length,
-          paiements: mobileMoneyReview?.items.length,
-        }}
+        comptes={nombresDe(
+          clients,
+          { tenants: !tenantsFailed, echeances: dueDates !== null },
+          mobileMoneyReview?.items.length ?? null,
+        )}
         compte={{ nom: accountName, isDark, onTheme: toggle }}
         appVersion={appVersion}
       >

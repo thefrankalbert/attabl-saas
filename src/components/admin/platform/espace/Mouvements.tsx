@@ -29,13 +29,14 @@ export function DetailMouvement({ m }: { m: Movement }) {
     );
   }
   if (m.keptOpenUntil) return t('jusquAu', { date: day(m.keptOpenUntil) });
-  if (m.kind === 'blocked' || m.kind === 'trashed') return t('parVous');
+  // `trashed` ne dit pas par qui : le proprietaire ferme aussi son restaurant lui-meme.
+  if (m.kind === 'blocked') return t('parVous');
   return m.stillClosed ? t('resteFerme') : null;
 }
 
 /** Un mouvement dont `DetailMouvement` dit quelque chose. */
-const aDetail = (m: Movement) =>
-  !!m.payment || !!m.keptOpenUntil || m.stillClosed || m.kind === 'blocked' || m.kind === 'trashed';
+export const aDetail = (m: Movement) =>
+  !!m.payment || !!m.keptOpenUntil || m.stillClosed || m.kind === 'blocked';
 
 /** Les mouvements en lignes. Un nom s'ouvre quand le restaurant est encore la. */
 export function ListeMouvements({
@@ -61,6 +62,7 @@ export function ListeMouvements({
             className={cn(
               'flex h-9 items-center gap-3 border-t text-[13px] max-sm:h-12',
               detaille && 'max-sm:h-auto max-sm:flex-wrap max-sm:gap-y-0 max-sm:pb-2.5',
+              detaille && !ouvrable && 'max-sm:pt-2.5',
               FILET,
             )}
           >
@@ -100,7 +102,9 @@ export function ListeMouvements({
                 'shrink-0 text-app-text-secondary tabular-nums',
                 PETIT,
                 // Sous le nom, aligne sur lui.
-                detaille && 'max-sm:-mt-2 max-sm:basis-full max-sm:pl-[86px]',
+                detaille && 'max-sm:pointer-events-none max-sm:basis-full max-sm:pl-[86px]',
+                // Le nom qui s'ouvre fait 44 px de haut : le vide sous lui est repris ici.
+                detaille && ouvrable && 'max-sm:-mt-2',
               )}
             >
               <span className="sm:hidden">{t(`mouvements.${m.kind}`)}</span>

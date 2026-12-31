@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 import { noActionKey } from '../due-dates/presentation';
 import { doitPayer, partRestante, vaPayer, type Client } from './client';
 import { useEspace } from './contexte';
-import { Carte, FILET, Montant, Periode, PETIT } from './morceaux';
+import { Carte, FILET, Illisible, Montant, Periode, PETIT } from './morceaux';
 import { totalPaye } from './total-paye';
 import type { Historique } from './use-historique';
 import { useMots } from './use-mots';
@@ -113,6 +113,14 @@ export function ProchainPaiement({ client }: { client: Client }) {
   const { now } = useEspace();
   const { due } = client;
   const { lastPayment, endsAt } = due;
+  if (client.illisible) {
+    return (
+      <Carte className="p-4">
+        <p className="text-[13px] text-app-text-secondary max-md:text-sm">{t('prochain.titre')}</p>
+        <Illisible quoi={t('illisible.echeances')} className="mt-2" />
+      </Carte>
+    );
+  }
   const doit = doitPayer(due);
   const date = endsAt ? jourEntier(endsAt) : null;
 

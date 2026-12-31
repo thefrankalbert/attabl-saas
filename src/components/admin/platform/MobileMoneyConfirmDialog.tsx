@@ -14,6 +14,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { MobileMoneyReviewItem } from '@/services/mobile-money-review.service';
+import { cn } from '@/lib/utils';
+import { ACCENT, FENETRE } from './espace/morceaux';
 import { useFocusReturn } from './use-focus-return';
 
 export type MobileMoneyDecision =
@@ -65,7 +67,7 @@ export function MobileMoneyConfirmDialog({
 
   return (
     <Dialog open={item !== null} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent {...focusReturn} className="sm:max-w-sm">
+      <DialogContent {...focusReturn} className={cn(FENETRE, 'sm:max-w-sm')}>
         <DialogHeader>
           <DialogTitle>{t('confirmTitle', { restaurant: item?.restaurant ?? '' })}</DialogTitle>
           <DialogDescription>{item?.transactionRef}</DialogDescription>
@@ -100,7 +102,7 @@ export function MobileMoneyConfirmDialog({
         )}
         <DialogFooter>
           <Button
-            className="min-h-11 w-full sm:min-h-9"
+            className={cn(ACCENT, 'min-h-11 w-full')}
             disabled={pending || received === '' || (needsReason && reason.trim() === '')}
             onClick={() =>
               item &&

@@ -4,7 +4,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import type { Movement } from '@/services/platform-dashboard.service';
 import { Carte, Illisible, PETIT, TitreCarte } from './morceaux';
-import { DetailMouvement, TONS } from './Mouvements';
+import { aDetail, DetailMouvement, TONS } from './Mouvements';
 import { useMots } from './use-mots';
 
 /** Ce qui s'est passe pour ce client, le plus recent d'abord. */
@@ -54,9 +54,7 @@ export function FicheMouvements({
 function Suite({ m }: { m: Movement }) {
   const { t } = useMots();
   if (m.kind === 'arrived') return <> · {t('fiche.essaiOffert')}</>;
-  if (m.kind === 'restored' || m.kind === 'unblocked') {
-    return m.stillClosed ? <> · {t('resteFerme')}</> : null;
-  }
+  if (!aDetail(m)) return null;
   return (
     <>
       {' · '}

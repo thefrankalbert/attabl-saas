@@ -38,7 +38,7 @@ const MESSAGES: Record<string, string> = {
   unknown_payment: 'Paiement introuvable.',
   invalid_decision: 'Décision invalide.',
   tenant_in_dispute:
-    'Restaurant gelé pour un litige de paiement : réglez le litige avant de confirmer.',
+    'Restaurant fermé pour un litige de paiement : réglez le litige avant de confirmer.',
   stripe_still_active:
     'Ce restaurant a encore un abonnement par carte : résiliez-le dans Stripe avant de confirmer.',
   extra_sms_unverified:
@@ -46,7 +46,7 @@ const MESSAGES: Record<string, string> = {
   extra_sms_unavailable:
     'Un des numéros de transaction supplémentaires est inconnu ou déjà utilisé.',
   tenant_stripe_unpaid:
-    'Restaurant gelé pour une facture carte impayée : réglez-la dans Stripe avant.',
+    'Restaurant fermé pour une facture carte impayée : réglez-la dans Stripe avant.',
   actor_required: 'Auteur de la décision inconnu.',
 };
 

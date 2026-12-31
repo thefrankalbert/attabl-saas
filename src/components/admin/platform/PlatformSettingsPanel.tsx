@@ -9,23 +9,11 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { actionUpdateSupportContact } from '@/app/actions/platform-admin';
 import { useReverification } from '@/components/shared/mfa/ReverificationDialog';
-import { Carte } from './espace/morceaux';
-import { ScheduledJobs } from './ScheduledJobs';
-import type { CronHeartbeat } from '@/services/platform-settings.service';
+import { cn } from '@/lib/utils';
+import { ACCENT, Carte } from './espace/morceaux';
 
-interface PlatformSettingsPanelProps {
-  heartbeats: CronHeartbeat[];
-  supportPhone: string;
-  /** Faux : aucune adresse, le resume du matin ne part pas. */
-  morningSummaryReady: boolean;
-}
-
-/** Reglages communs a tous les restaurants et preuve que les taches tournent. */
-export function PlatformSettingsPanel({
-  heartbeats,
-  supportPhone,
-  morningSummaryReady,
-}: PlatformSettingsPanelProps) {
+/** Le numero du support, commun a tous les restaurants. */
+export function PlatformSettingsPanel({ supportPhone }: { supportPhone: string }) {
   const t = useTranslations('admin.platform.settings');
   const router = useRouter();
   const [phone, setPhone] = useState(supportPhone);
@@ -44,45 +32,31 @@ export function PlatformSettingsPanel({
     });
 
   return (
-    <div className="flex flex-col gap-5">
-      <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-semibold text-app-text">{t('cronTitle')}</h2>
-        <p className="text-sm text-app-text-muted">{t('cronIntro')}</p>
-        {heartbeats.length === 0 && (
-          <p className="text-sm font-medium text-status-error">{t('cronUnavailable')}</p>
-        )}
-        {!morningSummaryReady && (
-          <p className="text-sm font-medium text-status-error">{t('morningSummaryMissing')}</p>
-        )}
-        {heartbeats.length > 0 && <ScheduledJobs heartbeats={heartbeats} />}
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-semibold text-app-text">{t('supportTitle')}</h2>
-        <p className="text-sm text-app-text-muted">{t('supportIntro')}</p>
-        <Carte className="flex flex-col gap-3 p-4 sm:flex-row sm:items-end">
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <Label htmlFor="support-phone">{t('supportLabel')}</Label>
-            <Input
-              id="support-phone"
-              type="tel"
-              inputMode="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="+226 70 00 00 00"
-              className="max-lg:h-11"
-            />
-          </div>
-          <Button
+    <section className="flex flex-col gap-3">
+      <h2 className="text-sm font-semibold text-app-text">{t('supportTitle')}</h2>
+      <p className="text-sm text-app-text-muted">{t('supportIntro')}</p>
+      <Carte className="flex flex-col gap-3 p-4 sm:flex-row sm:items-end">
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <Label htmlFor="support-phone">{t('supportLabel')}</Label>
+          <Input
+            id="support-phone"
+            type="tel"
+            inputMode="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="+226 70 00 00 00"
             className="max-lg:h-11"
-            onClick={save}
-            disabled={isPending || phone.trim() === supportPhone}
-          >
-            {isPending ? t('saving') : t('save')}
-          </Button>
-        </Carte>
-      </section>
+          />
+        </div>
+        <Button
+          className={cn(ACCENT, 'max-lg:h-11')}
+          onClick={save}
+          disabled={isPending || phone.trim() === supportPhone}
+        >
+          {isPending ? t('saving') : t('save')}
+        </Button>
+      </Carte>
       {dialog}
-    </div>
+    </section>
   );
 }

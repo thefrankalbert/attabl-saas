@@ -17,6 +17,8 @@ export interface Espace {
   onGeste: (client: Client, geste: DueGesture) => void;
   /** Relire les donnees du serveur. */
   relire: () => void;
+  /** Rejoue une action apres un nouveau code, quand le serveur en demande un. */
+  reverifiable: <T extends { code?: string }>(fn: () => Promise<T>) => Promise<T>;
 }
 
 const EspaceContexte = createContext<Espace | null>(null);

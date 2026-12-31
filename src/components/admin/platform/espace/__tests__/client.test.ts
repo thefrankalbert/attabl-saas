@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { DueDate } from '@/lib/billing/due-dates';
 import { countClients } from '@/services/platform-dashboard.service';
 import type { PlatformUserRow } from '@/types/platform-admin.types';
+import { canRecordPayment, mainGesture } from '../../due-dates/presentation';
 import {
+  alertesDe,
   aSuivre,
   aTraiter,
   clientsDe,
@@ -12,6 +14,7 @@ import {
   filtrer,
   GROUPES,
   initiales,
+  nombresDe,
   partRestante,
   quand,
   type Filtres,
@@ -52,8 +55,26 @@ describe('l etat de chaque client', () => {
     const [c] = clientsDe([restaurant()], null, [], maintenant);
     expect(c).toMatchObject({ suivi: false, etat: 'inconnu' });
     expect(c.due.action).toBe('none');
+    expect(c.illisible).toBe(true);
+    expect(canRecordPayment(c.due, c.tenant, c.suivi)).toBe(false);
+    // Resilie, echeances lues : rien ne manque, et un paiement peut le reprendre.
+    expect(un('resilie')).toMatchObject({ suivi: false, illisible: false });
+    expect(canRecordPayment(un('resilie').due, un('resilie').tenant, false)).toBe(true);
     const [suspendu] = clientsDe([cas('suspendu').tenant], null, [], maintenant);
     expect(suspendu.due.action).toBe('lift_suspension');
+  });
+
+  it('echeances illisibles : une ancienne suspension, sans date, se leve toujours', () => {
+    const ancienne = restaurant({ is_active: false, suspended_at: null });
+    const [c] = clientsDe([ancienne], null, [], maintenant);
+    expect(mainGesture(c.due, c.tenant, NOW)).toEqual({
+      key: 'reactivate',
+      gesture: 'lift_suspension',
+    });
+    // Temoins : un essai fini et un gel ne sont pas des blocages d'ATTABL.
+    for (const nom of ['essaiFini', 'impayeFerme']) {
+      expect(clientsDe([cas(nom).tenant], null, [], maintenant)[0].due.action).toBe('none');
+    }
   });
 
   it('resilie : un paiement peut le reprendre, sauf par carte', () => {
@@ -117,6 +138,26 @@ describe('l ordre et ce qui attend', () => {
     );
     expect(noms(aSuivre(choisis))).toEqual(['impayeOuvert', 'finitBientot', 'aJour']);
     expect(aSuivre([])).toEqual([]);
+  });
+});
+
+describe('les nombres du menu et de la cloche', () => {
+  const lus = { tenants: true, echeances: true };
+
+  it('une lecture ratee est inconnue, jamais zero, et la cloche la signale', () => {
+    const nombres = nombresDe([], { tenants: true, echeances: false }, null);
+    expect(nombres).toEqual({ clients: 0, echeances: null, paiements: null });
+    expect(alertesDe(nombres)).toEqual(['echeances', 'paiements']);
+    expect(nombresDe([], { tenants: false, echeances: false }, 0).clients).toBeNull();
+    // Restaurants illisibles : les echeances n'ont plus de client, ce n'est pas un zero.
+    expect(nombresDe([], { tenants: false, echeances: true }, 0).echeances).toBeNull();
+  });
+
+  it('tout lu : ce qui attend, et rien quand rien n attend', () => {
+    expect(alertesDe(nombresDe([], lus, 0))).toEqual([]);
+    const nombres = nombresDe(clients, lus, 0);
+    expect(nombres.echeances).toBe(aTraiter(clients).length);
+    expect(alertesDe(nombres)).toEqual(['echeances']);
   });
 });
 

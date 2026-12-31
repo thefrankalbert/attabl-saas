@@ -170,9 +170,8 @@ export function Illisible({ quoi, className }: { quoi: string; className?: strin
   );
 }
 
-/** Le seul accent de l'ecran (--bleu) : le geste principal de la fiche. */
-export const ACCENT =
-  'border border-foreground/10 !bg-(--bleu) !text-white font-medium shadow-[inset_0_1px_0_0_rgb(255_255_255/0.18)] hover:brightness-90';
+/** Le seul accent de l'ecran : le geste principal, y compris dans une fenetre, hors de la coquille. */
+export const ACCENT = `${BLEU} border border-foreground/10 !bg-(--bleu) !text-white font-medium shadow-[inset_0_1px_0_0_rgb(255_255_255/0.18)] hover:brightness-90`;
 export const DISCRET =
   'border border-foreground/[0.13] bg-gradient-to-b from-app-card to-foreground/[0.03] text-app-text shadow-[0_1px_2px_0_rgb(16_24_40/0.06)] hover:bg-foreground/[0.05] dark:from-transparent dark:to-transparent dark:border-foreground/[0.09] dark:bg-foreground/[0.04] dark:shadow-[inset_0_1px_0_0_rgb(255_255_255/0.05)] dark:hover:bg-foreground/[0.08]';
 /** Texte secondaire : 12 px a l'ordinateur, 13 px au telephone. */
@@ -181,3 +180,10 @@ export const FILET = 'border-foreground/[0.08] dark:border-foreground/[0.06]';
 /** Champ creuse : recherche du menu et de la liste. */
 export const CREUX =
   'border border-foreground/10 bg-foreground/[0.03] shadow-[inset_0_1px_2px_0_rgb(0_0_0/0.06)] dark:border-foreground/[0.07] dark:bg-black/25 dark:shadow-[inset_0_1px_2px_0_rgb(0_0_0/0.3)]';
+/** La croix du composant partage fait 16 px : 44 px, reglee d'ici sans le modifier. */
+export const CROIX =
+  '[&>button:last-child]:top-0.5 [&>button:last-child]:right-0.5 [&>button:last-child]:flex [&>button:last-child]:size-11 [&>button:last-child]:items-center [&>button:last-child]:justify-center';
+/** Une fenetre de la console : croix, champs et listes de 44 px au telephone, titre loin de la croix. */
+export const FENETRE = `${CROIX} max-h-[90dvh] overflow-y-auto max-sm:pb-[calc(env(safe-area-inset-bottom)+1.5rem)] [&_h2]:px-8 [&_h2]:leading-snug sm:[&_h2]:pl-0 max-lg:[&_input]:h-11 max-lg:[&_button[role=combobox]]:h-11`;
+/** Les choix d'une liste ouverte : elle s'affiche hors de la fenetre. */
+export const CHOIX = 'max-lg:[&_[role=option]]:min-h-11';

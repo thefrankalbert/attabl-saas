@@ -35,7 +35,7 @@ import type {
   MobileMoneyReviewItem,
 } from '@/services/mobile-money-review.service';
 import { cn } from '@/lib/utils';
-import { Carte, DISCRET } from './espace/morceaux';
+import { ACCENT, Carte, CHOIX, DISCRET, FENETRE } from './espace/morceaux';
 import {
   fcfa,
   MobileMoneyConfirmDialog,
@@ -116,7 +116,7 @@ export function MobileMoneyReviewPanel({
     <div className="flex gap-2">
       <Button
         size="sm"
-        className="min-h-11 flex-1 lg:min-h-9"
+        className={cn(ACCENT, 'min-h-11 flex-1 lg:min-h-9')}
         disabled={pending}
         onClick={() => setToConfirm(i)}
       >
@@ -271,7 +271,7 @@ export function MobileMoneyReviewPanel({
       />
 
       <Dialog open={toRefuse !== null} onOpenChange={(o) => !o && setToRefuse(null)}>
-        <DialogContent {...focusReturn} className="sm:max-w-sm">
+        <DialogContent {...focusReturn} className={cn(FENETRE, 'sm:max-w-sm')}>
           <DialogHeader>
             <DialogTitle>
               {t('refuseTitle', { restaurant: toRefuse?.restaurant ?? '' })}
@@ -285,7 +285,7 @@ export function MobileMoneyReviewPanel({
             <SelectTrigger aria-label={t('refuseReasonLabel')}>
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className={CHOIX}>
               {REFUSE_REASONS.map((r) => (
                 <SelectItem key={r} value={r}>
                   {t(`refuseReasons.${r}`)}
@@ -296,7 +296,7 @@ export function MobileMoneyReviewPanel({
           <DialogFooter>
             <Button
               variant="destructive"
-              className="min-h-11 w-full sm:min-h-9"
+              className="min-h-11 w-full"
               disabled={pending}
               onClick={() =>
                 toRefuse &&

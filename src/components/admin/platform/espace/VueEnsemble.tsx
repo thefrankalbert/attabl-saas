@@ -146,7 +146,7 @@ function NouveauxArrives({
                     {c.nom}
                   </span>
                   <span className={cn('block truncate font-normal text-app-text-muted', PETIT)}>
-                    {c.ville ?? c.tenant.slug}
+                    {c.ville ?? t('villeInconnue')}
                   </span>
                 </span>
                 <span className={cn('font-mono font-normal text-app-text-secondary', PETIT)}>

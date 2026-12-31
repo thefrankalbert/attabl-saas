@@ -10,6 +10,7 @@ import type { CronHeartbeat } from '@/services/platform-settings.service';
 import type { PlatformTenantRow } from '@/types/platform-admin.types';
 import { PlatformSettingsPanel } from '../PlatformSettingsPanel';
 import { ReminderStatsPanel } from '../ReminderStatsPanel';
+import { ScheduledJobsSection } from '../ScheduledJobs';
 import type { RunAction } from '../tenant-confirms';
 import { TrashList } from '../TrashList';
 import { useEspace } from './contexte';
@@ -36,13 +37,16 @@ export function PageReglages({
 }) {
   const { t } = useMots();
   const { now, pending } = useEspace();
+  // Les taches se lisent en dernier, sauf quand l'une d'elles est en panne ou illisible.
+  const panne =
+    !morningSummaryReady || heartbeats.length === 0 || heartbeats.some((h) => h.needsAttention);
+  const taches = (
+    <ScheduledJobsSection heartbeats={heartbeats} morningSummaryReady={morningSummaryReady} />
+  );
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 p-4 md:p-5">
-      <PlatformSettingsPanel
-        morningSummaryReady={morningSummaryReady}
-        heartbeats={heartbeats}
-        supportPhone={supportPhone}
-      />
+      {panne && taches}
+      <PlatformSettingsPanel supportPhone={supportPhone} />
       <section className="flex flex-col gap-3">
         <h2 className="text-sm font-semibold text-app-text">{t('reglage.rappels')}</h2>
         {reminderStats ? (
@@ -66,6 +70,7 @@ export function PageReglages({
       ) : (
         <Illisible quoi={t('illisible.clients')} />
       )}
+      {!panne && taches}
     </div>
   );
 }

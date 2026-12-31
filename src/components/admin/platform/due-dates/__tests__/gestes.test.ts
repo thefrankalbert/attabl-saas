@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cas, NOW } from '../../espace/__tests__/fixtures';
+import { cas, echeance, jour, NOW, restaurant } from '../../espace/__tests__/fixtures';
 import { canKeepOpen, canRecordPayment, mainGesture } from '../presentation';
 
 // Un meme etat donne le meme geste partout : toutes les pages lisent `mainGesture`.
@@ -33,6 +33,19 @@ describe('le geste principal, etat par etat', () => {
     ['carteRefusee', null, false, false],
   ])('%s', (nom, principal, paiement, garder) => {
     expect(gestes(nom)).toEqual({ principal, paiement, garder });
+  });
+
+  it('"Garder ouvert" ne se propose plus a 30 jours : rien ne prolongerait', () => {
+    const essai = (jours: number) => {
+      const tenant = restaurant({
+        subscription_status: 'trial',
+        subscription_current_period_end: null,
+        trial_ends_at: jour(jours),
+      });
+      return canKeepOpen(echeance(tenant)!, tenant, NOW);
+    };
+    expect(essai(29)).toBe(true);
+    expect(essai(30)).toBe(false);
   });
 
   it('sans la ligne du restaurant, "Garder ouvert" ne se propose pas', () => {

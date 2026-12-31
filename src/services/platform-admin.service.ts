@@ -176,7 +176,7 @@ export function createPlatformAdminService(
     if (tenant.subscription_status === 'frozen') {
       const cause = freezeReasonLabel(tenant.freeze_reason);
       throw new ServiceError(
-        `Ce restaurant est gelé${cause ? ` (${cause})` : ''}. Son abonnement doit repartir avant de ${geste}.`,
+        `Ce restaurant est fermé${cause ? ` (${cause})` : ''}. Son abonnement doit repartir avant de ${geste}.`,
         'VALIDATION',
       );
     }

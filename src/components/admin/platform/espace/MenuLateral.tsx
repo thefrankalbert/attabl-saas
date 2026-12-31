@@ -26,7 +26,7 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
-import { aSuivre, doitPayer, type Client } from './client';
+import { aSuivre, doitPayer, type Client, type Nombres } from './client';
 import { CompteMenu, type Compte } from './CompteMenu';
 import { useEspace, type VueId } from './contexte';
 import { BLEU, CREUX, FILET, Initiales } from './morceaux';
@@ -58,7 +58,7 @@ export function MenuLateral({
   /** La liste des clients porte deja sa recherche. */
   surListe: boolean;
   clients: Client[];
-  comptes: Partial<Record<VueId, number>>;
+  comptes: Nombres;
   compte: Compte;
   onRecherche: () => void;
 }) {
@@ -81,7 +81,7 @@ export function MenuLateral({
 
   const ligne = (id: VueId, icone: IconSvgElement) => {
     const active = id === vue;
-    const nombre = comptes[id] ?? 0;
+    const nombre = comptes[id];
     return (
       <SidebarMenuItem key={id}>
         <SidebarMenuButton
@@ -99,9 +99,14 @@ export function MenuLateral({
             />
           )}
         </SidebarMenuButton>
-        {nombre > 0 && !active && (
-          <SidebarMenuBadge className="right-2.5 text-xs tabular-nums text-app-text-muted max-md:text-[13px]">
-            {nombre}
+        {nombre !== undefined && nombre !== 0 && !active && (
+          <SidebarMenuBadge className="right-2.5 text-xs tabular-nums text-app-text-muted max-md:top-3! max-md:text-[13px]">
+            {nombre ?? (
+              <>
+                <span aria-hidden>?</span>
+                <span className="sr-only">{t('etats.inconnu')}</span>
+              </>
+            )}
           </SidebarMenuBadge>
         )}
       </SidebarMenuItem>

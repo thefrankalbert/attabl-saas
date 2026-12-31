@@ -5,17 +5,12 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { BoutonGeste } from './BoutonGeste';
-import { aTraiter, type Client } from './client';
+import { aTraiter, tonDe, type Client } from './client';
 import { useEspace } from './contexte';
 import { Carte, FILET, Illisible, Initiales, PETIT, TitreCarte } from './morceaux';
 import { useMots } from './use-mots';
 
 const MONTRES = 5;
-
-const tonDe = (c: Client) => {
-  if (c.etat === 'impaye') return 'text-status-error';
-  return c.due.closed ? 'text-app-text-muted' : 'text-status-warning';
-};
 
 /** Ce qui attend une decision, avec son geste. Le reste est dans Echeances. */
 export function ATraiter({ clients, lus }: { clients: Client[]; lus: boolean }) {

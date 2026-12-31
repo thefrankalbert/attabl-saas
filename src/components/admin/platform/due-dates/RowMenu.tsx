@@ -27,7 +27,7 @@ import {
 import type { DueDate } from '@/lib/billing/due-dates';
 import type { PlatformTenantRow } from '@/types/platform-admin.types';
 import { cn } from '@/lib/utils';
-import { canKeepOpen, canRecordPayment, mainGesture } from './presentation';
+import { canKeepOpen, canRecordPayment, keepOpenKey, mainGesture } from './presentation';
 import { useDueWords } from './use-due-words';
 
 /** Les gestes d'une ligne : chacun ouvre une fenetre ou une action deja existante. */
@@ -77,7 +77,7 @@ export function RowMenu({
   // Le geste principal a deja son bouton : le menu porte les autres.
   const main = mainGesture(due, tenant, now)?.gesture;
   const extendable = main !== 'keep_open' && canKeepOpen(due, tenant, now);
-  const recordable = main !== 'renew' && canRecordPayment(due, tenant);
+  const recordable = main !== 'renew' && canRecordPayment(due, tenant, followed);
   // "Plus longtemps" quand il tient deja sans paiement.
   const longer = due.state === 'trial' || due.state === 'awaiting_payment';
   return (
@@ -149,7 +149,7 @@ export function RowMenu({
         {extendable && (
           <DropdownMenuItem className={ITEM} onSelect={choisir('keep_open')}>
             <HugeiconsIcon icon={Time04Icon} />{' '}
-            {t(longer ? 'menu.keepLonger' : 'actions.keep_open')}
+            {t(longer ? 'menu.keepLonger' : `actions.${keepOpenKey(due)}`)}
           </DropdownMenuItem>
         )}
         {!onFile && (
