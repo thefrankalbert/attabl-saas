@@ -55,7 +55,7 @@ export function TipSelector({
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        'flex-1 rounded-lg py-2 min-h-[44px] text-xs font-bold tabular-nums',
+        'flex-1 rounded-lg px-2 py-2 min-h-[44px] text-xs font-bold tabular-nums',
         selected ? ACTIVE : IDLE,
       )}
     >
