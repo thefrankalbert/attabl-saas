@@ -256,7 +256,7 @@ export function ManualSubscriptionDialog({
           </Alert>
         )}
         {expected === null ? (
-          <Alert>
+          <Alert className="border-app-border">
             <AlertDescription className="text-sm">
               {t('priceUnknown', { currency: values.currency })}
             </AlertDescription>

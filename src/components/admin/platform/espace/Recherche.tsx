@@ -30,7 +30,7 @@ export function Recherche({
   const { ouvrirFiche } = useEspace();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-[520px] [&_[cmdk-input-wrapper]]:pr-12">
+      <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-[520px] [&_[cmdk-input-wrapper]]:border-app-border [&_[cmdk-input-wrapper]]:pr-12">
         <DialogTitle className="sr-only">{t('recherche.titre')}</DialogTitle>
         <DialogDescription className="sr-only">{t('recherche.aide')}</DialogDescription>
         <Command>
@@ -54,7 +54,13 @@ export function Recherche({
                 >
                   <Initiales nom={c.nom} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px] font-medium">{c.nom}</span>
+                    <span
+                      className="block truncate text-[13px] font-medium"
+                      title={c.nom}
+                      data-troncature-voulue=""
+                    >
+                      {c.nom}
+                    </span>
                     <span className="block truncate text-xs text-app-text-muted">
                       {c.ville ?? c.tenant.slug}
                     </span>

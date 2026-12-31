@@ -59,14 +59,22 @@ export function TrashList({
               >
                 <div className="flex min-w-0 flex-col gap-1">
                   <div className="flex min-w-0 items-center gap-2">
-                    <span className="truncate font-medium" title={tn.name}>
+                    <span
+                      className="truncate font-medium"
+                      title={tn.name}
+                      data-troncature-voulue=""
+                    >
                       {tn.name}
                     </span>
                     <span className="shrink-0">
                       <TenantStatusBadge tn={tn} now={now} />
                     </span>
                   </div>
-                  <span className="truncate text-xs text-app-text-secondary" title={tn.slug}>
+                  <span
+                    className="truncate text-xs text-app-text-secondary"
+                    title={tn.slug}
+                    data-troncature-voulue=""
+                  >
                     {tn.slug}
                   </span>
                 </div>

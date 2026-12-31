@@ -43,11 +43,11 @@ export function FicheContact({ client }: { client: Client }) {
               aria-hidden
             />
             {href ? (
-              <a href={href} className={LIEN} title={mot ?? undefined}>
+              <a href={href} className={LIEN} title={mot ?? undefined} data-troncature-voulue="">
                 {mot}
               </a>
             ) : (
-              <span className="truncate" title={mot ?? undefined}>
+              <span className="truncate" title={mot ?? undefined} data-troncature-voulue="">
                 {mot}
               </span>
             )}

@@ -123,10 +123,16 @@ function Ligne({ client, enAttente }: { client: Client; enAttente: boolean }) {
         >
           <Initiales nom={client.nom} />
           <span className="min-w-0">
-            <span className="block max-w-60 truncate text-[13px] font-medium leading-[1.429] text-app-text xl:max-w-40 2xl:max-w-80">
+            <span
+              className="block max-w-60 truncate text-[13px] font-medium leading-[1.429] text-app-text xl:max-w-40 2xl:max-w-80"
+              data-troncature-voulue=""
+            >
               {client.nom}
             </span>
-            <span className="block max-w-60 truncate text-xs text-app-text-muted xl:max-w-40 2xl:max-w-80">
+            <span
+              className="block max-w-60 truncate text-xs text-app-text-muted xl:max-w-40 2xl:max-w-80"
+              data-troncature-voulue=""
+            >
               {enAttente ? (
                 <span className="text-status-warning">{t('liste.activation')}</span>
               ) : (
@@ -143,8 +149,8 @@ function Ligne({ client, enAttente }: { client: Client; enAttente: boolean }) {
         {formule(client)}
       </TableCell>
       <TableCell className="w-60 py-0">
-        <div className="flex items-baseline justify-between gap-2 text-xs">
-          <span className="truncate text-app-text-secondary">{periode(client)}</span>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-2 text-xs xl:min-w-44">
+          <span className="text-app-text-secondary">{periode(client)}</span>
           <span
             className={cn(
               'shrink-0 font-mono',

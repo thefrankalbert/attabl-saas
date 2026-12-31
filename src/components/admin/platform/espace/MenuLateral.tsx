@@ -164,7 +164,9 @@ export function MenuLateral({
                           nom={c.nom}
                           className="size-6 rounded-md [&_span]:rounded-md [&_span]:text-[10px] max-md:[&_span]:text-[13px]"
                         />
-                        <span className="truncate">{c.nom}</span>
+                        <span className="truncate" title={c.nom} data-troncature-voulue="">
+                          {c.nom}
+                        </span>
                         <span className="ml-auto flex shrink-0 items-center gap-1.5 text-xs text-app-text-muted max-md:text-[13px]">
                           <span className={cn('size-1.5 rounded-full', ton)} aria-hidden />
                           {mot}

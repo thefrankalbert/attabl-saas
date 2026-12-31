@@ -138,7 +138,11 @@ function NouveauxArrives({
                   className="size-7 [&_span]:text-[10px] max-md:[&_span]:text-[13px]"
                 />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] font-medium leading-[1.45] text-app-text max-md:text-[15px]">
+                  <span
+                    className="block truncate text-[13px] font-medium leading-[1.45] text-app-text max-md:text-[15px]"
+                    title={c.nom}
+                    data-troncature-voulue=""
+                  >
                     {c.nom}
                   </span>
                   <span className={cn('block truncate font-normal text-app-text-muted', PETIT)}>

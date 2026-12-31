@@ -78,10 +78,18 @@ export function ListeMouvements({
                   onClick={() => ouvrirFiche(m.tenantId)}
                   className="h-auto min-w-0 shrink justify-start whitespace-nowrap p-0 text-[13px] font-medium leading-[inherit] text-app-text max-md:min-h-11 max-md:text-sm md:inline-block md:h-[1lh] md:align-top"
                 >
-                  <span className="max-md:truncate">{nom}</span>
+                  <span className="max-md:truncate" title={nom} data-troncature-voulue="">
+                    {nom}
+                  </span>
                 </Button>
               ) : (
-                <span className="font-medium max-md:truncate max-md:text-sm">{nom}</span>
+                <span
+                  className="font-medium max-md:truncate max-md:text-sm"
+                  title={nom}
+                  data-troncature-voulue=""
+                >
+                  {nom}
+                </span>
               )}
               <span className="whitespace-pre text-app-text-muted max-md:shrink-0 max-sm:hidden">
                 {` · ${t(`mouvements.${m.kind}`).toLowerCase()}`}

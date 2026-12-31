@@ -46,7 +46,13 @@ export function CompteMenu({ compte }: { compte: Compte }) {
             </AvatarFallback>
           </Avatar>
           <span className="flex min-w-0 flex-col">
-            <span className="truncate text-[13px] font-medium text-app-text">{compte.nom}</span>
+            <span
+              className="truncate text-[13px] font-medium text-app-text"
+              title={compte.nom}
+              data-troncature-voulue=""
+            >
+              {compte.nom}
+            </span>
             <span className="truncate text-xs font-normal text-app-text-muted max-md:text-[13px]">
               {t('compte.titre')}
             </span>

@@ -51,7 +51,11 @@ export function EnteteFiche({
         />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2.5">
-            <h2 className="truncate text-xl font-semibold tracking-tight" title={client.nom}>
+            <h2
+              className="truncate text-xl font-semibold tracking-tight max-md:whitespace-normal"
+              title={client.nom}
+              data-troncature-voulue=""
+            >
               {client.nom}
             </h2>
             <EtatBadge etat={client.etat} />

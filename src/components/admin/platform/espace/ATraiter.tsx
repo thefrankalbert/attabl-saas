@@ -65,7 +65,11 @@ export function ATraiter({ clients, lus }: { clients: Client[]; lus: boolean }) 
                 onClick={() => ouvrirFiche(c.id)}
                 className="h-auto min-w-0 flex-1 flex-col items-start gap-0 whitespace-normal p-0 text-left hover:bg-transparent max-md:min-h-11 max-md:justify-center"
               >
-                <span className="w-full text-[13px] font-medium leading-[1.45] text-app-text max-md:text-[15px] max-md:leading-5 md:truncate">
+                <span
+                  className="w-full text-[13px] font-medium leading-[1.45] text-app-text max-md:text-[15px] max-md:leading-5 md:truncate"
+                  title={c.nom}
+                  data-troncature-voulue=""
+                >
                   {c.nom}
                 </span>
                 <span className={cn('w-full font-normal md:truncate', PETIT, tonDe(c))}>

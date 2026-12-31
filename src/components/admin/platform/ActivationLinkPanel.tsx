@@ -30,7 +30,10 @@ export function ActivationLinkPanel({ outcome }: { outcome: ActivationLinkOutcom
 
   return (
     <div className="flex flex-col gap-3">
-      <Alert variant={outcome.emailDelivered ? 'default' : 'destructive'}>
+      <Alert
+        variant={outcome.emailDelivered ? 'default' : 'destructive'}
+        className={outcome.emailDelivered ? 'border-app-border' : undefined}
+      >
         <AlertDescription className="text-sm">
           {outcome.recovery
             ? outcome.emailDelivered

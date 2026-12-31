@@ -114,7 +114,7 @@ async function fiche(page: Page, nom: string): Promise<Locator> {
   const main = page.locator('main#main-content');
   const retour = main.getByRole('button', { name: 'Retour aux clients' });
   if (await retour.isVisible()) await retour.click();
-  await main.getByRole('textbox', { name: 'Rechercher un nom, une ville' }).fill(nom);
+  await main.getByRole('searchbox', { name: 'Rechercher un nom, une ville' }).fill(nom);
   await main
     .getByRole('button')
     .filter({ has: page.getByText(nom, { exact: true }) })
@@ -824,7 +824,7 @@ test.describe.serial('11 - Console: garder ouvert en attendant le paiement', () 
     const page = await console_(browser);
     await page.getByRole('radio', { name: /^Impayés/ }).click();
     await page
-      .getByRole('textbox', { name: 'Rechercher un nom, une ville' })
+      .getByRole('searchbox', { name: 'Rechercher un nom, une ville' })
       .fill('Retard du Chiffre');
     const rang = page.getByRole('row').filter({ hasText: 'Retard du Chiffre' });
     await expect(rang).toContainText('Impayé');

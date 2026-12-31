@@ -55,7 +55,11 @@ export function TenantUsers({
           >
             <div className="flex min-w-0 flex-col gap-1">
               <div className="flex min-w-0 items-center gap-2">
-                <span className="truncate text-[13px] max-md:text-sm" title={u.email}>
+                <span
+                  className="truncate text-[13px] max-md:text-sm"
+                  title={u.email}
+                  data-troncature-voulue=""
+                >
                   {u.email}
                 </span>
                 <span className="shrink-0">{userStatusBadge(u)}</span>
