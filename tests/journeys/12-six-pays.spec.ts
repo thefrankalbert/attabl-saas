@@ -1,11 +1,18 @@
 /**
  * Parcours 12: six pays d'Afrique de l'Ouest, controles par des valeurs.
  *
- * Le tableau PAYS est l'oracle: ses valeurs viennent de l'essai manuel du
- * 25/12/2026, jamais du code de l'application. Ticket imprime et facture: non vus.
+ * Le tableau PAYS est une non-regression: il fige ce que l'ecran affichait a
+ * l'essai manuel du 25/12/2026. Il ne dit pas que la liste des moyens de
+ * paiement est complete pour chaque pays.
  *
  * Pays, devise et fuseau ne sont PAS ecrits par le seed: on choisit le pays a
- * l'ecran Adresse de l'onboarding, on lance, puis on lit la base.
+ * l'ecran Adresse de l'onboarding, puis le parcours envoie lui-meme la requete
+ * de lancement avec le brouillon enregistre par le produit, et lit la base.
+ *
+ * Non vus ici: le bouton de lancement, la caisse (les moyens sont lus dans les
+ * reglages, pas a l'encaissement), l'etat allume ou eteint de chaque moyen,
+ * l'ajout au panier (le panier est pose dans le navigateur), le theme sombre
+ * du menu client (il est toujours clair), le ticket imprime et la facture.
  *
  * Ordre normal seulement: le pays est choisi, puis la premiere commande est
  * prise. Le cas inverse n'est pas couvert ici, il a son propre essai ailleurs.
@@ -135,16 +142,29 @@ async function preparer(p: Pays): Promise<SeededMenu> {
   return menu;
 }
 
-async function lireRestaurant(
-  tenantId: string,
-): Promise<{ country: string | null; currency: string | null; timezone: string | null }> {
+async function lireRestaurant(tenantId: string): Promise<{
+  country: string | null;
+  currency: string | null;
+  supported_currencies: string[] | null;
+  timezone: string | null;
+}> {
   const { data, error } = await getAdmin()
     .from('tenants')
-    .select('country, currency, timezone')
+    .select('country, currency, supported_currencies, timezone')
     .eq('id', tenantId)
     .single();
   if (error) throw new Error(`lecture restaurant: ${error.message}`);
   return data;
+}
+
+async function lireBrouillon(tenantId: string): Promise<Record<string, unknown>> {
+  const { data, error } = await getAdmin()
+    .from('onboarding_progress')
+    .select('draft')
+    .eq('tenant_id', tenantId)
+    .single();
+  if (error) throw new Error(`lecture brouillon: ${error.message}`);
+  return (data.draft ?? {}) as Record<string, unknown>;
 }
 
 /** Le produit deduit devise et fuseau du pays choisi: onboarding puis lancement. */
@@ -153,6 +173,7 @@ async function choisirLePays(page: Page, p: Pays, tenantId: string): Promise<voi
   expect(await lireRestaurant(tenantId), `${p.code}: avant le choix`).toEqual({
     country: 'Cameroun',
     currency: 'XAF',
+    supported_currencies: ['XAF'],
     timezone: 'Africa/Douala',
   });
   const site = `?site=${slugDe(p)}`;
@@ -162,20 +183,19 @@ async function choisirLePays(page: Page, p: Pays, tenantId: string): Promise<voi
     page.locator('#country'),
     `${p.code}: liste Pays absente sur ${page.url()} : ${await apercu(page)}`,
   ).toBeVisible({ timeout: 20_000 });
+  // Temoin negatif: aucune devise n'est proposee avant le choix du pays.
+  const devise = page.locator('#details-currency');
+  await expect(devise, `${p.code}: devise avant le choix`).not.toContainText(p.devise);
   await page.locator('#country').click();
   await page.getByRole('option', { name: p.nom, exact: true }).click();
-  // L'enregistrement automatique ecrit le pays et son fuseau.
+  await expect(devise, `${p.code}: devise proposee apres le choix`).toContainText(p.devise);
+  // L'enregistrement automatique ecrit le restaurant, puis le brouillon: on
+  // attend le brouillon, ecrit en dernier, avant de lancer avec lui.
   await expect
-    .poll(async () => (await lireRestaurant(tenantId)).country, { timeout: 30_000 })
-    .toBe(p.nom);
-
-  // Lancement avec le brouillon tel que le produit l'a enregistre (devise comprise).
-  const { data, error } = await getAdmin()
-    .from('onboarding_progress')
-    .select('draft')
-    .eq('tenant_id', tenantId)
-    .single();
-  if (error) throw new Error(`lecture brouillon: ${error.message}`);
+    .poll(async () => lireBrouillon(tenantId), { timeout: 30_000 })
+    .toMatchObject({ country: p.nom, currency: p.devise });
+  expect((await lireRestaurant(tenantId)).country, `${p.code}: pays enregistre`).toBe(p.nom);
+  const brouillon = await lireBrouillon(tenantId);
   const reponse = await page.evaluate(
     async ({ url, corps }) => {
       const res = await fetch(url, {
@@ -185,13 +205,14 @@ async function choisirLePays(page: Page, p: Pays, tenantId: string): Promise<voi
       });
       return { statut: res.status, texte: await res.text() };
     },
-    { url: `/api/onboarding/complete${site}`, corps: JSON.stringify({ data: data.draft }) },
+    { url: `/api/onboarding/complete${site}`, corps: JSON.stringify({ data: brouillon }) },
   );
   expect(reponse.statut, `${p.code}: lancement ${reponse.texte}`).toBe(200);
 
   expect(await lireRestaurant(tenantId), `${p.code}: reglages deduits du pays`).toEqual({
     country: p.nom,
     currency: p.devise,
+    supported_currencies: [p.devise],
     timezone: p.fuseau,
   });
 }
@@ -281,34 +302,44 @@ async function controlerPanier(page: Page, p: Pays, menu: SeededMenu): Promise<v
   );
   await ouvrir(page, `/sites/${slug}/cart`);
   const recap = page.locator('section').filter({ hasText: 'TVA (18%)' });
-  await expect.soft(recap, `${p.code}: sous-total`).toContainText(/Sous-total\s*1\s180/);
-  await expect.soft(recap, `${p.code}: TVA`).toContainText(/TVA \(18%\)\s*212/);
-  await expect.soft(recap, `${p.code}: total`).toContainText(/Total\s*1\s392/);
+  await expect.soft(recap, `${p.code}: sous-total`).toContainText(/Sous-total\s*1\s180\s*FCFA/);
+  await expect.soft(recap, `${p.code}: TVA`).toContainText(/TVA \(18%\)\s*212\s*FCFA/);
+  await expect.soft(recap, `${p.code}: total`).toContainText(/Total\s*1\s392\s*FCFA/);
 }
 
-/** 375 px, clair puis sombre: Commandes et menu client sans debordement. */
+/**
+ * 375 px: Commandes en clair puis en sombre, menu client en clair (il n'a pas
+ * de theme sombre). Ni defilement de cote, ni texte coupe.
+ */
 async function controlerTelephone(
   browser: Browser,
   p: Pays,
   menu: SeededMenu,
   commande: string,
 ): Promise<void> {
-  const pages: Array<[string, string]> = [
-    [`/sites/${slugDe(p)}/admin/orders`, commande],
-    [`/sites/${slugDe(p)}/menu`, menu.itemName],
+  const commandes = `/sites/${slugDe(p)}/admin/orders`;
+  const passes: Array<['light' | 'dark', string, string]> = [
+    ['light', commandes, commande],
+    ['light', `/sites/${slugDe(p)}/menu`, menu.itemName],
+    ['dark', commandes, commande],
   ];
-  for (const theme of ['light', 'dark'] as const) {
+  for (const [theme, chemin, repere] of passes) {
     const ctx = await contexte(browser, 375, theme);
     try {
       const page = await ctx.newPage();
-      for (const [chemin, repere] of pages) {
-        await ouvrir(page, chemin);
-        const ou = `${chemin} a 375px (${theme})`;
-        // La page mesuree est bien la bonne, pas un ecran d'erreur.
-        await expect.soft(page.getByText(repere).first(), ou).toBeVisible();
-        const casse = await mesurerCasse(page);
-        expect.soft(casse.debordementX, `${ou}: la page defile de cote`).toBe(0);
+      await ouvrir(page, chemin);
+      const ou = `${chemin} a 375px (${theme})`;
+      // La page mesuree est bien la bonne, pas un ecran d'erreur.
+      await expect.soft(page.getByText(repere).first(), ou).toBeVisible();
+      if (chemin === commandes) {
+        // Le theme demande est bien celui qui est applique.
+        await expect
+          .soft(page.locator('.admin-shell.dark'), `${ou}: theme applique`)
+          .toHaveCount(theme === 'dark' ? 1 : 0);
       }
+      const casse = await mesurerCasse(page);
+      expect.soft(casse.debordementX, `${ou}: la page defile de cote`).toBe(0);
+      expect.soft(casse.libellesCoupes, `${ou}: textes coupes`).toEqual([]);
     } finally {
       await ctx.close();
     }
@@ -324,12 +355,12 @@ test.describe('12 - Six pays', () => {
   for (const p of PAYS) {
     test(`${p.code} ${p.nom}`, async ({ browser }) => {
       test.setTimeout(180_000);
-      const menu = await preparer(p);
       const commande = `SIX-${p.code}`;
-      // Apres le seed: seedStaffForTenant reecrit le mot de passe du compte, ce
-      // qui ferme toute session ouverte avant.
-      session = await sessionProprietaire(PROPRIETAIRE);
       try {
+        const menu = await preparer(p);
+        // Apres le seed: seedStaffForTenant reecrit le mot de passe du compte,
+        // ce qui ferme toute session ouverte avant.
+        session = await sessionProprietaire(PROPRIETAIRE);
         const ctx = await contexte(browser, 1440, 'light');
         try {
           const page = await ctx.newPage();

@@ -7,10 +7,12 @@
 # nuit, contre la meme base Supabase locale et jetable que ci.yml.
 #
 # Le parcours 12 (six pays: ce que le produit regle au choix du pays) tourne
-# ici aussi. Il ne depend pas de Stripe: il est de nuit parce que ces reglages
-# changent rarement et qu'il est trop long pour chaque pull request.
+# ici aussi. Il n'appelle pas Stripe: il est de nuit parce que ces reglages
+# changent rarement et qu'il est trop long pour chaque pull request. Sans cle
+# Stripe le job s'arrete a sa premiere etape: le parcours 12 ne tourne pas non
+# plus.
 #
-# Ces parcours s'IGNORENT EUX-MEMES sans cle Stripe de test (test.skip). Un run
+# Les parcours 01 et 06 s'IGNORENT EUX-MEMES sans cle Stripe de test (test.skip). Un run
 # vert sans cle ne prouverait donc rien: la premiere etape echoue franchement
 # tant que le secret manque, pour que l'absence se voie.
 #
