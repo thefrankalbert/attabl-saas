@@ -6,6 +6,10 @@
 # simultanees se casseraient l'une l'autre. Ils tournent donc ici, une fois par
 # nuit, contre la meme base Supabase locale et jetable que ci.yml.
 #
+# Le parcours 12 (six pays: ce que le produit regle au choix du pays) tourne
+# ici aussi. Il ne depend pas de Stripe: il est de nuit parce que ces reglages
+# changent rarement et qu'il est trop long pour chaque pull request.
+#
 # Ces parcours s'IGNORENT EUX-MEMES sans cle Stripe de test (test.skip). Un run
 # vert sans cle ne prouverait donc rien: la premiere etape echoue franchement
 # tant que le secret manque, pour que l'absence se voie.
@@ -40,7 +44,7 @@ permissions:
 
 jobs:
   parcours-stripe:
-    name: Parcours 01 et 06 (paiement, abonnement)
+    name: Parcours 01, 06 et 12 (paiement, abonnement, six pays)
     # Meme image que le job Journeys de ci.yml (Playwright 1.58.2 ne connait
     # pas ubuntu 26.04).
     runs-on: ubuntu-24.04
@@ -109,7 +113,7 @@ jobs:
           NEXT_PUBLIC_STRIPE_PRICE_BUSINESS_MONTHLY: ${{ secrets.NEXT_PUBLIC_STRIPE_PRICE_BUSINESS_MONTHLY }}
           NEXT_PUBLIC_STRIPE_PRICE_BUSINESS_YEARLY: ${{ secrets.NEXT_PUBLIC_STRIPE_PRICE_BUSINESS_YEARLY }}
         # Un seul argument (regex Playwright): un seul demarrage de la pile.
-        run: bash scripts/run-journeys-local.sh "01-signup|06-subscription"
+        run: bash scripts/run-journeys-local.sh "01-signup|06-subscription|12-six-pays"
 
       # Sortie du serveur Next des parcours (ecrite par run-journeys-local.sh),
       # expurgee des cles/jetons avant televersement: un artefact n'est PAS masque
