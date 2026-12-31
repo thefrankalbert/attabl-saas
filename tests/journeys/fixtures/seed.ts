@@ -389,7 +389,7 @@ export async function seedCoupon(
  */
 export async function seedOrderRow(
   tenantId: string,
-  opts: { orderNumber?: string; total?: number } = {},
+  opts: { orderNumber?: string; total?: number; createdAt?: string } = {},
 ): Promise<string> {
   assertNotProduction();
   const db = getAdmin();
@@ -409,6 +409,8 @@ export async function seedOrderRow(
       tax_amount: 0,
       total,
       preparation_zone: 'kitchen',
+      // Absent: la base pose now(). Le role service garde la valeur fournie.
+      ...(opts.createdAt ? { created_at: opts.createdAt } : {}),
     })
     .select('id')
     .single();

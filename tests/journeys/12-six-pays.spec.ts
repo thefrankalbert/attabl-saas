@@ -1,0 +1,334 @@
+/**
+ * Parcours 12: six pays d'Afrique de l'Ouest, controles par des valeurs.
+ *
+ * Le tableau PAYS est l'oracle: ses valeurs viennent de l'essai manuel du
+ * 25/12/2026, jamais du code de l'application. Ticket imprime et facture: non vus.
+ *
+ * Pays, devise et fuseau ne sont PAS ecrits par le seed: on choisit le pays a
+ * l'ecran Adresse de l'onboarding, on lance, puis on lit la base.
+ */
+import { test, expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { hasSeedEnv, journeyEnv } from './fixtures/env';
+import { OWNER, type Persona } from './fixtures/personas';
+import { sessionProprietaire, type SessionCookies } from './fixtures/session-cookies';
+import {
+  ensureAuthUser,
+  getAdmin,
+  seedTenantWithMenu,
+  seedStaffForTenant,
+  seedOrderRow,
+  teardownTenantBySlug,
+  type SeededMenu,
+} from './fixtures/seed';
+import { mesurerCasse, attendreContenu, viewport } from './fixtures/visual';
+import { SIDEBAR_COOKIE, THEME_COOKIE } from '../../src/lib/admin-shell-prefs';
+
+interface Pays {
+  code: string;
+  /** Nom tel qu'il est enregistre dans tenants.country. */
+  nom: string;
+  fuseau: string;
+  /** Libelles des moyens de paiement, dans l'ordre de l'ecran. */
+  moyens: string[];
+  devise: 'XOF';
+  /** Heure locale attendue pour INSTANT. */
+  heure: string;
+}
+
+const ESPECES = 'Espèces';
+const CARTE = 'Carte bancaire';
+const WAVE = 'Wave';
+const ORANGE = 'Orange Money';
+const MOOV = 'Moov Money';
+const MTN = 'MTN MoMo';
+
+// Burkina Faso en premier: temoin.
+const PAYS: Pays[] = [
+  {
+    code: 'BF',
+    nom: 'Burkina Faso',
+    fuseau: 'Africa/Ouagadougou',
+    moyens: [ESPECES, CARTE, WAVE, ORANGE, MOOV],
+    devise: 'XOF',
+    heure: '12:00',
+  },
+  {
+    code: 'CI',
+    nom: "Côte d'Ivoire",
+    fuseau: 'Africa/Abidjan',
+    moyens: [ESPECES, CARTE, WAVE, ORANGE, MOOV, MTN],
+    devise: 'XOF',
+    heure: '12:00',
+  },
+  {
+    code: 'ML',
+    nom: 'Mali',
+    fuseau: 'Africa/Bamako',
+    moyens: [ESPECES, CARTE, WAVE, ORANGE, MOOV],
+    devise: 'XOF',
+    heure: '12:00',
+  },
+  {
+    code: 'TG',
+    nom: 'Togo',
+    fuseau: 'Africa/Lome',
+    moyens: [ESPECES, CARTE, MOOV],
+    devise: 'XOF',
+    heure: '12:00',
+  },
+  {
+    code: 'BJ',
+    nom: 'Bénin',
+    fuseau: 'Africa/Porto-Novo',
+    moyens: [ESPECES, CARTE, MOOV, MTN],
+    devise: 'XOF',
+    heure: '13:00',
+  },
+  {
+    code: 'NE',
+    nom: 'Niger',
+    fuseau: 'Africa/Niamey',
+    moyens: [ESPECES, CARTE, WAVE, MOOV],
+    devise: 'XOF',
+    heure: '13:00',
+  },
+];
+
+const INSTANT = '2026-06-15T12:00:00Z';
+/** Fuseau de l'appareil: aucun des six pays (UTC+9, INSTANT y vaut 21:00). */
+const FUSEAU_APPAREIL = 'Asia/Tokyo';
+const PRIX = 1180;
+
+/** Compte dedie: les autres parcours gardent leur proprietaire a un restaurant. */
+const PROPRIETAIRE: Persona = { ...OWNER, email: 'owner+six-pays@journey.test' };
+
+let session: SessionCookies | undefined;
+
+const slugDe = (p: Pays): string => `six-pays-${p.code.toLowerCase()}`;
+
+async function preparer(p: Pays): Promise<{ menu: SeededMenu; commande: string }> {
+  const menu = await seedTenantWithMenu({ slug: slugDe(p), price: PRIX });
+  const db = getAdmin();
+  // La TVA s'active a la main: 18 % est pose ici pour controler le CALCUL du
+  // panier, ce n'est pas un reglage par pays. Ecrit avant toute lecture de page.
+  const { error } = await db
+    .from('tenants')
+    .update({
+      enable_tax: true,
+      tax_rate: 18,
+      subscription_plan: 'business',
+      subscription_status: 'active',
+    })
+    .eq('id', menu.tenantId);
+  if (error) throw new Error(`seed pays ${p.code}: ${error.message}`);
+  await seedStaffForTenant(menu.tenantId, [PROPRIETAIRE]);
+  // Brouillon qui rouvre l'onboarding directement sur l'ecran Adresse.
+  const brouillon = await db
+    .from('onboarding_progress')
+    .upsert(
+      { tenant_id: menu.tenantId, step: 1, draft: { _phase: 1, _subScreen: 2 } },
+      { onConflict: 'tenant_id' },
+    );
+  if (brouillon.error) throw new Error(`seed brouillon ${p.code}: ${brouillon.error.message}`);
+  const commande = `SIX-${p.code}`;
+  await seedOrderRow(menu.tenantId, { orderNumber: commande, total: PRIX, createdAt: INSTANT });
+  return { menu, commande };
+}
+
+async function lireRestaurant(
+  tenantId: string,
+): Promise<{ country: string | null; currency: string | null; timezone: string | null }> {
+  const { data, error } = await getAdmin()
+    .from('tenants')
+    .select('country, currency, timezone')
+    .eq('id', tenantId)
+    .single();
+  if (error) throw new Error(`lecture restaurant: ${error.message}`);
+  return data;
+}
+
+/** Le produit deduit devise et fuseau du pays choisi: onboarding puis lancement. */
+async function choisirLePays(page: Page, p: Pays, tenantId: string): Promise<void> {
+  // Temoin negatif: avant le choix, la base porte ses valeurs par defaut.
+  expect(await lireRestaurant(tenantId), `${p.code}: avant le choix`).toEqual({
+    country: 'Cameroun',
+    currency: 'XAF',
+    timezone: 'Africa/Douala',
+  });
+  const site = `?site=${slugDe(p)}`;
+  await ouvrir(page, `/onboarding${site}`);
+  await page.locator('#country').click();
+  await page.getByRole('option', { name: p.nom, exact: true }).click();
+  // L'enregistrement automatique ecrit le pays et son fuseau.
+  await expect
+    .poll(async () => (await lireRestaurant(tenantId)).country, { timeout: 30_000 })
+    .toBe(p.nom);
+
+  // Lancement avec le brouillon tel que le produit l'a enregistre (devise comprise).
+  const { data, error } = await getAdmin()
+    .from('onboarding_progress')
+    .select('draft')
+    .eq('tenant_id', tenantId)
+    .single();
+  if (error) throw new Error(`lecture brouillon: ${error.message}`);
+  const reponse = await page.evaluate(
+    async ({ url, corps }) => {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: corps,
+      });
+      return { statut: res.status, texte: await res.text() };
+    },
+    { url: `/api/onboarding/complete${site}`, corps: JSON.stringify({ data: data.draft }) },
+  );
+  expect(reponse.statut, `${p.code}: lancement ${reponse.texte}`).toBe(200);
+
+  expect(await lireRestaurant(tenantId), `${p.code}: reglages deduits du pays`).toEqual({
+    country: p.nom,
+    currency: p.devise,
+    timezone: p.fuseau,
+  });
+}
+
+async function contexte(
+  browser: Browser,
+  largeur: 375 | 1440,
+  theme: 'light' | 'dark',
+): Promise<BrowserContext> {
+  const ctx = await browser.newContext({
+    baseURL: journeyEnv.baseURL,
+    viewport: viewport(largeur),
+    colorScheme: theme,
+    locale: 'fr-FR',
+    timezoneId: FUSEAU_APPAREIL,
+    reducedMotion: 'reduce',
+    hasTouch: largeur < 1024,
+    ...(session ? { storageState: session as never } : {}),
+  });
+  const domain = new URL(journeyEnv.baseURL).hostname;
+  await ctx.addCookies([
+    { name: SIDEBAR_COOKIE, value: String(largeur < 1024), domain, path: '/' },
+    { name: THEME_COOKIE, value: theme, domain, path: '/' },
+  ]);
+  await ctx.addInitScript((t) => {
+    localStorage.setItem('attabl-admin-theme', t);
+    sessionStorage.setItem('attabl_onboarding_dismissed', 'true');
+  }, theme);
+  return ctx;
+}
+
+async function ouvrir(page: Page, chemin: string): Promise<void> {
+  const rep = await page.goto(chemin, { waitUntil: 'domcontentloaded' });
+  expect(rep?.status(), chemin).toBeLessThan(400);
+  await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => undefined);
+  await attendreContenu(page);
+}
+
+/** Reglages > Facturation: devise et moyens de paiement, liste exacte. */
+async function controlerFacturation(page: Page, p: Pays): Promise<void> {
+  await ouvrir(page, `/sites/${slugDe(p)}/admin/settings?tab=billing`);
+  await expect.soft(page.locator('#currency'), `${p.code}: devise`).toContainText(p.devise);
+  const interrupteurs = page.locator('[role="switch"][id^="pm-"]');
+  await expect
+    .soft(interrupteurs.first(), `${p.code}: moyens affiches`)
+    .toBeVisible({ timeout: 15_000 });
+  const libelles = await interrupteurs.evaluateAll((els) =>
+    els.map((e) => e.getAttribute('aria-label')),
+  );
+  expect.soft(libelles, `${p.code}: moyens de paiement`).toEqual(p.moyens);
+}
+
+/** Page Commandes: heure du restaurant, quel que soit l'appareil. */
+async function controlerHeure(page: Page, p: Pays, commande: string): Promise<void> {
+  await ouvrir(page, `/sites/${slugDe(p)}/admin/orders`);
+  // Temoin de l'emulation: l'appareil n'est pas a l'heure du restaurant.
+  const heureAppareil = await page.evaluate((iso) => new Date(iso).getHours(), INSTANT);
+  expect(heureAppareil, 'fuseau de l appareil').toBe(21);
+  const ligne = page.getByRole('row').filter({ hasText: commande });
+  await expect.soft(ligne, `${p.code}: heure (${p.fuseau})`).toContainText(p.heure);
+  // Temoin negatif: au meme instant, UTC+0 (Burkina) et UTC+1 (Benin) different.
+  const autre = p.heure === '12:00' ? '13:00' : '12:00';
+  await expect.soft(ligne, `${p.code}: pas l'heure de l'autre zone`).not.toContainText(autre);
+}
+
+/** Panier client: 1 180 + TVA 18 % = 1 392. */
+async function controlerPanier(page: Page, p: Pays, menu: SeededMenu): Promise<void> {
+  const slug = slugDe(p);
+  await page.addInitScript(
+    ({ cle, resto, article }) => {
+      localStorage.setItem(`${cle}_cart`, JSON.stringify([article]));
+      localStorage.setItem(`${cle}_cart_restaurant_id`, resto);
+    },
+    {
+      cle: `attabl_${slug}`,
+      resto: menu.tenantId,
+      article: { id: menu.menuItemId, name: menu.itemName, price: menu.price, quantity: 1 },
+    },
+  );
+  await ouvrir(page, `/sites/${slug}/cart`);
+  const recap = page.locator('section').filter({ hasText: 'TVA (18%)' });
+  await expect.soft(recap, `${p.code}: sous-total`).toContainText(/Sous-total\s*1\s180/);
+  await expect.soft(recap, `${p.code}: TVA`).toContainText(/TVA \(18%\)\s*212/);
+  await expect.soft(recap, `${p.code}: total`).toContainText(/Total\s*1\s392/);
+}
+
+/** 375 px, clair puis sombre: Commandes et menu client sans debordement. */
+async function controlerTelephone(
+  browser: Browser,
+  p: Pays,
+  menu: SeededMenu,
+  commande: string,
+): Promise<void> {
+  const pages: Array<[string, string]> = [
+    [`/sites/${slugDe(p)}/admin/orders`, commande],
+    [`/sites/${slugDe(p)}/menu`, menu.itemName],
+  ];
+  for (const theme of ['light', 'dark'] as const) {
+    const ctx = await contexte(browser, 375, theme);
+    try {
+      const page = await ctx.newPage();
+      for (const [chemin, repere] of pages) {
+        await ouvrir(page, chemin);
+        const ou = `${chemin} a 375px (${theme})`;
+        // La page mesuree est bien la bonne, pas un ecran d'erreur.
+        await expect.soft(page.getByText(repere).first(), ou).toBeVisible();
+        const casse = await mesurerCasse(page);
+        expect.soft(casse.debordementX, `${ou}: la page defile de cote`).toBe(0);
+      }
+    } finally {
+      await ctx.close();
+    }
+  }
+}
+
+test.describe('12 - Six pays', () => {
+  test.beforeAll(async () => {
+    test.skip(!hasSeedEnv(), 'JOURNEY_SUPABASE_URL/SERVICE_ROLE_KEY requis (base de TEST).');
+    test.skip(!journeyEnv.supabaseAnonKey, 'JOURNEY_SUPABASE_ANON_KEY requis.');
+    await ensureAuthUser(PROPRIETAIRE.email ?? '', PROPRIETAIRE.password ?? '');
+    session = await sessionProprietaire(PROPRIETAIRE);
+  });
+
+  for (const p of PAYS) {
+    test(`${p.code} ${p.nom}`, async ({ browser }) => {
+      test.setTimeout(180_000);
+      const { menu, commande } = await preparer(p);
+      try {
+        const ctx = await contexte(browser, 1440, 'light');
+        try {
+          const page = await ctx.newPage();
+          await choisirLePays(page, p, menu.tenantId);
+          await controlerFacturation(page, p);
+          await controlerHeure(page, p, commande);
+          await controlerPanier(page, p, menu);
+        } finally {
+          await ctx.close();
+        }
+        await controlerTelephone(browser, p, menu, commande);
+      } finally {
+        await teardownTenantBySlug(slugDe(p));
+      }
+    });
+  }
+});
