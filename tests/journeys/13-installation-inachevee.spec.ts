@@ -1,5 +1,5 @@
 /**
- * Parcours 12: un proprietaire qui n'a pas fini son installation.
+ * Parcours 13: un proprietaire qui n'a pas fini son installation.
  *
  * Defaut du 2026-12-31: il entrait dans son espace, prenait une commande en XAF
  * (defaut de la base), et la base figeait la devise: l'installation ne pouvait
@@ -18,7 +18,7 @@ import {
 } from './fixtures/seed';
 import { mesurerCasse } from './fixtures/visual';
 
-test.describe.serial('12 - Installation inachevee', () => {
+test.describe.serial('13 - Installation inachevee', () => {
   test.setTimeout(180_000);
 
   const slug = `${journeyEnv.tenantSlug}-inachevee`;
@@ -40,7 +40,11 @@ test.describe.serial('12 - Installation inachevee', () => {
     if (hasSeedEnv()) await teardownTenantBySlug(slug);
   });
 
-  /** Ouvre l'espace du restaurant et attend l'adresse ou l'on arrive vraiment. */
+  /**
+   * Ouvre l'espace du restaurant et attend l'adresse ou l'on arrive vraiment. Rend
+   * toutes les adresses traversees (redirections du serveur et du navigateur): un
+   * aller-retour par /onboarding finit au bon endroit, seule cette liste le montre.
+   */
   async function ouvrirEspace(
     browser: Browser,
     p: Persona,
@@ -56,7 +60,8 @@ test.describe.serial('12 - Installation inachevee', () => {
       verifier?: (page: Page) => Promise<void>;
       affichages?: Array<[number, 'light' | 'dark']>;
     } = {},
-  ): Promise<void> {
+  ): Promise<string[]> {
+    const traversees: string[] = [];
     const api = await loginPersonaForSlug(p, restaurant);
     const storageState = await api.storageState();
     await api.dispose();
@@ -71,6 +76,12 @@ test.describe.serial('12 - Installation inachevee', () => {
       });
       try {
         const page = await ctx.newPage();
+        page.on('request', (q) => {
+          if (q.isNavigationRequest() && q.frame() === page.mainFrame()) traversees.push(q.url());
+        });
+        page.on('framenavigated', (f) => {
+          if (f === page.mainFrame()) traversees.push(f.url());
+        });
         await page.goto(`/sites/${restaurant}/admin${chemin}`);
         await page.waitForURL(arrivee, { timeout: 60_000 });
         await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => undefined);
@@ -81,6 +92,7 @@ test.describe.serial('12 - Installation inachevee', () => {
         await ctx.close();
       }
     }
+    return traversees;
   }
 
   const TOUS: Array<[number, 'light' | 'dark']> = [
@@ -113,10 +125,12 @@ test.describe.serial('12 - Installation inachevee', () => {
   }
 
   test('le proprietaire arrive sur l installation de ce restaurant', async ({ browser }, info) => {
-    await ouvrirEspace(browser, OWNER, INSTALLATION, {
+    const adresses = await ouvrirEspace(browser, OWNER, INSTALLATION, {
       verifier: capturer(info, 'installation'),
       affichages: TOUS,
     });
+    // Temoin du dernier essai: un passage par l'installation est bien vu ici.
+    expect(adresses.filter((a) => a.includes('/onboarding'))).not.toEqual([]);
   });
 
   test('il peut payer sans finir, puis revient a l installation', async ({ browser }) => {
@@ -163,10 +177,14 @@ test.describe.serial('12 - Installation inachevee', () => {
   test('installation finie: le proprietaire entre tout de suite, sans boucle', async ({
     browser,
   }, info) => {
+    // Ouvert juste avant le lancement: tout cache du restaurant dit "inacheve".
+    await ouvrirEspace(browser, OWNER, INSTALLATION);
     expect((await lancer('Cameroun', 'XAF')).status).toBe(200);
-    await ouvrirEspace(browser, OWNER, ESPACE, {
+    const adresses = await ouvrirEspace(browser, OWNER, ESPACE, {
       verifier: capturer(info, 'espace'),
       affichages: TOUS,
     });
+    // Le layout doit lire la base, jamais un cache en retard.
+    expect(adresses.filter((a) => a.includes('/onboarding'))).toEqual([]);
   });
 });
