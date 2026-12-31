@@ -34,6 +34,9 @@ vi.mock('@/hooks/usePosExtras', () => ({
     retryExtras: vi.fn(),
   }),
 }));
+vi.mock('@/hooks/useTillNumber', () => ({
+  useTillNumber: () => ({ tillNumber: 1, advance: vi.fn() }),
+}));
 vi.mock('@/hooks/usePosOccupancy', () => ({
   usePosOccupancy: () => ({ occupiedTableNumbers: new Set(), loadOccupancy: vi.fn() }),
 }));

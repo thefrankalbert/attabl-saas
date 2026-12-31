@@ -8,6 +8,7 @@ import { useCreateOrder } from '@/hooks/mutations';
 import { usePosExtras } from '@/hooks/usePosExtras';
 import { usePosOccupancy } from '@/hooks/usePosOccupancy';
 import { usePosCoupon } from '@/hooks/usePosCoupon';
+import { useTillNumber } from '@/hooks/useTillNumber';
 import { usePosCartState } from '@/hooks/usePosCartState';
 import { usePermissions } from '@/hooks/usePermissions';
 import { actMode } from '@/lib/admin-roles';
@@ -89,21 +90,7 @@ export function usePOSData(
   // --- Order-level notes ----------------------------------
   const [orderNotes, setOrderNotes] = useSessionState<string>('pos:orderNotes', '');
 
-  // --- Order number - initialize from localStorage --------
-  const [orderNumber, setOrderNumber] = useState(() => {
-    if (typeof window === 'undefined') return 1;
-    try {
-      const today = new Date().toISOString().split('T')[0];
-      const stored = localStorage.getItem(`pos_order_${tenantId}`);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (parsed.date === today) return parsed.number || 1;
-      }
-    } catch {
-      /* ignore */
-    }
-    return 1;
-  });
+  const { tillNumber, advance: advanceTillNumber } = useTillNumber(tenantId);
 
   // --- TanStack Query for menu items and categories -------
   const menuQuery = useMenuItems(tenantId, { availableOnly: true });
@@ -135,22 +122,6 @@ export function usePOSData(
     saveNotes,
     total,
   } = usePosCartState(menuItems);
-
-  // --- Order number persistence ---------------------------
-  const updateOrderNumber = useCallback(
-    (newNum: number) => {
-      setOrderNumber(newNum);
-      try {
-        localStorage.setItem(
-          `pos_order_${tenantId}`,
-          JSON.stringify({ date: new Date().toISOString().split('T')[0], number: newNum }),
-        );
-      } catch {
-        // Quota full / private mode: the local counter is only a display aid.
-      }
-    },
-    [tenantId],
-  );
 
   // A table remembered from an earlier sale that is gone (deleted, deactivated)
   // must not be sent: forget it once the active tables are known.
@@ -410,7 +381,7 @@ export function usePOSData(
         }
       }
 
-      updateOrderNumber(orderNumber + 1);
+      advanceTillNumber();
       setCart([]);
       setOrderNotes('');
       setRoomNumber('');
@@ -454,7 +425,7 @@ export function usePOSData(
     total,
     pricing,
     taxConfig,
-    orderNumber,
+    orderNumber: tillNumber,
 
     // Filters
     searchQuery,
