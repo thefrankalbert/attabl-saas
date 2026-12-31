@@ -124,7 +124,7 @@ importers:
         version: 11.27.0(next@16.5.3(@opentelemetry/api@1.10.0)(@playwright/test@1.66.0)(@types/node@20.19.33)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(vite@8.4.2(@types/node@20.19.33)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))(webpack@5.105.0(esbuild@0.28.1))
       '@serwist/next':
         specifier: ^9.6.0
-        version: 9.6.0(@serwist/cli@9.6.0(@types/node@20.19.33)(browserslist@4.29.6)(esbuild@0.28.1)(typescript@6.0.3))(next@16.5.3(@opentelemetry/api@1.10.0)(@playwright/test@1.66.0)(@types/node@20.19.33)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(typescript@6.0.3)(webpack@5.105.0(esbuild@0.28.1))
+        version: 9.6.0(@serwist/cli@9.6.0(@types/node@20.19.33)(browserslist@4.30.0)(esbuild@0.28.1)(typescript@6.0.3))(next@16.5.3(@opentelemetry/api@1.10.0)(@playwright/test@1.66.0)(@types/node@20.19.33)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(typescript@6.0.3)(webpack@5.105.0(esbuild@0.28.1))
       '@stripe/react-stripe-js':
         specifier: ^6.8.2
         version: 6.8.2(@stripe/stripe-js@9.8.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -250,13 +250,13 @@ importers:
         version: 0.0.1
       serwist:
         specifier: ^9.6.0
-        version: 9.6.0(browserslist@4.29.6)(typescript@6.0.3)
+        version: 9.6.0(browserslist@4.30.0)(typescript@6.0.3)
       sonner:
         specifier: ^2.0.8
         version: 2.0.8(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       stripe:
-        specifier: ^20.3.0
-        version: 20.3.1(@types/node@20.19.33)
+        specifier: ^23.4.0
+        version: 23.4.0(@types/node@20.19.33)
       tailwind-merge:
         specifier: 3.7.1
         version: 3.7.1
@@ -281,7 +281,7 @@ importers:
         version: 1.66.0
       '@serwist/cli':
         specifier: ^9.6.0
-        version: 9.6.0(@types/node@20.19.33)(browserslist@4.29.6)(esbuild@0.28.1)(typescript@6.0.3)
+        version: 9.6.0(@types/node@20.19.33)(browserslist@4.30.0)(esbuild@0.28.1)(typescript@6.0.3)
       '@tailwindcss/postcss':
         specifier: ^4
         version: 4.3.5
@@ -4135,6 +4135,11 @@ packages:
     engines: {node: '>=6.0.0'}
     hasBin: true
 
+  baseline-browser-mapping@2.11.46:
+    resolution: {integrity: sha512-Jk24mGVzPSBapc3c6BQYCfVl0utM/TSF2m45rv7N751py9N6Xyfu+gDyAXEUxxREstjLmpCgHq4ucYuQaP9BQQ==}
+    engines: {node: '>=6.0.0'}
+    hasBin: true
+
   bidi-js@1.1.0:
     resolution: {integrity: sha512-fX1Onk0tdVPC7obPWB5EbJ1z7NVhLq4m2xZLq2YXBkxzMXIGRpNMU88n0EPgWseKl12J7zXs7qrDxPK4sRs2fg==}
 
@@ -4168,6 +4173,11 @@ packages:
 
   browserslist@4.29.6:
     resolution: {integrity: sha512-CmVVIQ3RVc5HxYEc9X84GvxK/C8C1wH8TlKAiO7uTxF8PDwt7r8t9Qk3J9NkMOVzX5O/HbLv3yzxZg9HPrnI9w==}
+    engines: {node: ^6 || ^7 || ^8 || ^9 || ^10 || ^11 || ^12 || >=13.7}
+    hasBin: true
+
+  browserslist@4.30.0:
+    resolution: {integrity: sha512-t4ozzUM4hG9tl8A7aKwCVFmXBSbKDkYeduivsnuYQ50ZremInN4uYkxAq4AnwqLxOp03cC4cMf3Dl2VkCxOUEQ==}
     engines: {node: ^6 || ^7 || ^8 || ^9 || ^10 || ^11 || ^12 || >=13.7}
     hasBin: true
 
@@ -4213,6 +4223,9 @@ packages:
 
   caniuse-lite@1.0.30001833:
     resolution: {integrity: sha512-XJcnnYFV24XmwtjzSWuL0kXxIzVT7o7V3FQevoF/jfMn4AYLhr3FGXAzUwyS82mXyVW6X9i9rb4SgB/jUPPYFA==}
+
+  caniuse-lite@1.0.30001835:
+    resolution: {integrity: sha512-IG9v1v4TDMba/t3JZ1D1z1N+t2WIkFg3OnHbYwKR0tgbFbDK86BjYKUF1tPV4AzSESzvrSEDCPHvNs6oL5oyww==}
 
   canvg@3.0.11:
     resolution: {integrity: sha512-5ON+q7jCTgMp9cjpu4Jo6XbvfYwSB2Ow3kzHKfIyJfaCAOHLbdKPQqGKgfED/R5B+3TFFfe8pegYA+b423SRyA==}
@@ -4519,6 +4532,9 @@ packages:
 
   electron-to-chromium@1.5.495:
     resolution: {integrity: sha512-dZcmtNbDI5oeT9uP9Z+D7h/H5C1mvBewDTLgZgo9WgyPmqOXSt2cmoCK99evPygUOn9lyXZ4w0Eb8APrkBjqBA==}
+
+  electron-to-chromium@1.5.513:
+    resolution: {integrity: sha512-JVZ/CPo464h3W7kSoNzxEa4ddkBcHN+7g7Fb0TggXL/pWBDrAVqs01AH3eYrvUIsRxARl05Y2C42QYVVqFgYvA==}
 
   embla-carousel-react@8.6.0:
     resolution: {integrity: sha512-0/PjqU7geVmo6F734pmPqpyHqiM99olvyecY7zdweCw+6tKEXnrE90pBiBbMMU8s5tICemzpQ3hi5EpxzGW+JA==}
@@ -5756,6 +5772,10 @@ packages:
     resolution: {integrity: sha512-uSMWN9/XtWzxaE0d9ZNHe00Hda6028AXH3WRjTsK71neiPCSeL5nGSD9MXTQX/6Qx0k7Op1AyyinmIUw9fBzrg==}
     engines: {node: '>=18'}
 
+  node-releases@2.0.70:
+    resolution: {integrity: sha512-y/7KPRPlbPTIQqq+nXYiP3FPcnKP/9jGrMDENgjy72T2S6XhtnSjry0wbQhi7h/CR5BuR5Q4gN7zURnq9BEWIA==}
+    engines: {node: '>=18'}
+
   normalize-path@3.0.0:
     resolution: {integrity: sha512-6eZs5Ls3WtCisHWp9S2GUy8dqkpGi4BVSz3GaqiE6ezub0512ESztXUwUB6C6IKbQkY2Pnb/mD4WYojCRwcwLA==}
     engines: {node: '>=0.10.0'}
@@ -6587,11 +6607,11 @@ packages:
     resolution: {integrity: sha512-ErcwpJBYr8EfX/Br7JauOIGXoRE92w0hVtuS9j92UFgbATxA+WRSIZksSUDzEeItfWB/0QCEprTZT55RSINUHQ==}
     engines: {node: '>=22'}
 
-  stripe@20.3.1:
-    resolution: {integrity: sha512-k990yOT5G5rhX3XluRPw5Y8RLdJDW4dzQ29wWT66piHrbnM2KyamJ1dKgPsw4HzGHRWjDiSSdcI2WdxQUPV3aQ==}
-    engines: {node: '>=16'}
+  stripe@23.4.0:
+    resolution: {integrity: sha512-9TCSxe0M1pQheiq1CwF0at7AOLZn3FWQma5KOk3k239jNZRMbknTsMeNPQO2xCxXEzDAoYn9LNznScfroZq91A==}
+    engines: {node: '>=20'}
     peerDependencies:
-      '@types/node': '>=16'
+      '@types/node': '>=20'
     peerDependenciesMeta:
       '@types/node':
         optional: true
@@ -6995,8 +7015,8 @@ packages:
     resolution: {integrity: sha512-3hu+tD8YzSLGuFYtPRb48vdhKMi0KQV5sn+uWr8+7dMEq/2G/dtLrdDinkLjqq5TIbIBjYJ4Ax/n3YiaW7QM8A==}
     engines: {node: 20 || >=22}
 
-  watchpack@2.8.0:
-    resolution: {integrity: sha512-4FxpPce9Z1mlqDKSKJDmsFrnlkQnWW41Ne3AnLGV1jQFNgzp4YJOw78Em68PiuWVPIzyc/4NwjU556BImZCT3w==}
+  watchpack@2.8.1:
+    resolution: {integrity: sha512-mZ6sbis7A4vftGDR/uoFvAveEMnang//rKk2WB0B34GtXt+p6yMS7lx23s7BozLpFRPlvHoLhjgI6CXns7w5Pg==}
     engines: {node: '>=10.13.0'}
 
   web-push@4.0.0:
@@ -7015,8 +7035,8 @@ packages:
     engines: {node: '>= 10.13.0'}
     hasBin: true
 
-  webpack-sources@3.8.0:
-    resolution: {integrity: sha512-b4GEBcvmxmkU8v5be9hcdtEKgV7TvtToOhCR/RZN2yqA5M02lAH00v1f7JzUhhmgcsrXFQXOYIeyHzdhHzItvQ==}
+  webpack-sources@3.8.1:
+    resolution: {integrity: sha512-OjcooOB+EABwfODAWGMN+SU8RLET9q1maeasrRq1gHprkMwRV0N6xwEOrZsHyZPuNFBaY6StBn9TZUIOgXPHig==}
     engines: {node: '>=10.13.0'}
 
   webpack@5.105.0:
@@ -9512,11 +9532,25 @@ snapshots:
     transitivePeerDependencies:
       - browserslist
 
-  '@serwist/cli@9.6.0(@types/node@20.19.33)(browserslist@4.29.6)(esbuild@0.28.1)(typescript@6.0.3)':
+  '@serwist/build@9.6.0(browserslist@4.30.0)(typescript@6.0.3)':
+    dependencies:
+      '@serwist/utils': 9.6.0(browserslist@4.30.0)
+      common-tags: 1.8.2
+      glob: 14.0.6
+      pretty-bytes: 6.1.1
+      source-map: 0.8.0
+      type-fest: 5.10.0
+      zod: 4.6.7
+    optionalDependencies:
+      typescript: 6.0.3
+    transitivePeerDependencies:
+      - browserslist
+
+  '@serwist/cli@9.6.0(@types/node@20.19.33)(browserslist@4.30.0)(esbuild@0.28.1)(typescript@6.0.3)':
     dependencies:
       '@inquirer/prompts': 8.7.2(@types/node@20.19.33)
-      '@serwist/build': 9.6.0(browserslist@4.29.6)(typescript@6.0.3)
-      '@serwist/utils': 9.6.0(browserslist@4.29.6)
+      '@serwist/build': 9.6.0(browserslist@4.30.0)(typescript@6.0.3)
+      '@serwist/utils': 9.6.0(browserslist@4.30.0)
       chalk: 6.0.1
       chokidar: 5.0.0
       common-tags: 1.8.2
@@ -9533,7 +9567,7 @@ snapshots:
       - browserslist
       - typescript
 
-  '@serwist/next@9.6.0(@serwist/cli@9.6.0(@types/node@20.19.33)(browserslist@4.29.6)(esbuild@0.28.1)(typescript@6.0.3))(next@16.5.3(@opentelemetry/api@1.10.0)(@playwright/test@1.66.0)(@types/node@20.19.33)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(typescript@6.0.3)(webpack@5.105.0(esbuild@0.28.1))':
+  '@serwist/next@9.6.0(@serwist/cli@9.6.0(@types/node@20.19.33)(browserslist@4.30.0)(esbuild@0.28.1)(typescript@6.0.3))(next@16.5.3(@opentelemetry/api@1.10.0)(@playwright/test@1.66.0)(@types/node@20.19.33)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(typescript@6.0.3)(webpack@5.105.0(esbuild@0.28.1))':
     dependencies:
       '@serwist/build': 9.6.0(browserslist@4.29.6)(typescript@6.0.3)
       '@serwist/utils': 9.6.0(browserslist@4.29.6)
@@ -9548,7 +9582,7 @@ snapshots:
       serwist: 9.6.0(browserslist@4.29.6)(typescript@6.0.3)
       zod: 4.6.7
     optionalDependencies:
-      '@serwist/cli': 9.6.0(@types/node@20.19.33)(browserslist@4.29.6)(esbuild@0.28.1)(typescript@6.0.3)
+      '@serwist/cli': 9.6.0(@types/node@20.19.33)(browserslist@4.30.0)(esbuild@0.28.1)(typescript@6.0.3)
       typescript: 6.0.3
     transitivePeerDependencies:
       - webpack
@@ -9556,6 +9590,10 @@ snapshots:
   '@serwist/utils@9.6.0(browserslist@4.29.6)':
     optionalDependencies:
       browserslist: 4.29.6
+
+  '@serwist/utils@9.6.0(browserslist@4.30.0)':
+    optionalDependencies:
+      browserslist: 4.30.0
 
   '@serwist/webpack-plugin@9.6.0(browserslist@4.29.6)(typescript@6.0.3)(webpack@5.105.0(esbuild@0.28.1))':
     dependencies:
@@ -10518,6 +10556,9 @@ snapshots:
 
   baseline-browser-mapping@2.11.44: {}
 
+  baseline-browser-mapping@2.11.46:
+    optional: true
+
   bidi-js@1.1.0:
     dependencies:
       require-from-string: 2.0.2
@@ -10567,6 +10608,15 @@ snapshots:
       node-releases: 2.0.66
       update-browserslist-db: 1.4.0(browserslist@4.29.6)
 
+  browserslist@4.30.0:
+    dependencies:
+      baseline-browser-mapping: 2.11.46
+      caniuse-lite: 1.0.30001835
+      electron-to-chromium: 1.5.513
+      node-releases: 2.0.70
+      update-browserslist-db: 1.4.0(browserslist@4.30.0)
+    optional: true
+
   buffer-crc32@0.2.13: {}
 
   buffer-equal-constant-time@1.0.1: {}
@@ -10607,6 +10657,9 @@ snapshots:
   camelcase@8.0.0: {}
 
   caniuse-lite@1.0.30001833: {}
+
+  caniuse-lite@1.0.30001835:
+    optional: true
 
   canvg@3.0.11:
     dependencies:
@@ -10890,6 +10943,9 @@ snapshots:
       '@noble/hashes': 1.8.2
 
   electron-to-chromium@1.5.495: {}
+
+  electron-to-chromium@1.5.513:
+    optional: true
 
   embla-carousel-react@8.6.0(react@19.3.1):
     dependencies:
@@ -12265,6 +12321,9 @@ snapshots:
 
   node-releases@2.0.66: {}
 
+  node-releases@2.0.70:
+    optional: true
+
   normalize-path@3.0.0: {}
 
   normalize-svg-path@1.1.0:
@@ -13019,6 +13078,15 @@ snapshots:
     transitivePeerDependencies:
       - browserslist
 
+  serwist@9.6.0(browserslist@4.30.0)(typescript@6.0.3):
+    dependencies:
+      '@serwist/utils': 9.6.0(browserslist@4.30.0)
+      idb: 8.0.3
+    optionalDependencies:
+      typescript: 6.0.3
+    transitivePeerDependencies:
+      - browserslist
+
   set-blocking@2.0.0: {}
 
   set-function-length@1.2.2:
@@ -13275,7 +13343,7 @@ snapshots:
 
   strip-json-comments@5.1.0: {}
 
-  stripe@20.3.1(@types/node@20.19.33):
+  stripe@23.4.0(@types/node@20.19.33):
     optionalDependencies:
       '@types/node': 20.19.33
 
@@ -13532,6 +13600,13 @@ snapshots:
       escalade: 3.2.0
       picocolors: 1.1.1
 
+  update-browserslist-db@1.4.0(browserslist@4.30.0):
+    dependencies:
+      browserslist: 4.30.0
+      escalade: 3.2.0
+      picocolors: 1.1.1
+    optional: true
+
   update-notifier@7.3.1:
     dependencies:
       boxen: 8.0.1
@@ -13648,7 +13723,7 @@ snapshots:
 
   walk-up-path@4.0.0: {}
 
-  watchpack@2.8.0:
+  watchpack@2.8.1:
     dependencies:
       graceful-fs: 4.2.12
     optional: true
@@ -13686,7 +13761,7 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  webpack-sources@3.8.0:
+  webpack-sources@3.8.1:
     optional: true
 
   webpack@5.105.0(esbuild@0.28.1):
@@ -13699,7 +13774,7 @@ snapshots:
       '@webassemblyjs/wasm-parser': 1.14.1
       acorn: 8.19.2
       acorn-import-phases: 1.0.4(acorn@8.19.2)
-      browserslist: 4.29.6
+      browserslist: 4.30.0
       chrome-trace-event: 1.0.4
       enhanced-resolve: 5.27.3
       es-module-lexer: 2.3.2
@@ -13714,8 +13789,8 @@ snapshots:
       schema-utils: 4.8.7(webpack@5.105.0(esbuild@0.28.1))
       tapable: 2.3.6
       terser-webpack-plugin: 5.6.1(esbuild@0.28.1)(webpack@5.105.0(esbuild@0.28.1))
-      watchpack: 2.8.0
-      webpack-sources: 3.8.0
+      watchpack: 2.8.1
+      webpack-sources: 3.8.1
     transitivePeerDependencies:
       - '@minify-html/node'
       - '@swc/core'
