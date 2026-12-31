@@ -12,7 +12,6 @@ import { hasSeedEnv, journeyEnv } from './fixtures/env';
 import { OWNER, type Persona } from './fixtures/personas';
 import { sessionProprietaire, type SessionCookies } from './fixtures/session-cookies';
 import {
-  ensureAuthUser,
   getAdmin,
   seedTenantWithMenu,
   seedStaffForTenant,
@@ -319,14 +318,15 @@ test.describe('12 - Six pays', () => {
   test.beforeAll(async () => {
     test.skip(!hasSeedEnv(), 'JOURNEY_SUPABASE_URL/SERVICE_ROLE_KEY requis (base de TEST).');
     test.skip(!journeyEnv.supabaseAnonKey, 'JOURNEY_SUPABASE_ANON_KEY requis.');
-    await ensureAuthUser(PROPRIETAIRE.email ?? '', PROPRIETAIRE.password ?? '');
-    session = await sessionProprietaire(PROPRIETAIRE);
   });
 
   for (const p of PAYS) {
     test(`${p.code} ${p.nom}`, async ({ browser }) => {
       test.setTimeout(180_000);
       const { menu, commande } = await preparer(p);
+      // Apres le seed: seedStaffForTenant reecrit le mot de passe du compte, ce
+      // qui ferme toute session ouverte avant.
+      session = await sessionProprietaire(PROPRIETAIRE);
       try {
         const ctx = await contexte(browser, 1440, 'light');
         try {
