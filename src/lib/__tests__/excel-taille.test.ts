@@ -88,10 +88,22 @@ describe('assertUnzippedSizeWithin', () => {
 
 describe('message des imports quand le classeur est refuse', () => {
   it('fiches techniques et fournisseurs disent la meme phrase claire', async () => {
-    const archive = coller(await archiveGonflee(101 * 1024 * 1024));
-    await expect(parseRecipeSheet(archive)).rejects.toThrow(WORKBOOK_REJECTED_MESSAGE);
-    const service = createSupplierImportService({} as SupabaseClient);
-    await expect(service.parseExcel(archive)).rejects.toThrow(WORKBOOK_REJECTED_MESSAGE);
+    // La garde est simulee: le plafond reel est prouve plus haut, sur de petites
+    // archives. Ici seul le message de chaque import est en cause.
+    vi.doMock('@/lib/excel-taille', async (original) => ({
+      ...(await original<typeof import('@/lib/excel-taille')>()),
+      assertUnzippedSizeWithin: async () => {
+        throw new Error(WORKBOOK_REJECTED);
+      },
+    }));
+    try {
+      const fichier = await classeur(3);
+      await expect(parseRecipeSheet(fichier)).rejects.toThrow(WORKBOOK_REJECTED_MESSAGE);
+      const service = createSupplierImportService({} as SupabaseClient);
+      await expect(service.parseExcel(fichier)).rejects.toThrow(WORKBOOK_REJECTED_MESSAGE);
+    } finally {
+      vi.doUnmock('@/lib/excel-taille');
+    }
   });
 
   it('un classeur vide garde son message a lui', async () => {
