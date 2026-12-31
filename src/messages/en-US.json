@@ -2707,7 +2707,7 @@
       "termsNote": "By creating an account, you accept the <terms>Terms of Service</terms> and the <privacy>Privacy Policy</privacy>.",
       "trialNote": "14 days free - no commitment",
       "legalNotice": "<terms>Terms of Service</terms> and <privacy>Privacy Policy</privacy>",
-      "accountDeletedSuccess": "Done: your account is deleted. Thank you for working with ATTABL."
+      "accountDeletedSuccess": "Done: your request is recorded. Thank you for working with ATTABL."
     },
     "confirm": {
       "title": "Check your inbox",
@@ -2954,6 +2954,14 @@
       "searchPlaceholder": "Search a restaurant...",
       "statusActive": "Active",
       "statusSuspended": "Suspended",
+      "statusTrialOver": "Trial ended",
+      "statusUnknown": "Unknown status",
+      "frozenBecause": "Frozen: {reason}",
+      "trialEndedOn": "Trial ended on {date}",
+      "trialEndsOn": "Trial until {date}",
+      "paidPeriodEndedOn": "Paid period ended on {date}",
+      "keptOpenUntil": "Kept open until {date}, payment expected",
+      "paidUntil": "Paid until {date}",
       "statusDeleted": "Deleted",
       "noResults": "No restaurants found",
       "emptyTrash": "Trash is empty",
@@ -2966,6 +2974,7 @@
       "domainLabel": "Domain",
       "actionSuspend": "Suspend",
       "actionUnsuspend": "Reactivate",
+      "actionLiftSuspension": "Lift suspension",
       "actionDelete": "Delete",
       "actionRestore": "Restore",
       "manageUsers": "Accounts",
@@ -2980,8 +2989,10 @@
       "restoreUser": "Restore",
       "confirmSuspendTitle": "Suspend this restaurant?",
       "confirmSuspendDesc": "{name} will not be able to take orders while suspended. Reversible.",
+      "cardSuspendWarning": "Warning: its card subscription keeps being charged. Stop it in Stripe if it should no longer pay.",
       "confirmDeleteTitle": "Delete this restaurant?",
       "confirmDeleteDesc": "{name} will be moved to trash and become unreachable. Restorable from trash.",
+      "cardDeleteWarning": "Its card subscription will be stopped right away. If you restore the restaurant, it will come back closed, to be paid again.",
       "confirmBanTitle": "Block this account?",
       "confirmBanDesc": "{email} will not be able to sign in while blocked. Reversible.",
       "confirmDeleteUserTitle": "Delete this account?",
@@ -2992,11 +3003,13 @@
       "cancel": "Cancel",
       "working": "Working...",
       "done": "Done",
+      "doneStillClosed": "Done, but the restaurant stays closed: its subscription or its suspension keeps it from opening.",
       "settings": {
         "tab": "Settings",
         "cronTitle": "Scheduled jobs",
         "cronIntro": "Every run of a job is recorded here. It proves the job runs in production.",
         "cronUnavailable": "Job status cannot be read right now.",
+        "morningSummaryMissing": "The morning due date summary is not sent: no address is set (MOBILE_MONEY_ALERT_EMAIL on Vercel).",
         "jobs": {
           "reminders": "Reminders (every minute)",
           "freeze-expired-trials": "Freeze expired trials (nightly)",
@@ -3004,7 +3017,7 @@
           "trial-idle-emails": "Idle trial follow-up (every morning)",
           "mobile-money": "Orange Money subscriptions: reminders and freeze (hourly)",
           "stock-verification": "Stock check: gaps, undeducted sales, cancellations (nightly)",
-          "stock-digest": "Low stock: one summary e-mail per restaurant (every morning)"
+          "stock-digest": "Morning summaries: low stock to restaurants, due dates to ATTABL"
         },
         "running": "Running normally",
         "silent": "Not running anymore: check it",
@@ -3264,7 +3277,7 @@
       "manualSubscription": {
         "action": "Subscription",
         "title": "{name} subscription",
-        "desc": "Record a period paid outside automatic Orange Money: cash, bank transfer or another mobile money.",
+        "desc": "Record a period paid outside automatic Orange Money: cash, bank transfer, check or another mobile money.",
         "loading": "Loading subscription...",
         "loadError": "Subscription unreadable.",
         "currentStatus": "Current status:",
@@ -3274,6 +3287,7 @@
         "historyEmpty": "None yet.",
         "historyLine": "{start} to {end} - {plan} - {amount} - {method} - {reference}",
         "plan": "Plan",
+        "choose": "Choose",
         "months": "Paid duration",
         "monthsOption": "{count, plural, =1 {1 month} =12 {12 months (yearly)} other {# months}}",
         "amount": "Amount received",
@@ -3283,12 +3297,15 @@
         "methods": {
           "cash": "Cash",
           "bank_transfer": "Bank transfer",
+          "check": "Check",
           "mobile_money": "Mobile money",
           "other": "Other"
         },
         "reference": "Receipt reference",
+        "referenceHelpCash": "Suggested number. If you filled in a paper receipt, enter its number instead.",
+        "referenceHelp": "Enter the reference given by the bank or the operator: it keeps the same payment from being recorded twice.",
         "note": "Internal note (optional)",
-        "extendRule": "Trial in progress: the paid plan applies right away and the period runs from the end of the trial. Same plan: the period is added to the end of the current one. Other plan: it starts today.",
+        "extendRule": "Trial in progress: the paid plan applies right away and the period starts on the day the trial should have ended, or the day you reopened the restaurant. Same plan: the period follows the current one. Late but never closed: it starts on the day the last one ended. Otherwise, it starts today.",
         "cancel": "Cancel",
         "submit": "Review before activating",
         "saving": "Saving...",
@@ -3309,15 +3326,230 @@
         "confirmPlan": "Plan",
         "confirmPeriod": "Planned period",
         "confirmPeriodValue": "from {start} to {end}",
+        "waitingForgiven": "The restaurant waited longer than the time paid for. The period will therefore start today, and the waiting days since {date} will not be counted. To count them, go back and choose a longer duration.",
         "confirmAmount": "Amount received",
         "confirmMethod": "Payment method",
         "confirmReference": "Reference",
+        "planChange": "The plan changes: {from} until now, {to} once confirmed. Check that this is what the customer paid for.",
         "priceWarning": "The amount differs from the {plan} price for this duration ({expected}). Check the amount before confirming.",
         "priceUnknown": "No catalogue price in {currency}: check the amount before confirming.",
         "confirmIrreversible": "A saved period cannot be undone in one click. If there is a mistake, do not activate again: contact the technical lead for a traced correction.",
         "back": "Edit",
         "confirm": "Confirm activation"
-      }
+      },
+      "keepOpen": {
+        "action": "Keep open while payment arrives",
+        "title": "Keep {name} open",
+        "desc": "The restaurant keeps taking orders while its payment arrives. No amount is recorded.",
+        "days": "Duration, starting today",
+        "daysOption": "{count} days",
+        "method": "Expected payment by",
+        "methodPlaceholder": "Choose",
+        "methods": {
+          "bank_transfer": "Bank transfer",
+          "check": "Check",
+          "cash": "Cash",
+          "card": "Card",
+          "mobile_money": "Mobile money"
+        },
+        "note": "Internal note (optional)",
+        "until": "Open until {date}. Without a payment by then, it closes. The paid period will include the waiting days: it starts on the day the service should have stopped, or today if it is already closed. Reminders already sent to the client are not sent again: remember to follow up.",
+        "cancel": "Cancel",
+        "submit": "Keep open",
+        "saving": "Saving...",
+        "done": "Restaurant open until {date}.",
+        "genericError": "The operation did not complete. Try again.",
+        "already": "{count, plural, one {Already kept open # time.} other {Already kept open # times.}}",
+        "alreadyUnknown": "Number of earlier extensions: cannot be read right now.",
+        "currentEnd": "Current end: {date}.",
+        "endedSince": "Ended on {date}."
+      },
+      "dueDates": {
+        "tab": "Due dates",
+        "filterLabel": "Filter by urgency",
+        "groups": {
+          "late": {
+            "title": "Late or closed",
+            "short": "Late, closed",
+            "help": "Unpaid, card declined or restaurant closed."
+          },
+          "today": {
+            "title": "To handle today",
+            "short": "Today",
+            "help": "3 days or less, or Orange Money to confirm."
+          },
+          "week": {
+            "title": "7 days or less",
+            "short": "7 days",
+            "help": "To chase or watch this week."
+          },
+          "prepare": {
+            "title": "To prepare",
+            "short": "Prepare",
+            "help": "They pay 3 months or more at once: tell them early."
+          }
+        },
+        "headline": {
+          "group": "{title}: {count, plural, one {# restaurant} other {# restaurants}}",
+          "none": "Nothing urgent this morning",
+          "follow": "{total} to follow, {urgent} urgent"
+        },
+        "showAll": "Show all ({count, plural, one {# restaurant} other {# restaurants}})",
+        "others": "Other restaurants ({count})",
+        "summary": {
+          "unknown": "{count, plural, one {# unknown due date} other {# unknown due dates}}",
+          "awaiting_payment": "{count, plural, one {# payment expected} other {# payments expected}}",
+          "trial": "{count} on trial",
+          "paid": "{count} up to date",
+          "suspended": "{count} suspended"
+        },
+        "nothing": {
+          "title": "No one to chase this morning",
+          "detail": "No late payment, nothing ending within 7 days.",
+          "unknown": "Still to check below: {count, plural, one {# unknown due date} other {# unknown due dates}}."
+        },
+        "failed": {
+          "title": "Due dates could not be read",
+          "detail": "Your restaurants are still there. Reading them failed: late payments may exist without showing here.",
+          "retry": "Try again"
+        },
+        "email": {
+          "ready": "Morning email set up: it goes out as soon as a restaurant needs chasing.",
+          "missingTitle": "Morning email not set up",
+          "missing": "If you do not open this page, nobody warns you about a late payment."
+        },
+        "days": {
+          "left": "Left",
+          "late": "Late",
+          "ended": "Ended",
+          "unit": "{count, plural, one {day} other {days}}",
+          "closed": "Closed",
+          "refused": "Declined",
+          "unpaid": "Unpaid",
+          "inProgress": "Pending",
+          "toCheck": "To check",
+          "today": "Today"
+        },
+        "status": {
+          "suspendedFrozen": "Closed: suspended and frozen",
+          "suspended": "Closed: suspended by you",
+          "closedDeclared": "Closed, payment declared",
+          "omToConfirm": "Orange Money to confirm",
+          "closed": "Closed: {reason}",
+          "cardRefused": "Card declined, still open",
+          "unpaidOpen": "Unpaid, still open",
+          "toWarn": "To warn",
+          "toRenew": "To renew",
+          "trialEnding": "Trial ending soon",
+          "unknown": "Unknown due date",
+          "trial": "On trial",
+          "cardInProgress": "Card charge pending",
+          "upToDate": "Up to date"
+        },
+        "awaited": {
+          "cash": "Expected in cash",
+          "bank_transfer": "Expected by bank transfer",
+          "mobile_money": "Expected by mobile money",
+          "orange_money": "Expected by Orange Money",
+          "check": "Expected by cheque",
+          "card": "Expected by card",
+          "other": "Expected by another method"
+        },
+        "freezes": {
+          "dispute": "payment dispute",
+          "subscription_deleted": "card subscription deleted",
+          "stripe_unpaid": "card unpaid",
+          "trial_expired": "trial over",
+          "past_due_overdue": "card payment overdue",
+          "refund": "payment refunded",
+          "mobile_money_unpaid": "not renewed",
+          "unknown": "unknown cause"
+        },
+        "answer": {
+          "disputed": "Paid, but disputed",
+          "toCheck": "Paid or not: to check",
+          "notPaid": "Not paid yet",
+          "paidUntil": "Paid until {date}",
+          "trialEnded": "Trial over",
+          "freeTrial": "Free trial"
+        },
+        "rest": {
+          "bankHold": "money held by the bank",
+          "expectedOn": "payment expected on {date}",
+          "debitOn": "card charge due {date}",
+          "on": "on {date}",
+          "ends": "ends {date}",
+          "ended": "ended {date}"
+        },
+        "actions": {
+          "liftSuspension": "Lift suspension",
+          "reactivate": "Reactivate",
+          "recordPayment": "Record the payment",
+          "renew": "Renew",
+          "keep_open": "Keep open",
+          "reopen": "Reopen",
+          "confirm_payment": "Confirm the payment"
+        },
+        "why": {
+          "cardDebit": "Stripe is charging the card",
+          "dispute": "Dispute to settle in Stripe",
+          "card": "Card to fix in Stripe",
+          "check": "Cause to check"
+        },
+        "planUnknown": "Unknown plan",
+        "planMonths": "{plan}, {count, plural, one {# month} other {# months}}",
+        "planTrial": "{plan}, free trial",
+        "planNoDuration": "{plan}, unknown length",
+        "lastReminder": "Last automatic reminder on {date}",
+        "noReminder": "No automatic reminder sent",
+        "noPayment": "No payment recorded",
+        "lastCardPayment": "Last payment on {date}: card, see Stripe",
+        "lastPayment": "Last payment on {date}: {amount}, {method}",
+        "methods": {
+          "cash": "cash",
+          "bank_transfer": "bank transfer",
+          "mobile_money": "mobile money",
+          "orange_money": "Orange Money",
+          "check": "cheque",
+          "other": "another method"
+        },
+        "staysClosed": "Will stay closed after: {reason}",
+        "callName": "Call {name}",
+        "writeName": "Email {name}",
+        "menu": {
+          "open": "More actions for {name}",
+          "call": "Call {phone}",
+          "whatsapp": "Message on WhatsApp",
+          "email": "Send an email",
+          "noContact": "No contact on file",
+          "recordPayment": "Record a payment",
+          "keepLonger": "Keep open longer",
+          "team": "See the team",
+          "domain": "Menu address",
+          "view": "See the menu",
+          "delete": "Delete...",
+          "suspendOrDelete": "Suspend or delete..."
+        },
+        "close": {
+          "title": "Suspend or delete: {name}",
+          "deleteTitle": "Delete: {name}",
+          "desc": "Nothing happens before a second confirmation.",
+          "suspendHelp": "Suspending closes the menu and the dashboard. Data stays, you can reopen whenever you want.",
+          "deleteHelp": "Deleting moves the restaurant to the trash. After 30 days it can no longer be restored and its personal data is anonymised. Orders and payments are kept."
+        },
+        "lift": {
+          "title": "{action}: {name}",
+          "staysClosed": "Warning: it will stay closed afterwards ({reason}). The next action, such as the payment, appears once the suspension is lifted.",
+          "late": "The suspension is lifted, but its payment is late: then check that it is open.",
+          "reopens": "The menu and dashboard are open again. The subscription and its end date do not change."
+        },
+        "tenantsFailed": {
+          "title": "Restaurants could not be read",
+          "detail": "Reading them failed: nothing is deleted."
+        },
+        "usersFailed": "Accounts could not be read. Reload the page."
+      },
+      "toggleTheme": "Toggle theme"
     },
     "tenants": {
       "commandCenter": {
@@ -3943,6 +4175,7 @@
     "sortLabel": "Sort"
   },
   "inventory": {
+    "removeCostHint": "Correcting a delivery entered by mistake? Also check the item cost.",
     "inventory": "Inventory",
     "ingredients": "Items",
     "recipesTech": "Recipes",
@@ -7411,18 +7644,13 @@
     "account": "Settings"
   },
   "installPrompt": {
-    "installApp": "Install {name}",
-    "subtitle": "Quick one-tap access",
-    "install": "Install",
-    "howTo": "How?",
-    "close": "Close",
-    "iosStep1": "1. Tap Share",
-    "iosStep2": "2. Select Add to Home Screen",
-    "installOnHomeScreen": "Install {appName} on your home screen",
     "installAppShort": "Install the app",
     "sheetBody": "The {name} menu on your home screen, like an app.",
     "iosHowTo": "Tap Share, then Add to Home Screen",
-    "later": "Not now"
+    "later": "Not now",
+    "adminBody": "Add an icon on this device. It opens your restaurant menu.",
+    "installed": "ATTABL is already installed on this device.",
+    "unavailable": "Install is not offered here: look for \"Install app\" in your browser menu (on iPhone or iPad, open ATTABL in Safari)."
   },
   "appShell": {
     "back": "Back"
@@ -7492,6 +7720,7 @@
     "metaDescription": "Reach ATTABL on WhatsApp, by phone or by email. A French-speaking team to help with your register, your digital menu and your kitchen stock."
   },
   "errors": {
+    "stockCountOpen": "An inventory is in progress for this item. Open Physical inventory and enter the counted quantity on the open sheet.",
     "notAuthenticated": "Not authenticated",
     "permissionDenied": "Permission denied",
     "signupTemporarilyUnavailable": "Sign-up is temporarily unavailable. Try again in a moment.",
@@ -7766,9 +7995,9 @@
     "owner_title": "Delete my account",
     "owner_line1": "The restaurant closes right away, for the whole team and for any other owners.",
     "owner_line2": "Your subscription stops today. Nothing more will be charged for this restaurant.",
-    "owner_line3": "The restaurant's data and your account are erased after 30 days. If you run other restaurants, they stay open and your account stays active for them.",
+    "owner_line3": "After 30 days, your account and your team's contact details are erased. Orders and payments are kept, without customer names after 90 days. If you run other restaurants, they stay open and your account stays active.",
     "owner_dialogTitle": "Close this restaurant and delete my account?",
-    "owner_dialogWarning": "Any owner can close this restaurant. After 30 days, nothing can be recovered.",
+    "owner_dialogWarning": "Any owner can close this restaurant. After 30 days, it can no longer be reopened.",
     "owner_confirmLabel": "To confirm, type the restaurant name:",
     "owner_confirmButton": "Close and delete",
     "staff_title": "Delete my account",
@@ -8152,5 +8381,78 @@
     "timeout": "The server is taking too long to answer. Check whether your data is there before trying again.",
     "server": "Something went wrong on our side. Check whether your data is there before trying again.",
     "tooLarge": "This file is too large. Send a smaller file."
+  },
+  "orderRefusals": {
+    "amountChanged": "This order's total has changed since you opened it. Nothing was charged: close the order, then open it again to see what is left to pay.",
+    "invalidData": "Something in this request is not right. Reload the page and try again.",
+    "notSignedIn": "You are signed out. Sign in again.",
+    "mfaRequired": "Enter your two-factor code first.",
+    "passwordReset": "Change your password before you continue (use the reset link).",
+    "noPermission": "You are not allowed to do this.",
+    "wrongRestaurant": "You do not have access to this restaurant.",
+    "noRestaurant": "Your account is not linked to any restaurant.",
+    "platformLogDown": "The platform log is unavailable, so nothing was done. Try again in a moment.",
+    "restaurantUnavailable": "This restaurant is temporarily unavailable.",
+    "internal": "Something went wrong on our side. Try again.",
+    "orderNotFound": "Order not found.",
+    "deletePaid": "A paid order cannot be deleted. It is part of your financial records.",
+    "deleteFailed": "The order was not deleted. Try again.",
+    "deleteHasPayments": "This order has payments on it, so it cannot be deleted.",
+    "deleteUnsure": "Some orders may not have been deleted. Reload the page to see the current list.",
+    "tipOnPartial": "A tip cannot be added to a partly paid order. Take the balance without a tip.",
+    "methodInvalid": "This payment method is not valid.",
+    "methodNotAccepted": "This payment method is not accepted.",
+    "merchantOnly": "Your role can only take mobile money (Wave, Orange Money, Moov Money, MTN, Free). For cash or card, call the cashier.",
+    "referenceRequired": "Enter the reference number received on the phone.",
+    "referenceInvalid": "This reference number is not valid. Use 4 to 64 characters: letters, digits and - _ / .",
+    "referenceWithoutMethod": "Choose the payment method first.",
+    "referenceUsed": "This reference number was already used for another payment. Check it on the phone.",
+    "tipsNotInPlan": "Tips are not included in your plan.",
+    "tipNotInPlan": "Tips are not included in your plan.",
+    "tipTooHigh": "This tip is too high.",
+    "amountPositive": "The amount must be more than zero.",
+    "refundNeedsManager": "A refund needs a manager's approval. The code has expired or was already used: ask for a new one.",
+    "refundTooHigh": "The refund is more than the amount paid.",
+    "refundFailed": "The refund did not go through. Try again.",
+    "compCancelled": "A cancelled order cannot be comped.",
+    "compAlreadyPaid": "This order is already paid. Use a refund instead.",
+    "managerCodeInvalid": "The manager's approval has expired or is not valid. Ask for the code again.",
+    "compNeedsRight": "Comping an order needs the Discount permission or a manager's approval.",
+    "compFailed": "The order was not comped. Try again.",
+    "compCancelledOrPartial": "A cancelled or partly paid order cannot be comped.",
+    "undoCompTooLate": "A comp can only be reversed during the same service day.",
+    "undoCompNeedsManager": "Only the owner and the manager can reverse a comp.",
+    "undoCompReason": "Enter a reason.",
+    "undoCompFailed": "The comp was not reversed. Try again.",
+    "otherGesture": "This payment is already recorded with another amount or method. Check the order's payments.",
+    "overBalance": "The amount is more than the balance due.",
+    "payCancelled": "You cannot take payment for a cancelled order.",
+    "payCancelledOrder": "This order is cancelled, so it cannot be paid.",
+    "payComped": "You cannot take payment for a comped order. The owner or the manager can reverse it during the day.",
+    "gestureUsed": "This payment was already used for another order.",
+    "payNotRecorded": "The payment could not be recorded.",
+    "payNotAllowed": "You are not allowed to take payments.",
+    "payFailed": "The payment was not recorded. Try again.",
+    "zeroBill": "This bill is at 0. Ask the manager to settle it.",
+    "partlyPaid": "This order is already partly paid. Take the rest from the order details.",
+    "noteFailed": "The note was not added. Try again.",
+    "paymentsLoadFailed": "Could not load the payments.",
+    "notesLoadFailed": "Could not load the notes.",
+    "awaitingValidation": "This order is waiting for a waiter's approval. Approve it before you prepare it.",
+    "statusLoadFailed": "Could not load the order status.",
+    "orderFinal": "This order is already closed.",
+    "badTransition": "The order cannot move to this status.",
+    "statusFailed": "The status was not updated. Try again.",
+    "editNotAllowed": "You are not allowed to change this order.",
+    "alreadyUpdated": "This order was already updated.",
+    "courseFailed": "The course was not updated. Try again.",
+    "cancelPaid": "A paid order cannot be cancelled. Use a refund instead.",
+    "cancelHasDeposit": "A deposit is in the register. Only the owner or a manager can cancel this order.",
+    "cancelNotAllowed": "You are not allowed to cancel this order.",
+    "cancelFailed": "The order was not cancelled. Try again.",
+    "orderLoadFailed": "Could not load the order.",
+    "undoStockFailed": "Nothing was deleted: the stock could not be updated. Try again.",
+    "undoNoneDeleted": "No order was deleted, but some may have been cancelled.",
+    "partialDelete": "{missing} of {total} orders were not deleted: they received a payment in the meantime, or your permissions do not allow it."
   }
 }

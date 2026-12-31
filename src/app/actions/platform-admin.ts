@@ -7,6 +7,8 @@ import { AuthError } from '@/lib/auth/get-session';
 import { FENETRE_SENSIBLE_SECONDES } from '@/lib/auth/session-plateforme';
 import { ServiceError } from '@/services/errors';
 import { createPlatformAdminService } from '@/services/platform-admin.service';
+import { createKeepOpenService } from '@/services/keep-open.service';
+import { keepOpenSchema } from '@/lib/validations/keep-open.schema';
 import {
   tenantActionSchema,
   adminUserActionSchema,
@@ -23,10 +25,13 @@ import {
 } from '@/lib/rate-limit';
 import { domainVerifySchema } from '@/lib/validations/domain.schema';
 import { CACHE_TAG_TENANT_CONFIG, CACHE_TAG_TENANT_DOMAIN } from '@/lib/cache-tags';
+import { stripe } from '@/lib/stripe/server';
 import { logger } from '@/lib/logger';
 
 /** `code` = `reverification_requise` quand le dernier code TOTP est trop ancien. */
 type ActionResponse = { success?: boolean; error?: string; code?: string };
+/** `stillClosed`: geste fait, mais l'abonnement ou la suspension le garde ferme. */
+type ReopenResponse = ActionResponse & { stillClosed?: boolean };
 type ImpersonateResponse = ActionResponse & { slug?: string };
 
 /**
@@ -73,7 +78,7 @@ export async function actionSuspendTenant(
     const parsed = tenantActionSchema.safeParse({ tenantId, reason });
     if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Donnees invalides' };
 
-    const service = createPlatformAdminService(createAdminClient());
+    const service = createPlatformAdminService(createAdminClient(), stripe);
     await service.suspendTenant(
       parsed.data.tenantId,
       { userId: user.id, email: user.email },
@@ -105,7 +110,7 @@ export async function actionSetTenantCustomDomain(
       if (!parsedDomain.success) return { error: 'Domaine invalide (exemple: menu.monresto.com)' };
     }
 
-    const service = createPlatformAdminService(createAdminClient());
+    const service = createPlatformAdminService(createAdminClient(), stripe);
     await service.setCustomDomain(
       parsedTenant.data.tenantId,
       { userId: user.id, email: user.email },
@@ -118,18 +123,44 @@ export async function actionSetTenantCustomDomain(
   }
 }
 
-export async function actionUnsuspendTenant(tenantId: string): Promise<ActionResponse> {
+export async function actionUnsuspendTenant(tenantId: string): Promise<ReopenResponse> {
   try {
     const { user } = await requireSuperAdmin(SENSIBLE);
     const parsed = tenantActionSchema.safeParse({ tenantId });
     if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Donnees invalides' };
 
-    const service = createPlatformAdminService(createAdminClient());
-    await service.unsuspendTenant(parsed.data.tenantId, { userId: user.id, email: user.email });
+    const service = createPlatformAdminService(createAdminClient(), stripe);
+    const { open } = await service.unsuspendTenant(parsed.data.tenantId, {
+      userId: user.id,
+      email: user.email,
+    });
     bustTenantCaches();
-    return { success: true };
+    return { success: true, stillClosed: !open };
   } catch (err) {
     return toFailure(err, 'Échec de la réactivation');
+  }
+}
+
+type KeepOpenResponse = ActionResponse & {
+  /** Nouvelle fin d'essai (ISO). */
+  until?: string;
+};
+
+/** Garde un restaurant ouvert en attendant son paiement. Aucun argent enregistre. */
+export async function actionKeepTenantOpen(input: unknown): Promise<KeepOpenResponse> {
+  try {
+    const { user } = await requireSuperAdmin(SENSIBLE);
+    const parsed = keepOpenSchema.safeParse(input);
+    if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Données invalides' };
+
+    const result = await createKeepOpenService(createAdminClient()).keepOpen(parsed.data, {
+      userId: user.id,
+      email: user.email,
+    });
+    bustTenantCaches();
+    return { success: true, ...result };
+  } catch (err) {
+    return toFailure(err, "Le restaurant n'a pas pu être rouvert");
   }
 }
 
@@ -142,7 +173,7 @@ export async function actionSoftDeleteTenant(
     const parsed = tenantActionSchema.safeParse({ tenantId, reason });
     if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Donnees invalides' };
 
-    const service = createPlatformAdminService(createAdminClient());
+    const service = createPlatformAdminService(createAdminClient(), stripe);
     await service.softDeleteTenant(
       parsed.data.tenantId,
       { userId: user.id, email: user.email },
@@ -155,16 +186,19 @@ export async function actionSoftDeleteTenant(
   }
 }
 
-export async function actionRestoreTenant(tenantId: string): Promise<ActionResponse> {
+export async function actionRestoreTenant(tenantId: string): Promise<ReopenResponse> {
   try {
     const { user } = await requireSuperAdmin(SENSIBLE);
     const parsed = tenantActionSchema.safeParse({ tenantId });
     if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Donnees invalides' };
 
-    const service = createPlatformAdminService(createAdminClient());
-    await service.restoreTenant(parsed.data.tenantId, { userId: user.id, email: user.email });
+    const service = createPlatformAdminService(createAdminClient(), stripe);
+    const { open } = await service.restoreTenant(parsed.data.tenantId, {
+      userId: user.id,
+      email: user.email,
+    });
     bustTenantCaches();
-    return { success: true };
+    return { success: true, stillClosed: !open };
   } catch (err) {
     return toFailure(err, 'Échec de la restauration');
   }
@@ -179,7 +213,7 @@ export async function actionBanAdminUser(
     const parsed = adminUserActionSchema.safeParse({ adminUserId, reason });
     if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Donnees invalides' };
 
-    const service = createPlatformAdminService(createAdminClient());
+    const service = createPlatformAdminService(createAdminClient(), stripe);
     await service.banAdminUser(
       parsed.data.adminUserId,
       { userId: user.id, email: user.email },
@@ -198,7 +232,7 @@ export async function actionUnbanAdminUser(adminUserId: string): Promise<ActionR
     const parsed = adminUserActionSchema.safeParse({ adminUserId });
     if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Donnees invalides' };
 
-    const service = createPlatformAdminService(createAdminClient());
+    const service = createPlatformAdminService(createAdminClient(), stripe);
     await service.unbanAdminUser(parsed.data.adminUserId, { userId: user.id, email: user.email });
     revalidatePath('/admin/tenants');
     return { success: true };
@@ -216,7 +250,7 @@ export async function actionSoftDeleteAdminUser(
     const parsed = adminUserActionSchema.safeParse({ adminUserId, reason });
     if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Donnees invalides' };
 
-    const service = createPlatformAdminService(createAdminClient());
+    const service = createPlatformAdminService(createAdminClient(), stripe);
     await service.softDeleteAdminUser(
       parsed.data.adminUserId,
       { userId: user.id, email: user.email },
@@ -235,7 +269,7 @@ export async function actionRestoreAdminUser(adminUserId: string): Promise<Actio
     const parsed = adminUserActionSchema.safeParse({ adminUserId });
     if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Donnees invalides' };
 
-    const service = createPlatformAdminService(createAdminClient());
+    const service = createPlatformAdminService(createAdminClient(), stripe);
     await service.restoreAdminUser(parsed.data.adminUserId, { userId: user.id, email: user.email });
     revalidatePath('/admin/tenants');
     return { success: true };
@@ -259,7 +293,7 @@ export async function actionImpersonateTenant(tenantId: string): Promise<Imperso
     if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Donnees invalides' };
 
     const admin = createAdminClient();
-    const service = createPlatformAdminService(admin);
+    const service = createPlatformAdminService(admin, stripe);
     await service.recordImpersonation(parsed.data.tenantId, { userId: user.id, email: user.email });
 
     const { data, error: slugError } = await admin

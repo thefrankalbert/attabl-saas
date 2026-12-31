@@ -63,6 +63,10 @@ function makeAdmin(tables: Record<string, TableState>) {
   return { client: { from } as unknown as SupabaseClient, updates, inserts, updateFilters };
 }
 
+const list = vi.fn(async (): Promise<{ data: { id: string; status: string }[] }> => ({ data: [] }));
+const cancel = vi.fn<(id: string) => Promise<unknown>>(async () => ({}));
+const stripe = { subscriptions: { list, cancel } };
+
 const actor = { userId: 'super-1', email: 'boss@attabl.com' };
 
 describe('createPlatformAdminService', () => {
@@ -71,7 +75,7 @@ describe('createPlatformAdminService', () => {
       tenants: { row: { name: 'Resto', slug: 'resto' } },
     });
 
-    await createPlatformAdminService(client).suspendTenant('t-1', actor, 'non-paiement');
+    await createPlatformAdminService(client, stripe).suspendTenant('t-1', actor, 'non-paiement');
 
     const upd = updates.find((u) => u.table === 'tenants')!;
     expect(upd.payload.is_active).toBe(false);
@@ -91,7 +95,7 @@ describe('createPlatformAdminService', () => {
       tenants: { row: { name: 'Resto', slug: 'resto' } },
     });
 
-    await createPlatformAdminService(client).softDeleteTenant('t-1', actor);
+    await createPlatformAdminService(client, stripe).softDeleteTenant('t-1', actor);
 
     const upd = updates.find((u) => u.table === 'tenants')!;
     expect(upd.payload).toHaveProperty('deleted_at');
@@ -102,6 +106,61 @@ describe('createPlatformAdminService', () => {
     );
   });
 
+  it('softDeleteTenant arrete l abonnement par carte avant de fermer', async () => {
+    const { client, updates, inserts } = makeAdmin({
+      tenants: {
+        row: { id: 't-1', name: 'Resto', slug: 'resto', stripe_subscription_id: 'sub_1' },
+      },
+    });
+    cancel.mockImplementationOnce(async () => {
+      expect(updates).toEqual([]);
+      expect(inserts).toHaveLength(1);
+      return {};
+    });
+    await createPlatformAdminService(client, stripe).softDeleteTenant('t-1', actor);
+    expect(cancel).toHaveBeenCalledWith('sub_1');
+    expect(updates).toHaveLength(1);
+    // Sans attendre Stripe: une restauration ne doit pas rouvrir sans paiement.
+    expect(updates[0].payload).toMatchObject({
+      is_active: false,
+      subscription_status: 'frozen',
+      freeze_reason: 'subscription_deleted',
+      stripe_subscription_id: null,
+    });
+    expect(inserts.map((i) => i.payload.action)).toEqual([
+      'stop_card_billing',
+      'soft_delete_tenant',
+    ]);
+  });
+
+  it('softDeleteTenant: Stripe injoignable, rien n est ferme', async () => {
+    const { client, updates, inserts } = makeAdmin({
+      tenants: {
+        row: { id: 't-1', name: 'Resto', slug: 'resto', stripe_subscription_id: 'sub_1' },
+      },
+    });
+    cancel.mockRejectedValueOnce(new Error('timeout'));
+    await expect(
+      createPlatformAdminService(client, stripe).softDeleteTenant('t-1', actor),
+    ).rejects.toThrow(/Rien n'a été supprimé/);
+    expect(updates).toEqual([]);
+    expect(inserts.map((i) => i.payload.action)).toEqual([
+      'stop_card_billing',
+      'stop_card_billing_failed',
+    ]);
+  });
+
+  it('softDeleteTenant sans carte: le statut paye autrement ne change pas', async () => {
+    const { client, updates, inserts } = makeAdmin({
+      tenants: {
+        row: { id: 't-1', name: 'Resto', slug: 'resto', subscription_status: 'active' },
+      },
+    });
+    await createPlatformAdminService(client, stripe).softDeleteTenant('t-1', actor);
+    expect(updates[0].payload).not.toHaveProperty('subscription_status');
+    expect(inserts).toHaveLength(1);
+  });
+
   it('restoreTenant clears the lifecycle fields and audits restore_tenant', async () => {
     // `subscription_status` est NOT NULL en base: un decor sans statut testait
     // un etat impossible, et masquait le fait que la garde doit le lire.
@@ -109,12 +168,13 @@ describe('createPlatformAdminService', () => {
       tenants: { row: { name: 'Resto', slug: 'resto', subscription_status: 'active' } },
     });
 
-    await createPlatformAdminService(client).restoreTenant('t-1', actor);
+    await createPlatformAdminService(client, stripe).restoreTenant('t-1', actor);
 
     const upd = updates.find((u) => u.table === 'tenants')!;
     expect(upd.payload.deleted_at).toBeNull();
     expect(upd.payload.is_active).toBe(true);
-    expect(upd.payload.suspended_at).toBeNull();
+    // Restaurer ne leve plus une suspension: ce n'est pas le meme geste.
+    expect(upd.payload).not.toHaveProperty('suspended_at');
     expect(inserts.find((i) => i.table === 'platform_audit_log')!.payload.action).toBe(
       'restore_tenant',
     );
@@ -132,7 +192,11 @@ describe('createPlatformAdminService', () => {
       tenants: { row: { name: 'Resto', slug: 'resto' } },
     });
 
-    await createPlatformAdminService(client).setCustomDomain('t-1', actor, 'menu.resto.com');
+    await createPlatformAdminService(client, stripe).setCustomDomain(
+      't-1',
+      actor,
+      'menu.resto.com',
+    );
 
     expect(updates).toEqual([{ table: 'tenants', payload: { custom_domain: 'menu.resto.com' } }]);
     expect(inserts[0]?.payload).toMatchObject({ action: 'set_custom_domain' });
@@ -144,7 +208,7 @@ describe('createPlatformAdminService', () => {
     });
 
     await expect(
-      createPlatformAdminService(client).setCustomDomain('t-1', actor, 'menu.autre.com'),
+      createPlatformAdminService(client, stripe).setCustomDomain('t-1', actor, 'menu.autre.com'),
     ).rejects.toThrow('Ce domaine est déjà utilisé par un autre restaurant');
   });
 
@@ -160,9 +224,9 @@ describe('createPlatformAdminService', () => {
       },
     });
 
-    await expect(createPlatformAdminService(client).unsuspendTenant('t-1', actor)).rejects.toThrow(
-      ServiceError,
-    );
+    await expect(
+      createPlatformAdminService(client, stripe).unsuspendTenant('t-1', actor),
+    ).rejects.toThrow(ServiceError);
     // Et surtout: RIEN n'a ete ecrit. Un refus qui ecrit quand meme ne protege rien.
     expect(updates.find((u) => u.table === 'tenants')).toBeUndefined();
   });
@@ -179,9 +243,9 @@ describe('createPlatformAdminService', () => {
       },
     });
 
-    await expect(createPlatformAdminService(client).unsuspendTenant('t-1', actor)).rejects.toThrow(
-      /stripe_unpaid/,
-    );
+    await expect(
+      createPlatformAdminService(client, stripe).unsuspendTenant('t-1', actor),
+    ).rejects.toThrow(/carte impayée/);
   });
 
   it('restoreTenant REFUSE un restaurant dont les donnees ont ete anonymisees', async () => {
@@ -196,9 +260,9 @@ describe('createPlatformAdminService', () => {
       },
     });
 
-    await expect(createPlatformAdminService(client).restoreTenant('t-1', actor)).rejects.toThrow(
-      /anonymisées/,
-    );
+    await expect(
+      createPlatformAdminService(client, stripe).restoreTenant('t-1', actor),
+    ).rejects.toThrow(/anonymisées/);
     expect(updates.find((u) => u.table === 'tenants')).toBeUndefined();
   });
 
@@ -211,9 +275,9 @@ describe('createPlatformAdminService', () => {
       },
     });
 
-    await expect(createPlatformAdminService(client).restoreTenant('t-1', actor)).rejects.toThrow(
-      /anonymis/,
-    );
+    await expect(
+      createPlatformAdminService(client, stripe).restoreTenant('t-1', actor),
+    ).rejects.toThrow(/anonymis/);
     expect(updates.find((u) => u.table === 'tenants')).toBeUndefined();
   });
 
@@ -224,7 +288,7 @@ describe('createPlatformAdminService', () => {
       },
     });
 
-    await createPlatformAdminService(client).restoreTenant('t-1', actor);
+    await createPlatformAdminService(client, stripe).restoreTenant('t-1', actor);
     expect(updates.find((u) => u.table === 'tenants')).toBeDefined();
   });
 
@@ -236,23 +300,57 @@ describe('createPlatformAdminService', () => {
       },
     });
 
-    await expect(createPlatformAdminService(client).restoreTenant('t-1', actor)).rejects.toThrow(
-      ServiceError,
-    );
+    await expect(
+      createPlatformAdminService(client, stripe).restoreTenant('t-1', actor),
+    ).rejects.toThrow(ServiceError);
   });
 
-  it('restoreTenant REFUSE aussi de restaurer un restaurant gele', async () => {
-    const { client, updates } = makeAdmin({
-      tenants: {
-        row: { name: 'Resto', slug: 'resto', subscription_status: 'frozen', freeze_reason: null },
-      },
+  // Refuser laissait un restaurant gele dans la corbeille jusqu'a l'effacement de
+  // ses donnees. Il en sort, mais FERME: jamais `is_active: true` sans abonnement.
+  it.each([
+    ['gele', { subscription_status: 'frozen', freeze_reason: 'trial_expired' }],
+    ['resilie', { subscription_status: 'cancelled' }],
+    ['en pause', { subscription_status: 'paused' }],
+    ['suspendu', { subscription_status: 'active', suspended_at: '2026-12-01T00:00:00Z' }],
+  ])('restoreTenant sort un restaurant %s de la corbeille sans le rouvrir', async (_nom, etat) => {
+    const { client, updates, inserts } = makeAdmin({
+      tenants: { row: { name: 'Resto', slug: 'resto', ...etat } },
     });
 
-    await expect(createPlatformAdminService(client).restoreTenant('t-1', actor)).rejects.toThrow(
-      ServiceError,
-    );
-    expect(updates.find((u) => u.table === 'tenants')).toBeUndefined();
+    const res = await createPlatformAdminService(client, stripe).restoreTenant('t-1', actor);
+
+    expect(res).toEqual({ open: false });
+    expect(updates.find((u) => u.table === 'tenants')!.payload).toEqual({
+      deleted_at: null,
+      deleted_by: null,
+      is_active: false,
+    });
+    expect(inserts[0].payload.metadata).toEqual({ open: false });
   });
+
+  it.each(['frozen', 'cancelled', 'paused'])(
+    'unsuspendTenant leve la suspension d un restaurant %s sans le rouvrir',
+    async (statut) => {
+      const { client, updates } = makeAdmin({
+        tenants: {
+          row: {
+            name: 'Resto',
+            slug: 'resto',
+            subscription_status: statut,
+            suspended_at: '2026-12-01T00:00:00Z',
+          },
+        },
+      });
+
+      const res = await createPlatformAdminService(client, stripe).unsuspendTenant('t-1', actor);
+
+      expect(res).toEqual({ open: false });
+      expect(updates.find((u) => u.table === 'tenants')!.payload).toMatchObject({
+        is_active: false,
+        suspended_at: null,
+      });
+    },
+  );
 
   // ELARGISSEMENT DU 2026-11-07. La garde ne refusait que `frozen`, alors que
   // `isSubscriptionUsable` n'autorise que `trial`, `active` et `past_due`. Un
@@ -271,28 +369,12 @@ describe('createPlatformAdminService', () => {
       });
 
       await expect(
-        createPlatformAdminService(client).unsuspendTenant('t-1', actor),
+        createPlatformAdminService(client, stripe).unsuspendTenant('t-1', actor),
       ).rejects.toThrow(messageAttendu);
       // Un refus qui ecrit quand meme ne protege rien.
       expect(updates.find((u) => u.table === 'tenants')).toBeUndefined();
     },
   );
-
-  it.each([
-    ['resilie', 'cancelled'],
-    ['en pause', 'paused'],
-  ])('restoreTenant REFUSE aussi de restaurer un restaurant %s', async (_nom, statut) => {
-    const { client, updates } = makeAdmin({
-      tenants: {
-        row: { name: 'Resto', slug: 'resto', subscription_status: statut, freeze_reason: null },
-      },
-    });
-
-    await expect(createPlatformAdminService(client).restoreTenant('t-1', actor)).rejects.toThrow(
-      ServiceError,
-    );
-    expect(updates.find((u) => u.table === 'tenants')).toBeUndefined();
-  });
 
   // Le message du GEL ne doit pas etre remplace par celui de la resiliation: il
   // nomme la cause, et c'est elle qui dit a l'operateur quoi faire.
@@ -308,9 +390,9 @@ describe('createPlatformAdminService', () => {
       },
     });
 
-    await expect(createPlatformAdminService(client).unsuspendTenant('t-1', actor)).rejects.toThrow(
-      /gelé \(cause: dispute\)/,
-    );
+    await expect(
+      createPlatformAdminService(client, stripe).unsuspendTenant('t-1', actor),
+    ).rejects.toThrow(/gelé \(litige de paiement\)/);
   });
 
   // Fail-closed, sans inventer de cause: un statut absent ou inconnu refuse,
@@ -322,9 +404,9 @@ describe('createPlatformAdminService', () => {
       },
     });
 
-    await expect(createPlatformAdminService(client).unsuspendTenant('t-1', actor)).rejects.toThrow(
-      /statut: wat/,
-    );
+    await expect(
+      createPlatformAdminService(client, stripe).unsuspendTenant('t-1', actor),
+    ).rejects.toThrow(/statut: wat/);
     expect(updates.find((u) => u.table === 'tenants')).toBeUndefined();
   });
 
@@ -335,7 +417,7 @@ describe('createPlatformAdminService', () => {
       tenants: { row: { name: 'Resto', slug: 'resto', subscription_status: 'active' } },
     });
 
-    await createPlatformAdminService(client).unsuspendTenant('t-1', actor);
+    await createPlatformAdminService(client, stripe).unsuspendTenant('t-1', actor);
 
     const upd = updates.find((u) => u.table === 'tenants')!;
     expect(upd.payload.is_active).toBe(true);
@@ -355,7 +437,7 @@ describe('createPlatformAdminService', () => {
         tenants: { row: { name: 'Resto', slug: 'resto', subscription_status: statut } },
       });
 
-      await createPlatformAdminService(client).unsuspendTenant('t-1', actor);
+      await createPlatformAdminService(client, stripe).unsuspendTenant('t-1', actor);
 
       expect(updates.find((u) => u.table === 'tenants')!.payload.is_active).toBe(true);
     },
@@ -366,7 +448,7 @@ describe('createPlatformAdminService', () => {
       admin_users: { row: { email: 'staff@resto.com', tenant_id: 't-1', role: 'waiter' } },
     });
 
-    await createPlatformAdminService(client).banAdminUser('u-1', actor, 'abus');
+    await createPlatformAdminService(client, stripe).banAdminUser('u-1', actor, 'abus');
 
     const upd = updates.find((u) => u.table === 'admin_users')!;
     expect(upd.payload.is_active).toBe(false);
@@ -383,7 +465,8 @@ describe('createPlatformAdminService', () => {
   it('A-04: banAdminUser et softDeleteAdminUser revoquent la session, unban non', async () => {
     mockRevoke.mockClear();
     const row = { email: 'staff@resto.com', tenant_id: 't-1', role: 'waiter', user_id: 'auth-9' };
-    const svc = () => createPlatformAdminService(makeAdmin({ admin_users: { row } }).client);
+    const svc = () =>
+      createPlatformAdminService(makeAdmin({ admin_users: { row } }).client, stripe);
 
     await svc().banAdminUser('u-1', actor, 'abus');
     expect(mockRevoke).toHaveBeenLastCalledWith('t-1', 'auth-9');
@@ -404,7 +487,7 @@ describe('createPlatformAdminService', () => {
     const { client, updateFilters } = makeAdmin({
       admin_users: { row: { email: 'staff@resto.com', tenant_id: 't-1', role: 'waiter' } },
     });
-    await createPlatformAdminService(client).unbanAdminUser('u-1', actor);
+    await createPlatformAdminService(client, stripe).unbanAdminUser('u-1', actor);
     expect(updateFilters).toContainEqual(['not', 'banned_at', 'is', null]);
   });
 
@@ -416,7 +499,7 @@ describe('createPlatformAdminService', () => {
       },
     });
     await expect(
-      createPlatformAdminService(client).unbanAdminUser('u-1', actor),
+      createPlatformAdminService(client, stripe).unbanAdminUser('u-1', actor),
     ).rejects.toMatchObject({ code: 'CONFLICT' });
     expect(inserts.find((i) => i.table === 'platform_audit_log')).toBeUndefined();
   });
@@ -467,7 +550,7 @@ describe('createPlatformAdminService', () => {
         ? { name: 'Resto', slug: 'resto', subscription_status: 'active', freeze_reason: null }
         : { email: 'staff@resto.com', tenant_id: 't-1', role: 'waiter', user_id: 'auth-1' };
     const { client, inserts } = makeAdmin({ [table]: { row, count: 0 } });
-    await expect(act(createPlatformAdminService(client))).rejects.toMatchObject({
+    await expect(act(createPlatformAdminService(client, stripe))).rejects.toMatchObject({
       code: 'CONFLICT',
     });
     expect(inserts.find((i) => i.table === 'platform_audit_log')).toBeUndefined();
@@ -479,7 +562,7 @@ describe('createPlatformAdminService', () => {
       admin_users: { row: { email: 'staff@resto.com', tenant_id: 't-1', role: 'waiter' } },
     });
 
-    await createPlatformAdminService(client).restoreAdminUser('u-1', actor);
+    await createPlatformAdminService(client, stripe).restoreAdminUser('u-1', actor);
 
     const upd = updates.find((u) => u.table === 'admin_users')!;
     expect(upd.payload.is_active).toBe(true);
@@ -497,7 +580,7 @@ describe('createPlatformAdminService', () => {
   it('throws NOT_FOUND when the tenant does not exist', async () => {
     const { client } = makeAdmin({ tenants: { row: null } });
     await expect(
-      createPlatformAdminService(client).suspendTenant('missing', actor),
+      createPlatformAdminService(client, stripe).suspendTenant('missing', actor),
     ).rejects.toBeInstanceOf(ServiceError);
   });
 
@@ -506,7 +589,7 @@ describe('createPlatformAdminService', () => {
       tenants: { row: { name: 'Resto', slug: 'resto' }, mutError: { message: 'boom' } },
     });
     await expect(
-      createPlatformAdminService(client).suspendTenant('t-1', actor),
+      createPlatformAdminService(client, stripe).suspendTenant('t-1', actor),
     ).rejects.toMatchObject({ code: 'INTERNAL' });
   });
 
@@ -529,7 +612,7 @@ describe('createPlatformAdminService', () => {
           mutError: { code: '23514', message: 'Seat limit reached (staff) for plan starter' },
         },
       });
-      const err = await appel(createPlatformAdminService(client)).catch((e: unknown) => e);
+      const err = await appel(createPlatformAdminService(client, stripe)).catch((e: unknown) => e);
       expect(err).toBeInstanceOf(ServiceError);
       expect((err as ServiceError).code).toBe('CONFLICT');
       expect((err as ServiceError).message).toContain('plus de place libre');

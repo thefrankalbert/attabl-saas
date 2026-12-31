@@ -1,4 +1,5 @@
 import type { Order, Tenant } from '@/types/admin.types';
+import type { PaymentSummary } from '@/services/payment.types';
 import { getCurrencySymbol } from '@/lib/utils/currency';
 import { formatAmountMinor } from '@/lib/utils/money';
 import { lineUnitMinor } from '@/lib/utils/order-line-display';
@@ -61,7 +62,12 @@ const INVOICE_CSS = `
  * Facture A4 app-generee (distincte des factures d'abonnement Stripe).
  * Une facture par commande, imprimable ou exportable en PDF via le navigateur.
  */
-export function generateInvoiceHTML(order: Order, tenant: Tenant, timeZone?: string): string {
+export function generateInvoiceHTML(
+  order: Order,
+  tenant: Tenant,
+  timeZone?: string,
+  summary?: Pick<PaymentSummary, 'refunded' | 'net'>,
+): string {
   const currency = tenant.currency || 'XAF';
   const currencySymbol = getCurrencySymbol(currency);
   const items = order.items || [];
@@ -124,6 +130,15 @@ export function generateInvoiceHTML(order: Order, tenant: Tenant, timeZone?: str
     totalsRows.push(
       `<div class="inv-totals__row inv-totals__row--tip"><span>Pourboire</span><span>+${formatAmountMinor(tipAmount, currency)}</span></div>`,
     );
+
+  // Une note soldee puis remboursee en partie reste payee (constat M5) : la facture
+  // ecrit ce qui a ete rendu et le net garde, comme le recu.
+  const refundHTML =
+    summary && summary.refunded > 0
+      ? `
+        <div class="inv-totals__row inv-totals__row--discount"><span>Remboursement</span><span>-${formatAmountMinor(summary.refunded, currency)}</span></div>
+        <div class="inv-totals__row"><strong>Net payé</strong><strong>${formatAmountMinor(summary.net, currency)}</strong></div>`
+      : '';
 
   const paymentLabel = order.payment_method
     ? PAYMENT_LABELS[order.payment_method] || order.payment_method
@@ -188,7 +203,7 @@ export function generateInvoiceHTML(order: Order, tenant: Tenant, timeZone?: str
         <div class="inv-totals__grand">
           <span class="inv-totals__grand-label">Total</span>
           <span class="inv-totals__grand-amount">${formatAmountMinor(total + tipAmount, currency)} ${escapeHtml(currencySymbol)}</span>
-        </div>
+        </div>${refundHTML}
       </div>
     </div>
 
@@ -216,8 +231,13 @@ export function generateInvoiceHTML(order: Order, tenant: Tenant, timeZone?: str
  * Ouvre la facture et lance l'impression (ou l'export PDF) une fois la police
  * chargee. Voir `ouvrir-et-imprimer.ts` pour les deux defauts que cela ferme.
  */
-export function printInvoice(order: Order, tenant: Tenant, timeZone?: string): boolean {
-  return ouvrirEtImprimer(generateInvoiceHTML(order, tenant, timeZone), {
+export function printInvoice(
+  order: Order,
+  tenant: Tenant,
+  timeZone: string | undefined,
+  summary: Pick<PaymentSummary, 'refunded' | 'net'>,
+): boolean {
+  return ouvrirEtImprimer(generateInvoiceHTML(order, tenant, timeZone, summary), {
     width: 900,
     height: 1000,
   });

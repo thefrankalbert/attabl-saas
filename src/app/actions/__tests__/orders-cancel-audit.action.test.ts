@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// Une annulation faite dans l'application laisse une ligne au journal, avec son
-// auteur. Le VRAI service d'audit tourne; seule la base est simulee.
+// La ligne d'annulation du journal est ecrite par la base (declencheur
+// trg_journal_commande_annulee) : l'application ne l'ecrit plus, sinon elle serait
+// en double. Le VRAI service d'audit reste disponible; seule la base est simulee.
 
 vi.mock('next/server', () => ({ after: vi.fn() }));
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }));
@@ -72,39 +73,13 @@ describe('actionUpdateOrderStatus: journal des annulations', () => {
     m.insert.mockResolvedValue({ error: null });
   });
 
-  it('annulee : une ligne, avec l auteur, son poste et la commande', async () => {
+  it('annulee : l annulation a lieu, aucune ligne ecrite par l application', async () => {
     expect(await actionUpdateOrderStatus(TENANT_ID, ORDER_ID, 'cancelled')).toEqual({
       success: true,
     });
-    expect(m.insert).toHaveBeenCalledTimes(1);
-    expect(m.insert).toHaveBeenCalledWith(
-      'audit_log',
-      expect.objectContaining({
-        tenant_id: TENANT_ID,
-        user_id: 'u-1',
-        user_email: 'gerant@resto.test',
-        user_role: 'manager+cashier',
-        action: 'update',
-        entity_type: 'order',
-        entity_id: ORDER_ID,
-        old_data: { status: 'preparing' },
-        new_data: { status: 'cancelled', order_number: 'CMD-007' },
-      }),
-    );
-  });
-
-  it('la reponse attend que la ligne soit ecrite', async () => {
-    let written = () => {};
-    m.insert.mockReturnValue(new Promise((ok) => (written = () => ok({ error: null }))));
-    let answered = false;
-    const pending = actionUpdateOrderStatus(TENANT_ID, ORDER_ID, 'cancelled').then(() => {
-      answered = true;
-    });
-    await vi.waitFor(() => expect(m.insert).toHaveBeenCalled());
-    await new Promise((ok) => setTimeout(ok, 0));
-    expect(answered).toBe(false);
-    written();
-    await pending;
+    expect(m.cancelOrder).toHaveBeenCalledWith(ORDER_ID, TENANT_ID, undefined);
+    expect(m.release).toHaveBeenCalled();
+    expect(m.insert).not.toHaveBeenCalled();
   });
 
   it('deja annulee (second appui) : aucune ligne', async () => {
@@ -130,16 +105,14 @@ describe('actionUpdateOrderStatus: journal des annulations', () => {
   it.each([
     ['refuse', () => Promise.resolve({ error: { message: 'non' } })],
     ['injoignable', () => Promise.reject(new Error('reseau'))],
-  ])('journal %s : la commande reste annulee, l erreur est enregistree', async (_cas, reponse) => {
+  ])('journal %s : la commande est annulee sans y ecrire', async (_cas, reponse) => {
     m.insert.mockImplementation(reponse);
     expect(await actionUpdateOrderStatus(TENANT_ID, ORDER_ID, 'cancelled')).toEqual({
       success: true,
     });
+    expect(m.cancelOrder).toHaveBeenCalledWith(ORDER_ID, TENANT_ID, undefined);
     expect(m.release).toHaveBeenCalled();
-    expect(m.logError).toHaveBeenCalledWith(
-      expect.stringContaining('Audit log insert'),
-      expect.anything(),
-      expect.objectContaining({ entityId: ORDER_ID }),
-    );
+    expect(m.insert).not.toHaveBeenCalled();
+    expect(m.logError).not.toHaveBeenCalled();
   });
 });

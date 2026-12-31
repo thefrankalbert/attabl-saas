@@ -50,6 +50,13 @@ function createMockSupabase() {
   // Store chains by table so tests can configure resolved data
   const tableChains: Record<string, ReturnType<typeof buildChain>> = {};
 
+  // Aucun inventaire ouvert par defaut (stock d'ouverture, retrait manuel).
+  const countLines = buildChain();
+  (countLines as unknown as { limit: ReturnType<typeof vi.fn> }).limit = vi
+    .fn()
+    .mockResolvedValue({ data: [], error: null });
+  tableChains.stock_count_lines = countLines;
+
   const mockFrom = vi.fn((table: string) => {
     if (!tableChains[table]) {
       tableChains[table] = buildChain();
@@ -1263,5 +1270,44 @@ describe('InventoryService', () => {
       expect(result.author_name).toBeNull();
       expect(result.reason_code).toBeNull();
     });
+  });
+});
+
+describe('inventaire ouvert', () => {
+  const ouvert = () => {
+    const mock = createMockSupabase();
+    const lines = mock._tableChains.stock_count_lines as unknown as {
+      limit: ReturnType<typeof vi.fn>;
+      eq: ReturnType<typeof vi.fn>;
+      select: ReturnType<typeof vi.fn>;
+    };
+    lines.limit.mockResolvedValue({ data: [{ id: 'l1' }], error: null });
+    return { mock, lines, service: createInventoryService(asSupabase(mock)) };
+  };
+  const input = { ingredient_id: 'ing-1', quantity: 2 };
+
+  it('refuse le retrait manuel et le stock d ouverture, sans rien ecrire', async () => {
+    const { mock, lines, service } = ouvert();
+    await expect(
+      service.adjustStock('t1', { ...input, movement_type: 'manual_remove' }),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    await expect(
+      service.adjustStock('t1', { ...input, movement_type: 'adjustment' }),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    await expect(service.setOpeningStock('t1', 'ing-1', 5)).rejects.toMatchObject({
+      code: 'CONFLICT',
+    });
+    expect(mock.rpc).not.toHaveBeenCalled();
+    expect(lines.eq).toHaveBeenCalledWith('tenant_id', 't1');
+    expect(lines.eq).toHaveBeenCalledWith('ingredient_id', 'ing-1');
+    expect(lines.eq).toHaveBeenCalledWith('stock_counts.status', 'open');
+    // Sans !inner, tout article deja compte un jour serait bloque.
+    expect(lines.select).toHaveBeenCalledWith('id, stock_counts!inner(status)');
+  });
+
+  it('laisse passer une reception', async () => {
+    const { mock, service } = ouvert();
+    await service.adjustStock('t1', { ...input, movement_type: 'manual_add' });
+    expect(mock.rpc).toHaveBeenCalledWith('adjust_ingredient_stock_tx', expect.anything());
   });
 });

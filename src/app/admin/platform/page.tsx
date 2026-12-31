@@ -1,3 +1,4 @@
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -8,6 +9,14 @@ import { APP_VERSION } from '@/lib/app-version';
 import type { PlatformTenantRow, PlatformUserRow } from '@/types/platform-admin.types';
 import { loadReminderStats, type ReminderRuleStats } from '@/services/reminders/reminder-stats';
 import { logger } from '@/lib/logger';
+import { loadDueDates, platformAlertEmail } from '@/services/due-dates.service';
+import { THEME_COOKIE, parseDarkTheme, themeFollowsSystem } from '@/lib/admin-shell-prefs';
+import type { DueDate } from '@/lib/billing/due-dates';
+import {
+  loadKeepOpenCounts,
+  loadRenewalWaits,
+  type RenewalWait,
+} from '@/services/keep-open.service';
 import {
   loadMobileMoneyReview,
   type MobileMoneyReview,
@@ -52,7 +61,7 @@ export default async function PlatformConsolePage() {
     admin
       .from('tenants')
       .select(
-        'id, name, slug, subscription_plan, subscription_status, is_active, deleted_at, suspended_at, suspend_reason, custom_domain, currency, created_at',
+        'id, name, slug, subscription_plan, subscription_status, freeze_reason, trial_ends_at, subscription_current_period_end, stripe_subscription_id, is_active, deleted_at, suspended_at, suspend_reason, custom_domain, currency, created_at',
       )
       // The private platform tenant hosts the super-admin membership; it is not a
       // real storefront and must never appear as a manageable tenant.
@@ -70,6 +79,8 @@ export default async function PlatformConsolePage() {
   const tenants: PlatformTenantRow[] = (tenantsRes.data as PlatformTenantRow[] | null) ?? [];
   const users: PlatformUserRow[] = (usersRes.data as PlatformUserRow[] | null) ?? [];
 
+  if (usersRes.error) logger.error('Platform console: users read failed', usersRes.error);
+
   // A failed stats read must not take the console down: show an empty tab.
   let reminderStats: ReminderRuleStats[] = [];
   try {
@@ -85,6 +96,19 @@ export default async function PlatformConsolePage() {
   }
   const supportContact = await loadSupportContact(admin);
   const renderedAt = new Date();
+  // null: l'ecran dit que la lecture a echoue, jamais "aucun restaurant".
+  let dueDates: DueDate[] | null = null;
+  // Les deux lectures ci-dessus ne disent pas leurs erreurs: sans elles, les
+  // gestes d'une echeance ne sauraient pas quel restaurant viser.
+  if (!tenantsRes.error) {
+    try {
+      dueDates = await loadDueDates(admin, renderedAt);
+    } catch (err) {
+      logger.error('Platform console: due dates failed', err);
+    }
+  } else {
+    logger.error('Platform console: tenants read failed', tenantsRes.error);
+  }
   let mobileMoneyReview: MobileMoneyReview | null = null;
   try {
     mobileMoneyReview = await loadMobileMoneyReview(admin, renderedAt);
@@ -98,17 +122,41 @@ export default async function PlatformConsolePage() {
   } catch (err) {
     logger.error('Platform console: pending activations failed', err);
   }
+  // null: la fenetre dit que le nombre de prolongations est inconnu.
+  let keepOpenCounts: Record<string, number> | null = null;
+  try {
+    keepOpenCounts = await loadKeepOpenCounts(admin);
+  } catch (err) {
+    logger.error('Platform console: keep-open counts failed', err);
+  }
+  let renewalWaits: Record<string, RenewalWait> = {};
+  try {
+    renewalWaits = await loadRenewalWaits(admin);
+  } catch (err) {
+    logger.error('Platform console: renewal waits failed', err);
+  }
+
+  // Meme reglage de theme que le tableau de bord, lu par le serveur.
+  const themeCookie = (await cookies()).get(THEME_COOKIE)?.value;
 
   return (
     <PlatformConsole
       tenants={tenants}
       users={users}
       appVersion={APP_VERSION}
+      dueDates={dueDates}
+      tenantsFailed={!!tenantsRes.error}
+      usersFailed={!!usersRes.error}
+      initialDark={parseDarkTheme(themeCookie)}
+      followsSystemTheme={themeFollowsSystem(themeCookie)}
       reminderStats={reminderStats}
       heartbeats={heartbeats}
+      morningSummaryReady={platformAlertEmail() !== null}
       supportPhone={supportContact?.display ?? ''}
       mobileMoneyReview={mobileMoneyReview}
       renderedAt={renderedAt.toISOString()}
+      keepOpenCounts={keepOpenCounts}
+      renewalWaits={renewalWaits}
       pendingActivations={pendingActivations.pending}
       pendingTruncated={pendingActivations.truncated}
     />

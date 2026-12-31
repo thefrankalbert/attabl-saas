@@ -24,7 +24,15 @@ vi.mock('@/lib/billing/assert-tenant-serving', async () => {
 
 vi.mock('next/server', () => ({ after: vi.fn() }));
 vi.mock('next-intl/server', () => ({
-  getTranslations: async () => (key: string) => `traduit:${key}`,
+  // `orderRefusals` rend le vrai texte francais : c'est lui que ces essais verifient.
+  getTranslations: async (namespace: string) => {
+    const { default: fr } = await import('@/messages/fr-FR.json');
+    const refusals: Record<string, string> = fr.orderRefusals;
+    return (key: string, values: Record<string, unknown> = {}) =>
+      namespace === 'orderRefusals'
+        ? refusals[key].replace(/\{(\w+)\}/g, (_, name: string) => String(values[name]))
+        : `traduit:${key}`;
+  },
 }));
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), warn: vi.fn(), info: vi.fn() } }));
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }));

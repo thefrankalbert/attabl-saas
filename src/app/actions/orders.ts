@@ -12,6 +12,7 @@ import { logger } from '@/lib/logger';
 import { createAuditService } from '@/services/audit.service';
 import { getAuthenticatedUserForTenant, AuthError } from '@/lib/auth/get-session';
 import { resolveAdminPermission } from '@/lib/auth/resolve-admin-permission';
+import { orderRefusal } from '@/lib/orders/order-refusal';
 import { createOrderService } from '@/services/order.service';
 import { CANCEL_NEEDS_MONEY_AUTHORITY } from '@/services/order/order-lifecycle';
 import { resolveKitchenTarget } from '@/services/order/kitchen-target';
@@ -179,7 +180,7 @@ const UNDO_BATCH_SIZE = 10;
  */
 async function undoOrdersBeforeDeletion(
   supabase: SupabaseClient,
-  user: { id: string; email?: string },
+  user: { id: string },
   orders: OrderToDelete[],
 ): Promise<string | null> {
   const admin = createAdminClient();
@@ -188,25 +189,7 @@ async function undoOrdersBeforeDeletion(
   const couponService = createCouponService(admin);
 
   const undo = async (order: OrderToDelete): Promise<void> => {
-    if (
-      order.status !== 'cancelled' &&
-      (await orderService.cancelOrder(order.id, order.tenant_id))
-    ) {
-      // Meme ligne que l'annulation : le journal de la suppression, ecrit par
-      // la base, ne verra plus que le statut "annulee".
-      await createAuditService(admin, {
-        tenantId: order.tenant_id,
-        userId: user.id,
-        userEmail: user.email,
-      }).log({
-        action: 'update',
-        entityType: 'order',
-        entityId: order.id,
-        oldData: { status: order.status },
-        newData: { status: 'cancelled', order_number: order.order_number },
-        metadata: { reason: 'suppression' },
-      });
-    }
+    if (order.status !== 'cancelled') await orderService.cancelOrder(order.id, order.tenant_id);
     await couponService.releaseForCancelledOrder(order.id, order.tenant_id);
     await inventoryService.restockOrder(order.id, order.tenant_id, user.id);
   };
@@ -223,10 +206,12 @@ async function undoOrdersBeforeDeletion(
       logger.error('Order deletion: undoing an order failed, nothing deleted', reason);
       errorMessage =
         reason instanceof ServiceError && reason.code !== 'INTERNAL'
-          ? `${batch[k].order_number ?? 'Commande'} : ${reason.message}.`
-          : "Rien n'a été supprimé : le stock n'a pas pu être remis à jour. Réessayez.";
+          ? `${batch[k].order_number ?? 'Commande'} : ${(await orderRefusal(reason.message)).replace(/\.$/, '')}.`
+          : await orderRefusal(
+              "Rien n'a été supprimé : le stock n'a pas pu être remis à jour. Réessayez.",
+            );
       if (orders.length > 1) {
-        errorMessage += " Aucune commande n'a été supprimée, mais certaines ont pu être annulées.";
+        errorMessage += ` ${await orderRefusal("Aucune commande n'a été supprimée, mais certaines ont pu être annulées.")}`;
       }
     }
   }
@@ -261,7 +246,7 @@ function releaseTablesAfterDeletion(orders: OrderToDelete[]): void {
 export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResponse> {
   const parsed = deleteOrdersSchema.safeParse(orderIds);
   if (!parsed.success) {
-    return { error: 'Invalid order IDs' };
+    return { error: await orderRefusal('Donnees invalides') };
   }
 
   const supabase = await createClient();
@@ -273,11 +258,11 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
   } = await supabase.auth.getUser();
 
   if (authError || !user) {
-    return { error: 'Unauthorized' };
+    return { error: await orderRefusal('Non authentifié') };
   }
 
   if (!(await isMfaSatisfied(supabase, user))) {
-    return { error: MFA_REQUIRED_MESSAGE };
+    return { error: await orderRefusal(MFA_REQUIRED_MESSAGE) };
   }
 
   // Verify the user is an admin for the tenant(s) of these orders.
@@ -290,11 +275,11 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
 
   if (fetchError) {
     logger.error('Failed to fetch orders for deletion', fetchError, { orderIds });
-    return { error: fetchError.message };
+    return { error: await orderRefusal('La suppression a échoué. Réessayez.') };
   }
 
   if (!orders || orders.length === 0) {
-    return { error: 'No orders found or access denied' };
+    return { error: await orderRefusal('Commande introuvable') };
   }
 
   // Never destroy the financial record of a settled order (audit C7). Paid orders
@@ -302,8 +287,9 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
   const paidOrders = orders.filter((o) => o.payment_status === 'paid');
   if (paidOrders.length > 0) {
     return {
-      error:
+      error: await orderRefusal(
         "Impossible de supprimer une commande payée. Une commande réglée fait partie de l'historique financier.",
+      ),
     };
   }
 
@@ -331,7 +317,7 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
     try {
       await assertTenantServing(tid);
     } catch (err) {
-      if (err instanceof TenantLockedError) return { error: err.message };
+      if (err instanceof TenantLockedError) return { error: await orderRefusal(err.message) };
       throw err;
     }
   }
@@ -353,11 +339,13 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
     logger.error('Failed to check payments before order deletion', ledgerError, {
       orderIds: foundIds,
     });
-    return { error: 'La suppression a échoué. Réessayez.' };
+    return { error: await orderRefusal('La suppression a échoué. Réessayez.') };
   }
   if ((ledgerRows ?? []).length > 0) {
     return {
-      error: 'Cette commande a reçu des paiements, elle ne peut pas être supprimée.',
+      error: await orderRefusal(
+        'Cette commande a reçu des paiements, elle ne peut pas être supprimée.',
+      ),
     };
   }
 
@@ -377,7 +365,7 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
 
   if (deleteError) {
     logger.error('Failed to delete orders', deleteError, { orderIds: foundIds });
-    return { error: 'La suppression a échoué. Réessayez.' };
+    return { error: await orderRefusal('La suppression a échoué. Réessayez.') };
   }
 
   // Un DELETE refuse par la RLS ne leve aucune erreur: on relit ce qui reste
@@ -396,8 +384,9 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
         deletedCount,
       });
       return {
-        error:
+        error: await orderRefusal(
           "Une partie des commandes n'a peut-être pas été supprimée. Rechargez la page pour voir la liste à jour.",
+        ),
       };
     }
     const remainingIds = new Set((remaining ?? []).map((o) => o.id as string));
@@ -417,8 +406,12 @@ export async function actionDeleteOrders(orderIds: string[]): Promise<ActionResp
   // aussi ici : la ligne serait en double.
 
   if (deletedOrders.length !== foundIds.length) {
+    const t = await getTranslations('orderRefusals');
     return {
-      error: `${foundIds.length - deletedOrders.length} commande(s) sur ${foundIds.length} n'ont pas été supprimées : elles ont reçu un paiement entre-temps, ou vos droits ne le permettent pas.`,
+      error: t('partialDelete', {
+        missing: foundIds.length - deletedOrders.length,
+        total: foundIds.length,
+      }),
       deletedCount: deletedOrders.length,
     };
   }
@@ -473,7 +466,7 @@ export async function actionUpdateOrderStatus(
 }> {
   const parsed = updateOrderStatusSchema.safeParse({ tenantId, orderId, status, overrideId });
   if (!parsed.success) {
-    return { error: 'Donnees invalides' };
+    return { error: await orderRefusal('Donnees invalides') };
   }
 
   try {
@@ -481,7 +474,7 @@ export async function actionUpdateOrderStatus(
     // preparation" et "pret" sont des gestes de cuisine (`kitchen.track`),
     // servir reste ouvert a la salle. ANNULER est "Annuler" (lot 3) : en entier
     // sans code, borne avec le code d'un responsable (juge par la base).
-    const { supabase, user, levels, postes } = await getAuthenticatedUserForTenant(
+    const { supabase, user, levels } = await getAuthenticatedUserForTenant(
       parsed.data.tenantId,
       orderStatusRequirement(parsed.data.status),
     );
@@ -495,7 +488,7 @@ export async function actionUpdateOrderStatus(
       levels['orders.take'] === 'full',
     );
     if (!target) {
-      return { error: 'Commande introuvable', code: 'NOT_FOUND' };
+      return { error: await orderRefusal('Commande introuvable'), code: 'NOT_FOUND' };
     }
     const realOrderId = target.orderId;
 
@@ -517,13 +510,6 @@ export async function actionUpdateOrderStatus(
       return { error: await overrideRequiredError() };
     }
     if (parsed.data.status === 'cancelled') {
-      // Pour le journal : le numero et le statut d'avant.
-      const { data: before } = await createAdminClient()
-        .from('orders')
-        .select('order_number, status')
-        .eq('id', realOrderId)
-        .eq('tenant_id', parsed.data.tenantId)
-        .maybeSingle();
       // Cancellation reverses side-effects (audit C7), in two halves by design:
       //  - cancelOrder (authenticated): refuse a paid order, set
       //    status='cancelled' by a guarded update.
@@ -539,23 +525,6 @@ export async function actionUpdateOrderStatus(
         parsed.data.tenantId,
         parsed.data.overrideId,
       );
-      // Journal : qui a annule. Un poste borne a deja sa ligne, ecrite par la
-      // base avec le code du responsable. Attendu (await), sinon la fin de la
-      // reponse peut l'emporter ; `log` ne leve jamais, l'annulation tient.
-      if (cancelledNow && levels['orders.cancel'] === 'full') {
-        await createAuditService(createAdminClient(), {
-          tenantId: parsed.data.tenantId,
-          userId: user.id,
-          userEmail: user.email ?? undefined,
-          userRole: postes.join('+'),
-        }).log({
-          action: 'update',
-          entityType: 'order',
-          entityId: realOrderId,
-          oldData: { status: before?.status },
-          newData: { status: 'cancelled', order_number: before?.order_number },
-        });
-      }
       // Never throws: a failure is logged, the cancellation itself stands.
       await createCouponService(createAdminClient()).releaseForCancelledOrder(
         realOrderId,
@@ -644,7 +613,7 @@ export async function actionUpdateOrderStatus(
     return { success: true };
   } catch (err) {
     if (err instanceof AuthError) {
-      return { error: err.message };
+      return { error: await orderRefusal(err.message) };
     }
     if (err instanceof ServiceError) {
       if (
@@ -653,10 +622,10 @@ export async function actionUpdateOrderStatus(
         const t = await getTranslations('orders');
         return { error: t('cancelNeedsMoneyAuthority'), code: err.code };
       }
-      return { error: err.message, code: err.code };
+      return { error: await orderRefusal(err.message), code: err.code };
     }
     logger.error('actionUpdateOrderStatus: unexpected error', { err, tenantId, orderId });
-    return { error: 'Erreur interne' };
+    return { error: await orderRefusal('Erreur interne'), code: 'INTERNAL' };
   }
 }
 
@@ -671,10 +640,10 @@ export async function actionUpdateItemStatus(
   orderId: string,
   itemIds: string[],
   status: string,
-): Promise<{ success?: boolean; error?: string }> {
+): Promise<{ success?: boolean; error?: string; code?: ServiceErrorCode }> {
   const parsed = updateItemStatusSchema.safeParse({ tenantId, orderId, itemIds, status });
   if (!parsed.success) {
-    return { error: 'Donnees invalides' };
+    return { error: await orderRefusal('Donnees invalides') };
   }
 
   try {
@@ -693,7 +662,7 @@ export async function actionUpdateItemStatus(
       levels['orders.take'] === 'full',
     );
     if (!target) {
-      return { error: 'Commande introuvable' };
+      return { error: await orderRefusal('Commande introuvable') };
     }
     const scopedOrderId = target.viaViews ? target.kitchenId : target.orderId;
 
@@ -717,10 +686,10 @@ export async function actionUpdateItemStatus(
         tenantId,
         orderId,
       });
-      return { error: 'Erreur interne' };
+      return { error: await orderRefusal('Erreur interne'), code: 'INTERNAL' };
     }
     if (!order) {
-      return { error: 'Commande introuvable' };
+      return { error: await orderRefusal('Commande introuvable') };
     }
 
     // Scope the write by order_id (tenant-owned) AND the targeted item ids.
@@ -733,15 +702,15 @@ export async function actionUpdateItemStatus(
 
     if (updateError) {
       logger.error('actionUpdateItemStatus: update failed', updateError, { tenantId, orderId });
-      return { error: 'Erreur interne' };
+      return { error: await orderRefusal('Erreur interne'), code: 'INTERNAL' };
     }
     return { success: true };
   } catch (err) {
     if (err instanceof AuthError) {
-      return { error: err.message };
+      return { error: await orderRefusal(err.message) };
     }
     logger.error('actionUpdateItemStatus: unexpected error', { err, tenantId, orderId });
-    return { error: 'Erreur interne' };
+    return { error: await orderRefusal('Erreur interne'), code: 'INTERNAL' };
   }
 }
 
@@ -756,7 +725,7 @@ export async function actionSetCourseHeld(
 ): Promise<{ success?: boolean; error?: string; code?: ServiceErrorCode }> {
   const parsed = setCourseHeldSchema.safeParse({ tenantId, orderId, course, held });
   if (!parsed.success) {
-    return { error: 'Donnees invalides' };
+    return { error: await orderRefusal('Donnees invalides') };
   }
 
   try {
@@ -773,7 +742,7 @@ export async function actionSetCourseHeld(
       levels['orders.take'] === 'full',
     );
     if (!target) {
-      return { error: 'Commande introuvable', code: 'NOT_FOUND' };
+      return { error: await orderRefusal('Commande introuvable'), code: 'NOT_FOUND' };
     }
 
     // Coupure du restaurant: ces actions sont appelees EN DIRECT par
@@ -792,13 +761,13 @@ export async function actionSetCourseHeld(
     return { success: true };
   } catch (err) {
     if (err instanceof AuthError) {
-      return { error: err.message };
+      return { error: await orderRefusal(err.message) };
     }
     if (err instanceof ServiceError) {
-      return { error: err.message, code: err.code };
+      return { error: await orderRefusal(err.message), code: err.code };
     }
     logger.error('actionSetCourseHeld: unexpected error', { err, tenantId, orderId });
-    return { error: 'Erreur interne' };
+    return { error: await orderRefusal('Erreur interne'), code: 'INTERNAL' };
   }
 }
 
@@ -835,7 +804,7 @@ async function settlePartialBalance(
   tipAmount: number | undefined,
   adminUserId: string,
   cashTendered: number | null,
-): Promise<{ success?: boolean; paid?: boolean; error?: string }> {
+): Promise<{ success?: boolean; paid?: boolean; error?: string; code?: ServiceErrorCode }> {
   const paymentService = createPaymentService(supabase);
   const summary = await paymentService.getSummary(orderId, tenantId);
   const balance = summary.due - summary.net;
@@ -854,12 +823,13 @@ async function settlePartialBalance(
   // commande encore `pending`. Le message ne promet donc aucun autre chemin.
   if ((tipAmount ?? 0) > 0) {
     return {
-      error:
+      error: await orderRefusal(
         'Un pourboire ne peut pas être ajouté à une commande déjà payée en partie. Encaissez le solde sans pourboire.',
+      ),
     };
   }
   const parsedMethod = paymentMethodSchema.safeParse(method);
-  if (!parsedMethod.success) return { error: 'Moyen de paiement invalide' };
+  if (!parsedMethod.success) return { error: await orderRefusal('Moyen de paiement invalide') };
   try {
     const after = await paymentService.recordTender(orderId, tenantId, {
       amount: balance,
@@ -912,7 +882,7 @@ export async function actionMarkOrderPaid(
     expectedMinor,
   });
   if (!parsed.success) {
-    return { error: 'Donnees invalides' };
+    return { error: await orderRefusal('Donnees invalides') };
   }
   const tenderReference = paymentReferenceFor(parsed.data.method, parsed.data.reference);
   const tenderCash = cashTenderedFor(parsed.data.method, parsed.data.cashTendered);
@@ -924,12 +894,12 @@ export async function actionMarkOrderPaid(
     );
     // Lot 3 (F.4) : le niveau borne (serveur) encaisse le mobile money seulement.
     if (levels['orders.pay'] !== 'full' && !isMerchantMethod(parsed.data.method)) {
-      return { error: MERCHANT_ONLY_MESSAGE, code: 'UNAUTHORIZED' };
+      return { error: await orderRefusal(MERCHANT_ONLY_MESSAGE), code: 'UNAUTHORIZED' };
     }
     // Ordre 2026-12-05 : reference de la transaction obligatoire hors especes,
     // verifiee apres les droits (meme ordre que record_tender).
     const referenceIssue = paymentReferenceIssue(parsed.data.method, parsed.data.reference);
-    if (referenceIssue) return { error: referenceIssue, code: 'VALIDATION' };
+    if (referenceIssue) return { error: await orderRefusal(referenceIssue), code: 'VALIDATION' };
 
     // Coupure du restaurant: ces actions sont appelees EN DIRECT par
     // l'interface (OrderPaymentPanel, CompOrderDialog), donc la garde de
@@ -940,7 +910,7 @@ export async function actionMarkOrderPaid(
     // because payment-time tips reach the DB via markPaid, not the order route.
     if ((parsed.data.tipAmount ?? 0) > 0) {
       if (!(await isFeatureEntitled(supabase, parsed.data.tenantId, 'canAccessTips'))) {
-        return { error: 'Les pourboires ne sont pas inclus dans votre offre.' };
+        return { error: await orderRefusal('Les pourboires ne sont pas inclus dans votre offre.') };
       }
     }
     // Une commande `partial` (acompte deja pris) ne passe PAS par markPaid, qui
@@ -956,7 +926,7 @@ export async function actionMarkOrderPaid(
       .maybeSingle();
     if (currentError) {
       logger.error('actionMarkOrderPaid: order lookup failed', currentError, { tenantId, orderId });
-      return { error: 'Erreur interne' };
+      return { error: await orderRefusal('Erreur interne'), code: 'INTERNAL' };
     }
     // L'ecran a pu rester ouvert pendant qu'un autre poste prenait un acompte ou
     // ajoutait un article : ne pas inscrire une autre somme que celle recue.
@@ -978,7 +948,7 @@ export async function actionMarkOrderPaid(
         owed = summary.due - summary.net;
       }
       if (owed > 0 && owed + (parsed.data.tipAmount ?? 0) !== parsed.data.expectedMinor) {
-        return { error: AMOUNT_CHANGED_MESSAGE, code: 'VALIDATION' };
+        return { error: await orderRefusal(AMOUNT_CHANGED_MESSAGE), code: 'VALIDATION' };
       }
     }
     if (current?.payment_status === 'partial') {
@@ -1011,13 +981,13 @@ export async function actionMarkOrderPaid(
     return { success: true, paid };
   } catch (err) {
     if (err instanceof AuthError) {
-      return { error: err.message };
+      return { error: await orderRefusal(err.message) };
     }
     if (err instanceof ServiceError) {
-      return { error: err.message, code: err.code };
+      return { error: await orderRefusal(err.message), code: err.code };
     }
     logger.error('actionMarkOrderPaid: unexpected error', { err, tenantId, orderId });
-    return { error: 'Erreur interne' };
+    return { error: await orderRefusal('Erreur interne'), code: 'INTERNAL' };
   }
 }
 
@@ -1040,6 +1010,7 @@ export async function actionRecordTender(
   net?: number;
   due?: number;
   error?: string;
+  code?: ServiceErrorCode;
 }> {
   const parsed = recordTenderSchema.safeParse({
     tenantId,
@@ -1051,7 +1022,7 @@ export async function actionRecordTender(
     cashTendered,
   });
   if (!parsed.success) {
-    return { error: 'Donnees invalides' };
+    return { error: await orderRefusal('Donnees invalides') };
   }
 
   try {
@@ -1060,10 +1031,10 @@ export async function actionRecordTender(
       PAY_REQ,
     );
     if (levels['orders.pay'] !== 'full' && !isMerchantMethod(parsed.data.method)) {
-      return { error: MERCHANT_ONLY_MESSAGE };
+      return { error: await orderRefusal(MERCHANT_ONLY_MESSAGE) };
     }
     const referenceIssue = paymentReferenceIssue(parsed.data.method, parsed.data.reference);
-    if (referenceIssue) return { error: referenceIssue };
+    if (referenceIssue) return { error: await orderRefusal(referenceIssue) };
 
     // Coupure du restaurant: ces actions sont appelees EN DIRECT par
     // l'interface (OrderPaymentPanel, CompOrderDialog), donc la garde de
@@ -1089,13 +1060,13 @@ export async function actionRecordTender(
     };
   } catch (err) {
     if (err instanceof AuthError) {
-      return { error: err.message };
+      return { error: await orderRefusal(err.message) };
     }
     if (err instanceof ServiceError) {
-      return { error: err.message };
+      return { error: await orderRefusal(err.message) };
     }
     logger.error('actionRecordTender: unexpected error', { err, tenantId, orderId });
-    return { error: 'Erreur interne' };
+    return { error: await orderRefusal('Erreur interne'), code: 'INTERNAL' };
   }
 }
 
@@ -1117,6 +1088,7 @@ export async function actionRefundOrder(
   success?: boolean;
   paymentStatus?: PaymentStatus;
   error?: string;
+  code?: ServiceErrorCode;
 }> {
   const parsed = refundOrderSchema.safeParse({
     tenantId,
@@ -1127,7 +1099,7 @@ export async function actionRefundOrder(
     overrideId,
   });
   if (!parsed.success) {
-    return { error: 'Donnees invalides' };
+    return { error: await orderRefusal('Donnees invalides') };
   }
 
   try {
@@ -1157,13 +1129,13 @@ export async function actionRefundOrder(
     return { success: true, paymentStatus: summary.paymentStatus };
   } catch (err) {
     if (err instanceof AuthError) {
-      return { error: err.message };
+      return { error: await orderRefusal(err.message) };
     }
     if (err instanceof ServiceError) {
-      return { error: err.message };
+      return { error: await orderRefusal(err.message) };
     }
     logger.error('actionRefundOrder: unexpected error', { err, tenantId, orderId });
-    return { error: 'Erreur interne' };
+    return { error: await orderRefusal('Erreur interne'), code: 'INTERNAL' };
   }
 }
 
@@ -1176,10 +1148,10 @@ export async function actionRefundOrder(
 export async function actionGetPaymentSummary(
   tenantId: string,
   orderId: string,
-): Promise<{ summary?: PaymentSummary; error?: string }> {
+): Promise<{ summary?: PaymentSummary; error?: string; code?: ServiceErrorCode }> {
   const parsed = paymentSummarySchema.safeParse({ tenantId, orderId });
   if (!parsed.success) {
-    return { error: 'Donnees invalides' };
+    return { error: await orderRefusal('Donnees invalides') };
   }
 
   try {
@@ -1191,13 +1163,13 @@ export async function actionGetPaymentSummary(
     return { summary };
   } catch (err) {
     if (err instanceof AuthError) {
-      return { error: err.message };
+      return { error: await orderRefusal(err.message) };
     }
     if (err instanceof ServiceError) {
-      return { error: err.message };
+      return { error: await orderRefusal(err.message) };
     }
     logger.error('actionGetPaymentSummary: unexpected error', { err, tenantId, orderId });
-    return { error: 'Erreur interne' };
+    return { error: await orderRefusal('Erreur interne'), code: 'INTERNAL' };
   }
 }
 
@@ -1219,11 +1191,12 @@ export async function actionCompOrder(
   success?: boolean;
   paymentStatus?: PaymentStatus;
   error?: string;
+  code?: ServiceErrorCode;
 }> {
   const parsed = compOrderSchema.safeParse({ tenantId, orderId, reason });
   const parsedOverride = overrideIdSchema.optional().safeParse(overrideId);
   if (!parsed.success || !parsedOverride.success) {
-    return { error: 'Donnees invalides' };
+    return { error: await orderRefusal('Donnees invalides') };
   }
 
   try {
@@ -1263,13 +1236,13 @@ export async function actionCompOrder(
     return { success: true, paymentStatus: result.summary.paymentStatus };
   } catch (err) {
     if (err instanceof AuthError) {
-      return { error: err.message };
+      return { error: await orderRefusal(err.message) };
     }
     if (err instanceof ServiceError) {
-      return { error: err.message };
+      return { error: await orderRefusal(err.message) };
     }
     logger.error('actionCompOrder: unexpected error', { err, tenantId, orderId });
-    return { error: 'Erreur interne' };
+    return { error: await orderRefusal('Erreur interne'), code: 'INTERNAL' };
   }
 }
 
@@ -1281,10 +1254,10 @@ export async function actionAddOrderNote(
   tenantId: string,
   orderId: string,
   note: string,
-): Promise<{ success?: boolean; note?: OrderNote; error?: string }> {
+): Promise<{ success?: boolean; note?: OrderNote; error?: string; code?: ServiceErrorCode }> {
   const parsed = orderNoteSchema.safeParse({ tenantId, orderId, note });
   if (!parsed.success) {
-    return { error: 'Donnees invalides' };
+    return { error: await orderRefusal('Donnees invalides') };
   }
 
   try {
@@ -1305,13 +1278,13 @@ export async function actionAddOrderNote(
     return { success: true, note: created };
   } catch (err) {
     if (err instanceof AuthError) {
-      return { error: err.message };
+      return { error: await orderRefusal(err.message) };
     }
     if (err instanceof ServiceError) {
-      return { error: err.message };
+      return { error: await orderRefusal(err.message) };
     }
     logger.error('actionAddOrderNote: unexpected error', { err, tenantId, orderId });
-    return { error: 'Erreur interne' };
+    return { error: await orderRefusal('Erreur interne'), code: 'INTERNAL' };
   }
 }
 
@@ -1321,10 +1294,10 @@ export async function actionAddOrderNote(
 export async function actionListOrderNotes(
   tenantId: string,
   orderId: string,
-): Promise<{ notes?: OrderNote[]; error?: string }> {
+): Promise<{ notes?: OrderNote[]; error?: string; code?: ServiceErrorCode }> {
   const parsed = paymentSummarySchema.safeParse({ tenantId, orderId });
   if (!parsed.success) {
-    return { error: 'Donnees invalides' };
+    return { error: await orderRefusal('Donnees invalides') };
   }
 
   try {
@@ -1336,12 +1309,12 @@ export async function actionListOrderNotes(
     return { notes };
   } catch (err) {
     if (err instanceof AuthError) {
-      return { error: err.message };
+      return { error: await orderRefusal(err.message) };
     }
     if (err instanceof ServiceError) {
-      return { error: err.message };
+      return { error: await orderRefusal(err.message) };
     }
     logger.error('actionListOrderNotes: unexpected error', { err, tenantId, orderId });
-    return { error: 'Erreur interne' };
+    return { error: await orderRefusal('Erreur interne'), code: 'INTERNAL' };
   }
 }

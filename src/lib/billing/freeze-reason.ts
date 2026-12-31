@@ -61,6 +61,24 @@ export const FREEZE_REASONS = {
 
 export type FreezeReason = (typeof FREEZE_REASONS)[keyof typeof FREEZE_REASONS];
 
+const FREEZE_REASON_LABELS: Record<FreezeReason, string> = {
+  dispute: 'litige de paiement',
+  subscription_deleted: 'abonnement carte supprimé',
+  stripe_unpaid: 'carte impayée',
+  trial_expired: 'essai terminé',
+  past_due_overdue: 'impayé carte',
+  refund: 'paiement remboursé',
+  mobile_money_unpaid: 'période payée non renouvelée',
+};
+
+/**
+ * La cause en clair, pour les refus que le serveur redige. Memes mots que
+ * `admin.platform.mobileMoney.freezeReasons` (parite verrouillee par un test).
+ */
+export function freezeReasonLabel(reason: string | null): string | null {
+  return FREEZE_REASON_LABELS[reason as FreezeReason] ?? null;
+}
+
 /** Nom de la colonne, en un seul endroit: les helpers de tolerance s'en servent. */
 export const FREEZE_REASON_COLUMN = 'freeze_reason';
 

@@ -197,6 +197,9 @@ export default function InventoryAdjustModal({
               {adjustType === 'opening' && (
                 <p className="text-xs text-app-text-muted mt-1">{t('openingStockHint')}</p>
               )}
+              {adjustType === 'manual_remove' && (
+                <p className="text-xs text-app-text-muted mt-1">{t('removeCostHint')}</p>
+              )}
               {adjustType === 'manual_remove' &&
                 parseFloat(adjustQty) > selectedIngredient.current_stock && (
                   <p role="alert" className="text-xs text-status-warning mt-1">

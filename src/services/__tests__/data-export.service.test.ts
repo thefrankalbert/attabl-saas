@@ -36,12 +36,17 @@ describe('createDataExportService', () => {
         },
       ],
     ]);
-    const csv = await createDataExportService(client).exportCsv('t1', 'orders', 'XOF');
+    const csv = await createDataExportService(client).exportCsv(
+      't1',
+      'orders',
+      'XOF',
+      'Africa/Porto-Novo',
+    );
     expect(calls[0]).toEqual({ table: 'orders', eq: [['tenant_id', 't1']] });
     const lines = csv.replace('\uFEFF', '').split('\n');
     expect(lines[0]).toContain('"Total (XOF)"');
     expect(lines[1]).toBe(
-      `"'=CMD-1","2026-12-01T10:00:00Z","delivered","paid","cash","5000","0","5000"`,
+      `"'=CMD-1","2026-12-01 11:00","delivered","paid","cash","5000","0","5000"`,
     );
   });
 
@@ -60,7 +65,12 @@ describe('createDataExportService', () => {
         },
       ],
     ]);
-    const csv = await createDataExportService(client).exportCsv('t1', 'orders', 'EUR');
+    const csv = await createDataExportService(client).exportCsv(
+      't1',
+      'orders',
+      'EUR',
+      'Africa/Porto-Novo',
+    );
     expect(csv).toContain('"12.5","0.5","13"');
   });
 
@@ -76,7 +86,12 @@ describe('createDataExportService', () => {
         },
       ],
     ]);
-    const csv = await createDataExportService(client).exportCsv('t2', 'menu', 'XAF');
+    const csv = await createDataExportService(client).exportCsv(
+      't2',
+      'menu',
+      'XAF',
+      'Africa/Porto-Novo',
+    );
     expect(calls[0].eq).toEqual([['tenant_id', 't2']]);
     expect(csv).toContain('"Poulet","Plats","","3500","oui"');
   });
@@ -90,7 +105,12 @@ describe('createDataExportService', () => {
       category: null,
     }));
     const { client, calls } = fakeDb([full, full.slice(0, 3)]);
-    const csv = await createDataExportService(client).exportCsv('t3', 'menu', 'XAF');
+    const csv = await createDataExportService(client).exportCsv(
+      't3',
+      'menu',
+      'XAF',
+      'Africa/Porto-Novo',
+    );
     expect(calls).toHaveLength(2);
     expect(csv.split('\n')).toHaveLength(1004);
   });
@@ -101,7 +121,7 @@ describe('createDataExportService', () => {
     q.range = async () => ({ data: null, error: { message: 'panne' } });
     const client = { from: () => q } as unknown as SupabaseClient;
     await expect(
-      createDataExportService(client).exportCsv('t', 'orders', 'XOF'),
+      createDataExportService(client).exportCsv('t', 'orders', 'XOF', 'Africa/Porto-Novo'),
     ).rejects.toMatchObject({
       code: 'INTERNAL',
     });
@@ -112,7 +132,12 @@ describe('createDataExportService', () => {
     const page = Array.from({ length: 1000 }, () => plat);
     // 21 pages pleines: 21 000 lignes lues, 20 000 gardees.
     const { client } = fakeDb(Array.from({ length: 21 }, () => page));
-    const csv = await createDataExportService(client).exportCsv('t1', 'menu', 'XAF');
+    const csv = await createDataExportService(client).exportCsv(
+      't1',
+      'menu',
+      'XAF',
+      'Africa/Porto-Novo',
+    );
     const lines = csv.split('\n');
     expect(lines).toHaveLength(1 + 20_000 + 1);
     expect(lines.at(-1)).toBe('"Export tronque: 20000 lignes maximum"');
@@ -122,7 +147,12 @@ describe('createDataExportService', () => {
     const plat = { name: 'P', description: null, price: 1, is_available: true, category: null };
     const page = Array.from({ length: 1000 }, () => plat);
     const { client } = fakeDb([...Array.from({ length: 20 }, () => page), []]);
-    const csv = await createDataExportService(client).exportCsv('t1', 'menu', 'XAF');
+    const csv = await createDataExportService(client).exportCsv(
+      't1',
+      'menu',
+      'XAF',
+      'Africa/Porto-Novo',
+    );
     expect(csv).not.toContain('tronque');
   });
 

@@ -6,6 +6,7 @@
  */
 
 import { Resend } from 'resend';
+import { buildDueSummaryEmail } from './email.template-due-dates';
 import { logger } from '@/lib/logger';
 import { journaliserConfigManquante } from '@/lib/config-manquante';
 import { escapeHtml } from './email.render';
@@ -48,6 +49,7 @@ import type {
   LowStockAlertEmailData,
   TrialEndReminderEmailData,
   RenewalReminderEmailData,
+  DueSummaryEmailData,
   MobileMoneyAlertEmailData,
   MarketingEmailData,
   UnsubscribeLinks,
@@ -318,6 +320,11 @@ export function createEmailService(deps: EmailServiceDeps = {}): EmailService {
       data: MobileMoneyAlertEmailData,
     ): Promise<EmailResult> {
       const { subject, html, text } = buildMobileMoneyAlertEmail(data);
+      return send(to, subject, html, text, 'service');
+    },
+
+    async sendDueSummaryEmail(to: string, data: DueSummaryEmailData): Promise<EmailResult> {
+      const { subject, html, text } = buildDueSummaryEmail(data);
       return send(to, subject, html, text, 'service');
     },
 

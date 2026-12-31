@@ -17,11 +17,13 @@ const { requireSuperAdmin, service } = vi.hoisted(() => {
     restoreTenant: vi.fn(),
     unbanAdminUser: vi.fn(),
     restoreAdminUser: vi.fn(),
+    keepOpen: vi.fn(),
   };
   return { requireSuperAdmin: vi.fn(), service };
 });
 vi.mock('@/lib/auth/require-super-admin', () => ({ requireSuperAdmin }));
 vi.mock('@/services/platform-admin.service', () => ({ createPlatformAdminService: () => service }));
+vi.mock('@/services/keep-open.service', () => ({ createKeepOpenService: () => service }));
 vi.mock('@/services/platform-settings.service', () => ({ saveSupportContact: vi.fn() }));
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
@@ -33,6 +35,7 @@ vi.mock('@/lib/supabase/admin', () => ({
   }),
 }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), updateTag: vi.fn() }));
+vi.mock('@/lib/stripe/server', () => ({ stripe: {} }));
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }));
 
 import * as actions from '../platform-admin';
@@ -47,6 +50,10 @@ const sensibles: Array<[string, () => Promise<unknown>]> = [
   ['actionBanAdminUser', () => actions.actionBanAdminUser(ID)],
   ['actionSoftDeleteAdminUser', () => actions.actionSoftDeleteAdminUser(ID)],
   ['actionUnsuspendTenant', () => actions.actionUnsuspendTenant(ID)],
+  [
+    'actionKeepTenantOpen',
+    () => actions.actionKeepTenantOpen({ tenantId: ID, days: 15, method: 'cash' }),
+  ],
   ['actionRestoreTenant', () => actions.actionRestoreTenant(ID)],
   ['actionUnbanAdminUser', () => actions.actionUnbanAdminUser(ID)],
   ['actionRestoreAdminUser', () => actions.actionRestoreAdminUser(ID)],
@@ -64,6 +71,8 @@ const ordinaires: Array<[string, () => Promise<unknown>]> = [
 beforeEach(() => {
   vi.clearAllMocks();
   requireSuperAdmin.mockResolvedValue({ user: { id: 'u1', email: 'a@b.c' } });
+  service.unsuspendTenant.mockResolvedValue({ open: true });
+  service.restoreTenant.mockResolvedValue({ open: true });
 });
 
 describe('actions plateforme: fenetre de 15 min pour les ecritures', () => {
@@ -91,6 +100,16 @@ describe('actions plateforme: fenetre de 15 min pour les ecritures', () => {
       for (const fn of Object.values(service)) expect(fn).not.toHaveBeenCalled();
     },
   );
+
+  it.each([
+    ['actionUnsuspendTenant', () => actions.actionUnsuspendTenant(ID)],
+    ['actionRestoreTenant', () => actions.actionRestoreTenant(ID)],
+  ])('%s dit si le restaurant reste ferme', async (_nom, appel) => {
+    expect(await appel()).toEqual({ success: true, stillClosed: false });
+    service.unsuspendTenant.mockResolvedValue({ open: false });
+    service.restoreTenant.mockResolvedValue({ open: false });
+    expect(await appel()).toEqual({ success: true, stillClosed: true });
+  });
 
   it('un refus ordinaire (non super administrateur) ne porte pas de code', async () => {
     requireSuperAdmin.mockRejectedValue(new AuthError('Acces refuse', 403));
